@@ -424,6 +424,18 @@ async function checkDebugger(width) {
   await ready(page);
   assert.equal(await current(page), seqs[1], "?step=abc&node= selects node");
   assert.equal(await page.getByTestId("step-notice").count(), 0);
+  // The notice comes from the URL's own step (or legacy node), never from a hand-written key.
+  await page.goto(`${base}/runs/${runId}?badStep=zz&step=${seqs[1]}`, { waitUntil: "networkidle" });
+  await ready(page);
+  assert.equal(await current(page), seqs[1]);
+  assert.equal(await page.getByTestId("step-notice").count(), 0, "?badStep= alone shows no notice");
+  await page.goto(`${base}/runs/${runId}?node=abc`, { waitUntil: "networkidle" });
+  await ready(page);
+  assert.equal(await current(page), seqs[0]);
+  assert.match(
+    norm(await page.getByTestId("step-notice").innerText()),
+    new RegExp(`^Step abc is not in this run; showing step 0?${seqs[0]}\\.$`),
+  );
   for (const bad of ["999", "0", "-1", "abc"]) {
     await page.goto(`${base}/runs/${runId}?step=${bad}`, { waitUntil: "networkidle" });
     await ready(page);
@@ -605,6 +617,44 @@ async function checkLadder(width) {
     return r.width > 0 && r.left >= 0 && r.right <= innerWidth + 0.5;
   });
   assert.equal(legendFits, true, "ladder legend on screen at " + width);
+  // Every value label is fully inside the chart, clear of the y-axis ticks, the points and the
+  // other labels, for every metric (a label on a tick read "9.0002s" for 0.0002s).
+  for (const metric of Object.keys(LADDER)) {
+    await page.goto(`${base}/reality/${artifactId}?metric=${metric}`, { waitUntil: "networkidle" });
+    await ready(page);
+    await page.locator(".f2-chart-label").first().waitFor();
+    const clash = await page.getByTestId("ladder-chart").evaluate((chart) => {
+      const box = (el) => el.getBoundingClientRect();
+      const meet = (a, b) =>
+        a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+      const c = box(chart);
+      const labels = [...chart.querySelectorAll(".f2-chart-label")];
+      const ticks = [...chart.querySelectorAll(".f2-chart-tick")].map(box);
+      const dots = [...chart.querySelectorAll("svg circle")].map(box);
+      const out = [];
+      labels.forEach((el, i) => {
+        const r = box(el);
+        const t = el.textContent;
+        if (
+          r.left < c.left - 0.5 ||
+          r.right > c.right + 0.5 ||
+          r.top < c.top - 0.5 ||
+          r.bottom > c.bottom + 0.5
+        )
+          out.push(`${t} outside the chart`);
+        if (ticks.some((k) => meet(r, k))) out.push(`${t} on a y-axis tick`);
+        if (dots.some((d) => meet(r, d))) out.push(`${t} on a point`);
+        labels.slice(i + 1).forEach((o) => {
+          if (meet(r, box(o))) out.push(`${t} on ${o.textContent}`);
+        });
+      });
+      return out;
+    });
+    assert.deepEqual(clash, [], `ladder labels (${metric}, ${width})`);
+  }
+  await page.goto(`${base}/reality/${artifactId}`, { waitUntil: "networkidle" });
+  await ready(page);
+  await page.locator(".f2-chart-label").first().waitFor();
   if (screenshots)
     await page.screenshot({
       path: fileURLToPath(new URL(`u4-ladder-${width}.png`, shotDir)),
