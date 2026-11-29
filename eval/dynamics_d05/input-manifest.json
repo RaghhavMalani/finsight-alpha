@@ -1,0 +1,179 @@
+{
+  "dropped": [],
+  "local_only": {
+    "badge": "LOCAL-ONLY: Yahoo Finance via yfinance, licence unclear; never published or committed",
+    "committed": false,
+    "provider": "src.data.providers.yfinance_provider (Yahoo Finance)",
+    "stored_under": "FINSIGHT_D05_DIR or ~/.finsight-forge/dynamics-d05/local-only",
+    "tickers": {
+      "in_market": "^NSEI",
+      "us_hitec": "QQQ",
+      "us_market": "SPY",
+      "us_small": "IWM"
+    },
+    "use": "replication of the published decision labels only; results never published"
+  },
+  "manifest_sha256": "0f8cf527812cdacce2386f6a316cd1cd83b1716f4146e15d6d0509b2fe6bf8d8",
+  "published": [
+    {
+      "available_at_rule": "every observation available_at = captured_at (CAPTURE_ONLY; revised research vintage, no backdating)",
+      "capture_sha256": "96c23b88e651cbfff3740a53f8225e59ee39893371e96385a1d8125ec2cd9c89",
+      "captured_at": "2026-11-29T08:45:33Z",
+      "clock_quality": "CAPTURE_ONLY",
+      "columns": [
+        "Mkt-RF",
+        "RF"
+      ],
+      "dataset_key": "ken-french:daily-factors",
+      "definition": "CRSP value-weighted US market total return = (Mkt-RF) + RF; not the ETF",
+      "first_session": "2000-01-03",
+      "label": "US market factor (French), SPY proxy",
+      "last_session": "2026-09-30",
+      "licence": {
+        "attribution": "Kenneth R. French Data Library; Fama and French research factors and momentum.",
+        "basis": "Public research-return library; attributed derived research publication. No raw CRSP redistribution.",
+        "dataset_key": "ken-french:daily-factors",
+        "permitted_uses": [
+          "publish_derived"
+        ],
+        "source_urls": [
+          "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html"
+        ],
+        "status": "ACTIVE",
+        "terms_url": "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html",
+        "valid_through": null
+      },
+      "local_only": false,
+      "n_observations_validated": 6726,
+      "n_sessions": 6726,
+      "proxy_for": "SPY",
+      "proxy_note": "Labelled proxy; never called the ETF/index",
+      "section": null,
+      "series_id": "us_market",
+      "series_sha256": "d70c5aa5966fba7c8e609f794ddd7206858e2618673b6d3d4e9610ed6c12782d",
+      "source_url": "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/F-F_Research_Data_Factors_daily_CSV.zip",
+      "window_start": "2000-01-01"
+    },
+    {
+      "available_at_rule": "every observation available_at = captured_at (CAPTURE_ONLY; revised research vintage, no backdating)",
+      "capture_sha256": "4c79bad80b6f4eee9d08e649ce223d1c51aadd65043b65baca50b54981d38d25",
+      "captured_at": "2026-11-29T08:45:40Z",
+      "clock_quality": "CAPTURE_ONLY",
+      "columns": [
+        "HiTec"
+      ],
+      "dataset_key": "ken-french:industry10-daily",
+      "definition": "Value-weighted HiTec industry portfolio return (computers, software, electronic equipment); not the Nasdaq-100 or the ETF",
+      "first_session": "2000-01-03",
+      "label": "US business-equipment industry portfolio (French 10-industry HiTec, value-weighted), QQQ proxy",
+      "last_session": "2026-09-30",
+      "licence": {
+        "attribution": "Kenneth R. French Data Library; 10 Industry Portfolios, daily.",
+        "basis": "Public research-return library; attributed derived research publication. No raw CRSP redistribution.",
+        "dataset_key": "ken-french:industry10-daily",
+        "permitted_uses": [
+          "publish_derived"
+        ],
+        "registration": "Same Kenneth R. French Data Library terms as ken-french:daily-factors; not yet a separate key in src/data/license_policy.py PUBLIC_RESEARCH_SOURCES",
+        "source_urls": [
+          "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html"
+        ],
+        "status": "ACTIVE",
+        "terms_url": "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html",
+        "valid_through": null
+      },
+      "local_only": false,
+      "n_observations_validated": 6726,
+      "n_sessions": 6726,
+      "proxy_for": "QQQ",
+      "proxy_note": "Labelled proxy; never called the ETF/index",
+      "section": "Average Value Weighted Returns -- Daily",
+      "series_id": "us_hitec",
+      "series_sha256": "efefd944f22448bd8c9ef9a49307c1053ee85564e58aeef452b2212b1d5ce2a0",
+      "source_url": "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/10_Industry_Portfolios_daily_CSV.zip",
+      "window_start": "2000-01-01"
+    },
+    {
+      "available_at_rule": "every observation available_at = captured_at (CAPTURE_ONLY; revised research vintage, no backdating)",
+      "capture_sha256": "ec992e0687117877a617e5900ad21ff212a846276fe0e67ddcbe23197d3d1202",
+      "captured_at": "2026-11-29T08:45:37Z",
+      "clock_quality": "CAPTURE_ONLY",
+      "columns": [
+        "Lo 30"
+      ],
+      "dataset_key": "ken-french:size-portfolios-daily",
+      "definition": "Value-weighted bottom-30% (NYSE breakpoints) size portfolio return; not the Russell 2000 or the ETF",
+      "first_session": "2000-01-03",
+      "label": "US small-cap portfolio (French ME Lo 30, value-weighted), IWM proxy",
+      "last_session": "2026-09-30",
+      "licence": {
+        "attribution": "Kenneth R. French Data Library; Portfolios Formed on Size, daily.",
+        "basis": "Public research-return library; attributed derived research publication. No raw CRSP redistribution.",
+        "dataset_key": "ken-french:size-portfolios-daily",
+        "permitted_uses": [
+          "publish_derived"
+        ],
+        "registration": "Same Kenneth R. French Data Library terms as ken-french:daily-factors; not yet a separate key in src/data/license_policy.py PUBLIC_RESEARCH_SOURCES",
+        "source_urls": [
+          "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html"
+        ],
+        "status": "ACTIVE",
+        "terms_url": "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html",
+        "valid_through": null
+      },
+      "local_only": false,
+      "n_observations_validated": 6726,
+      "n_sessions": 6726,
+      "proxy_for": "IWM",
+      "proxy_note": "Labelled proxy; never called the ETF/index",
+      "section": "Average Value Weighted Returns -- Daily",
+      "series_id": "us_small",
+      "series_sha256": "a3392f2f9dcafbb32a64fc8a572a0a7702ca1a11d20060265f6996c1adaba63b",
+      "source_url": "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/Portfolios_Formed_on_ME_daily_CSV.zip",
+      "window_start": "2000-01-01"
+    },
+    {
+      "available_at_rule": "every observation available_at = captured_at (CAPTURE_ONLY; revised research vintage, no backdating)",
+      "capture_sha256": "32af19e5c55f493ee15c794cae145be5381762bbb4b1615227e7c9fc7f5a6f10",
+      "captured_at": "2026-11-29T08:45:45Z",
+      "clock_quality": "CAPTURE_ONLY",
+      "columns": [
+        "MF",
+        "RF"
+      ],
+      "dataset_key": "iima:daily-factors",
+      "definition": "IIMA survivorship-bias-adjusted Indian market return = MF (Rm-Rf) + RF; not the NIFTY 50 index",
+      "first_session": "2000-01-03",
+      "label": "India market factor (IIMA), NIFTY 50 proxy",
+      "last_session": "2025-12-31",
+      "licence": {
+        "attribution": "Agarwalla, S. K., Jacob, J. and Varma, J. R. (2013), Four factor model in Indian equities market, W.P. No. 2013-09-05, Indian Institute of Management, Ahmedabad.",
+        "basis": "Public research-factor library with requested citation; attributed derived research publication. No raw Prowess redistribution.",
+        "dataset_key": "iima:daily-factors",
+        "permitted_uses": [
+          "publish_derived"
+        ],
+        "source_urls": [
+          "https://faculty.iima.ac.in/iffm/Indian-Fama-French-Momentum/"
+        ],
+        "status": "ACTIVE",
+        "terms_url": "https://faculty.iima.ac.in/iffm/Indian-Fama-French-Momentum/",
+        "valid_through": null
+      },
+      "local_only": false,
+      "n_observations_validated": 6466,
+      "n_sessions": 6466,
+      "proxy_for": "NIFTY 50",
+      "proxy_note": "Labelled proxy; never called the ETF/index",
+      "section": null,
+      "series_id": "in_market",
+      "series_sha256": "34485a250ad5b9bd2694b523767c9a6bc7ebffab4efbe77ade5040f64de36d92",
+      "source_url": "https://faculty.iima.ac.in/iffm/Indian-Fama-French-Momentum/DATA/2025-12_FourFactors_and_Market_Returns_Daily_SurvivorshipBiasAdjusted.csv",
+      "window_start": "2000-01-01"
+    }
+  ],
+  "raw_bytes": "NOT_COMMITTED: user data dir only (FINSIGHT_D05_DIR or ~/.finsight-forge/dynamics-d05/published)",
+  "schema": "dynamics-d05-input-manifest/1",
+  "statistics": "NONE: no return moments, volatility or target statistics computed at sealing",
+  "version": "dynamics-d0.5"
+}

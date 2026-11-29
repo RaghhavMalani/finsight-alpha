@@ -386,7 +386,7 @@ def load_local_only(series_id: str, root: Path | None = None) -> ReturnSeries:
     if sha256(raw).hexdigest() != entry["sha256"]:
         raise InputPolicyError("Local-only bytes changed")
     reader = list(csv.DictReader(io.StringIO(raw.decode("utf-8"))))
-    date_key = next(k for k in reader[0] if k.lower() in ("date", "datetime", ""))
+    date_key = next(k for k in reader[0] if k.lower() in ("date", "datetime"))
     price_key = next(k for k in ("Adj Close", "adj_close", "Close", "close") if k in reader[0])
     dates = [r[date_key][:10] for r in reader]
     prices = np.asarray([float(r[price_key]) for r in reader])
