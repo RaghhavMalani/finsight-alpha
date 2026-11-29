@@ -120,7 +120,7 @@ export function RunObserver({
         <p className="f2-notice mt-3" role="status" data-testid="step-notice">
           Step <span data-num-exempt="input">{requested}</span> is not in this run; showing step{" "}
           {X.N(
-            "/run/actions/0/sequence",
+            `/run/actions/${selectedIndex}/sequence`,
             selectedNode.sequence,
             "Action sequence",
             String(selectedNode.sequence).padStart(2, "0"),
