@@ -146,6 +146,12 @@ per surface, following `docs/forge-ui-v3-preimplementation.md` §4.2–§4.4.
 - Values: `MetricCell` drops the per-value class chip and "provenance" row (the value opens its
   origin); each card names its epistemic classes once (`ClassChips`).
 
+Final pass: the ladder chart is laid out in measured pixels, with the y-axis ticks in their own
+gutter. Each value label takes the first candidate spot inside the chart that is clear of the
+ticks, points, lines and other labels; verify-forge2 measures every label box for every metric at
+1440 and 390. The step notice is derived only from the URL's own `step`, else the legacy `node`
+(`?node=abc` gets it; a hand-written `?badStep=` does not), and points at the fallback action.
+
 ## Verifiers
 
 - `scripts/verify-forge2.mjs` (CI shard `browser-agents-shell-plugins-data-research`) reads the
