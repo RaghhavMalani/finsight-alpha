@@ -18,6 +18,10 @@ scikit-learn
 joblib
 hmmlearn
 
+# --- Dynamics D0.5 Theory Tournament (research contenders; pinned) ---
+lightgbm==4.7.0
+pysindy==2.1.0
+
 # --- Local storage (Parquet engine) ---
 pyarrow
 
