@@ -285,23 +285,15 @@
 }
 .f2-chart svg {
   display: block;
-  width: 100%;
-  height: auto;
 }
 .f2-chart-label {
   position: absolute;
-  transform: translate(-50%, -100%);
-  padding-bottom: 14px;
+  white-space: nowrap;
   font:
-    500 12px/1.2 "JetBrains Mono",
+    500 12px/16px "JetBrains Mono",
     ui-monospace,
     monospace;
   color: var(--ag-fg);
-  white-space: nowrap;
-}
-.f2-chart-label[data-below="true"] {
-  transform: translate(-50%, 0);
-  padding: 14px 0 0;
 }
 .f2-chart-point {
   position: absolute;
@@ -332,14 +324,6 @@
   white-space: nowrap;
 }
 /* The end labels align to the chart edges instead of centring, so they stay inside the card. */
-.f2-chart-axis > span[data-edge="first"] {
-  left: 0;
-  transform: none;
-}
-.f2-chart-axis > span[data-edge="last"] {
-  right: 0;
-  transform: none;
-}
 .f2-ladder-table {
   width: 100%;
   border-collapse: collapse;
@@ -609,9 +593,9 @@
 .f2-chart-tick {
   position: absolute;
   left: 0;
-  transform: translateY(-110%);
+  text-align: right;
   font:
-    500 12px/1 "JetBrains Mono",
+    500 12px/16px "JetBrains Mono",
     ui-monospace,
     monospace;
   color: var(--ag-muted);

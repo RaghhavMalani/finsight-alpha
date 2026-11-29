@@ -3,6 +3,7 @@
 // U4 (wireframe §4.3): a 2D checkpoint chart of one metric against realism level, a table toggle
 // over the same records, a provenance panel, and the largest degradation with its Δ computed from
 // the checkpoint records (ladder-model.ts) and compared with the artifact's own record.
+import { useLayoutEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { HashValue } from "@/epistemic/EpistemicValue";
@@ -17,8 +18,7 @@ import {
   SurfaceHeader,
   UnavailableState,
 } from "@/forge2/shared/SurfacePrimitives";
-import { useForgeProv, type ForgeProv } from "@/forge2/shared/forge-prov";
-import { useMediaQuery } from "@/forge2/shared/motion";
+import { formatMetric, useForgeProv, type ForgeProv } from "@/forge2/shared/forge-prov";
 import {
   REALITY_METRICS,
   checkpointMetric,
@@ -77,7 +77,6 @@ export function RealityLadder({
 }) {
   const query = useQuery(realityQuery(artifactId));
   const R = useForgeProv(`/forge/reality-ladders/${artifactId}`);
-  const narrow = useMediaQuery("(max-width: 600px)", false);
   if (query.isPending)
     return (
       <AgentsShell evidence="synthetic">
@@ -179,7 +178,6 @@ export function RealityLadder({
               codes={codes}
               selectedId={chosen?.id}
               artifactId={artifactId}
-              narrow={narrow}
               R={R}
               search={search}
             />
@@ -219,6 +217,39 @@ export function RealityLadder({
   );
 }
 
+/** Width of one character of the 12px mono label font, with margin (labels are placed, then the
+ * verifier measures the real boxes). */
+const CH = 7.6;
+const LH = 16;
+type Box = { x: number; y: number; w: number; h: number };
+const hits = (a: Box, b: Box) =>
+  a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+/** Whether a segment passes within `m` px of a box (sampled; segments here are short). */
+function segmentHits(x1: number, y1: number, x2: number, y2: number, b: Box, m: number) {
+  const g = { x: b.x - m, y: b.y - m, w: b.w + 2 * m, h: b.h + 2 * m };
+  for (let i = 0; i <= 40; i++) {
+    const t = i / 40;
+    const px = x1 + (x2 - x1) * t;
+    const py = y1 + (y2 - y1) * t;
+    if (px >= g.x && px <= g.x + g.w && py >= g.y && py <= g.y + g.h) return true;
+  }
+  return false;
+}
+
+/** The chart's measured width (0 until mounted): the layout is computed in real pixels. */
+function useWidth() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(0);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([entry]) => setWidth(Math.round(entry.contentRect.width)));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return [ref, width] as const;
+}
+
 function LadderChart({
   reality,
   metric,
@@ -226,7 +257,6 @@ function LadderChart({
   codes,
   selectedId,
   artifactId,
-  narrow,
   R,
   search,
 }: {
@@ -236,130 +266,169 @@ function LadderChart({
   codes: string[];
   selectedId?: string;
   artifactId: string;
-  narrow: boolean;
   R: ForgeProv;
   search: (patch: Partial<LadderSearch>) => LadderSearch;
 }) {
-  const W = 640;
-  // About 220px tall at 390px wide (review S1), the same proportions as before on wider screens.
-  const H = narrow ? 420 : 280;
-  const pad = { l: 44, r: 44, t: 40, b: 20 };
+  const [ref, W] = useWidth();
   const cps = reality.checkpoints;
   const values = cps.map((c) => checkpointMetric(c, metric).value);
   const { ticks, decimals } = niceTicks(values);
+  const tickText = ticks.map((t) => t.toFixed(decimals));
+  const tickW = Math.max(...tickText.map((t) => t.length)) * CH + 4;
+  // About 230px tall on a phone (review S1), 300px on wider screens.
+  const H = W && W < 560 ? 230 : 300;
+  const pad = { l: tickW + 22, r: 22, t: 34, b: 34 };
   const lo = ticks[0];
   const hi = ticks[ticks.length - 1];
   const span = hi - lo || 1;
   const x = (i: number) =>
     pad.l + (cps.length < 2 ? 0 : (i / (cps.length - 1)) * (W - pad.l - pad.r));
   const y = (v: number) => pad.t + (1 - (v - lo) / span) * (H - pad.t - pad.b);
-  const pts = cps.map((c, i) => [x(i), y(values[i])] as const);
+  const pts = cps.map((_, i) => [x(i), y(values[i])] as const);
   const worst = metric === "sharpe" ? largestSharpeDegradation(cps) : null;
-  const pct = (v: number, of: number) => `${(v / of) * 100}%`;
+
+  // Label placement: each run of equal values gets one label, put in the first candidate spot that
+  // stays inside the chart and clear of the y-axis ticks, the points, the lines and earlier labels.
+  const tickBoxes: Box[] = ticks.map((t) => ({ x: 0, y: y(t) - LH / 2, w: tickW, h: LH }));
+  const placed: Box[] = [];
+  const labels = W
+    ? equalRuns(values).map(([a, b]) => {
+        const m = checkpointMetric(cps[a], metric);
+        const prefix = a === b ? "" : `${codes[a]}–${codes[b]} = `;
+        const w = (prefix + formatMetric(m)).length * CH;
+        const cx = (pts[a][0] + pts[b][0]) / 2;
+        const cy = pts[a][1];
+        const g = 12;
+        const spots: Box[] = [
+          { x: cx - w / 2, y: cy - g - LH, w, h: LH },
+          { x: cx - w / 2, y: cy + g, w, h: LH },
+          { x: cx + g, y: cy - g - LH, w, h: LH },
+          { x: cx - g - w, y: cy - g - LH, w, h: LH },
+          { x: cx + g, y: cy + g, w, h: LH },
+          { x: cx - g - w, y: cy + g, w, h: LH },
+          { x: cx + g + 2, y: cy - LH / 2, w, h: LH },
+          { x: cx - g - 2 - w, y: cy - LH / 2, w, h: LH },
+        ];
+        const inside = (s: Box) => s.x >= 0 && s.y >= 0 && s.x + s.w <= W && s.y + s.h <= H;
+        // Conflicts of a spot: ticks, earlier labels, points (r 11, the selection ring) and lines.
+        const conflicts = (s: Box) =>
+          tickBoxes.filter((t) => hits(s, t)).length +
+          placed.filter((q) => hits(s, q)).length +
+          pts.filter(([px, py]) => hits(s, { x: px - 11, y: py - 11, w: 22, h: 22 })).length +
+          pts.slice(1).filter(([px, py], i) => segmentHits(pts[i][0], pts[i][1], px, py, s, 2))
+            .length;
+        // The first clear spot inside the chart; failing that, the inside spot with fewest conflicts.
+        const inBounds = spots.filter(inside);
+        const spot =
+          inBounds.find((q) => conflicts(q) === 0) ??
+          inBounds.sort((p, q) => conflicts(p) - conflicts(q))[0] ??
+          spots[0];
+        placed.push(spot);
+        return { a, b, m, prefix, spot };
+      })
+    : [];
+
   return (
     <figure>
-      <div className="f2-chart" data-testid="ladder-chart">
-        <svg
-          viewBox={`0 0 ${W} ${H}`}
-          role="img"
-          aria-label={`${metricLabel} at each of the ${cps.length} checkpoints, in artifact order. The checkpoint table holds the same records.`}
-        >
-          {ticks.map((t) => (
-            <line
-              key={t}
-              x1={pad.l}
-              x2={W - pad.r}
-              y1={y(t)}
-              y2={y(t)}
-              stroke="#1D232B"
-              strokeDasharray={t === 0 ? undefined : "3 4"}
-            />
-          ))}
-          <polyline
-            points={pts.map((p) => p.join(",")).join(" ")}
-            fill="none"
-            stroke={LINE}
-            strokeWidth="1.5"
-          />
-          {worst ? (
-            <line
-              data-testid="worst-segment"
-              x1={pts[worst.fromIndex][0]}
-              y1={pts[worst.fromIndex][1]}
-              x2={pts[worst.toIndex][0]}
-              y2={pts[worst.toIndex][1]}
-              stroke={WORST}
-              strokeWidth="4"
-            />
-          ) : null}
-          {cps.map((c, i) => (
-            <g key={c.id}>
-              {c.id === selectedId ? (
-                <circle
-                  cx={pts[i][0]}
-                  cy={pts[i][1]}
-                  r="11"
-                  fill="none"
-                  stroke="#FFB000"
-                  strokeWidth="2"
+      <div className="f2-chart" data-testid="ladder-chart" ref={ref} style={{ height: H }}>
+        {W ? (
+          <>
+            <svg
+              width={W}
+              height={H}
+              viewBox={`0 0 ${W} ${H}`}
+              role="img"
+              aria-label={`${metricLabel} at each of the ${cps.length} checkpoints, in artifact order. The checkpoint table holds the same records.`}
+            >
+              {ticks.map((t) => (
+                <line
+                  key={t}
+                  x1={pad.l - 10}
+                  x2={W - pad.r + 10}
+                  y1={y(t)}
+                  y2={y(t)}
+                  stroke="#1D232B"
+                  strokeDasharray={t === 0 ? undefined : "3 4"}
+                />
+              ))}
+              <polyline
+                points={pts.map((p) => p.join(",")).join(" ")}
+                fill="none"
+                stroke={LINE}
+                strokeWidth="1.5"
+              />
+              {worst ? (
+                <line
+                  data-testid="worst-segment"
+                  x1={pts[worst.fromIndex][0]}
+                  y1={pts[worst.fromIndex][1]}
+                  x2={pts[worst.toIndex][0]}
+                  y2={pts[worst.toIndex][1]}
+                  stroke={WORST}
+                  strokeWidth="4"
                 />
               ) : null}
-              <circle cx={pts[i][0]} cy={pts[i][1]} r="6" fill={pointColor(c)} />
-            </g>
-          ))}
-        </svg>
-        {ticks.map((t) => (
-          <span
-            key={t}
-            className="f2-chart-tick"
-            style={{ top: pct(y(t), H) }}
-            data-num-exempt="axis"
-          >
-            {t.toFixed(decimals)}
-          </span>
-        ))}
-        {/* A run of equal recorded values is labelled once ("L0–L2 = 4.7991"), at its centre. */}
-        {equalRuns(values).map(([a, b]) => {
-          const m = checkpointMetric(cps[a], metric);
-          return (
-            <span
-              key={a}
-              className="f2-chart-label"
-              data-run={`${cps[a].id}..${cps[b].id}`}
-              style={{
-                left: pct((pts[a][0] + pts[b][0]) / 2, W),
-                top: pct(pts[a][1], H),
-              }}
-            >
-              {a === b ? null : `${codes[a]}–${codes[b]} = `}
-              {R.M(m)}
-            </span>
-          );
-        })}
-        {cps.map((c, i) => (
-          <Link
-            key={c.id}
-            to="/reality/$artifactId"
-            params={{ artifactId }}
-            search={search({ checkpoint: c.id })}
-            className="f2-chart-point"
-            aria-label={`Select checkpoint ${c.label} (${c.realityLevel})`}
-            aria-current={c.id === selectedId ? "step" : undefined}
-            style={{ left: pct(pts[i][0], W), top: pct(pts[i][1], H) }}
-          />
-        ))}
+              {cps.map((c, i) => (
+                <g key={c.id}>
+                  {c.id === selectedId ? (
+                    <circle
+                      cx={pts[i][0]}
+                      cy={pts[i][1]}
+                      r="11"
+                      fill="none"
+                      stroke="#FFB000"
+                      strokeWidth="2"
+                    />
+                  ) : null}
+                  <circle cx={pts[i][0]} cy={pts[i][1]} r="6" fill={pointColor(c)} />
+                </g>
+              ))}
+            </svg>
+            {ticks.map((t, i) => (
+              <span
+                key={t}
+                className="f2-chart-tick"
+                style={{ top: y(t) - LH / 2, width: tickW }}
+                data-num-exempt="axis"
+              >
+                {tickText[i]}
+              </span>
+            ))}
+            {/* A run of equal recorded values is labelled once ("L0–L2 = 4.7991"). */}
+            {labels.map(({ a, b, m, prefix, spot }) => (
+              <span
+                key={a}
+                className="f2-chart-label"
+                data-run={`${cps[a].id}..${cps[b].id}`}
+                style={{ left: spot.x, top: spot.y }}
+              >
+                {prefix}
+                {R.M(m)}
+              </span>
+            ))}
+            {cps.map((c, i) => (
+              <Link
+                key={c.id}
+                to="/reality/$artifactId"
+                params={{ artifactId }}
+                search={search({ checkpoint: c.id })}
+                className="f2-chart-point"
+                aria-label={`Select checkpoint ${c.label} (${c.realityLevel})`}
+                aria-current={c.id === selectedId ? "step" : undefined}
+                style={{ left: pts[i][0], top: pts[i][1] }}
+              />
+            ))}
+          </>
+        ) : null}
       </div>
       <div className="f2-chart-axis" aria-hidden="true">
-        {cps.map((c, i) => (
-          <span
-            key={c.id}
-            title={c.label}
-            data-edge={i === 0 ? "first" : i === cps.length - 1 ? "last" : undefined}
-            style={i === 0 || i === cps.length - 1 ? {} : { left: pct(pts[i][0], W) }}
-          >
-            {codes[i]}
-          </span>
-        ))}
+        {W
+          ? cps.map((c, i) => (
+              <span key={c.id} title={c.label} style={{ left: pts[i][0] }}>
+                {codes[i]}
+              </span>
+            ))
+          : null}
       </div>
       <figcaption className="f2-legend" data-testid="ladder-legend">
         <span>x · checkpoint in artifact order (increasing realism):</span>
