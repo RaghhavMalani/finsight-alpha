@@ -1,0 +1,536 @@
+{
+  "benchmark": "naive[window=20]",
+  "cleared": {
+    "marker_on": [
+      "origin/main"
+    ]
+  },
+  "finalists": {
+    "garch": "garch[dist=normal]",
+    "har": "har[scale=level]",
+    "hawkes": "hawkes[quantile=0.95]",
+    "heston": "heston[proxy=ewma94]",
+    "lightgbm": "lightgbm[n_estimators=200,num_leaves=7]",
+    "naive": "naive[window=20]",
+    "ou": "ou[transform=log]",
+    "sindy": "sindy[degree=2,threshold=0.05]"
+  },
+  "labels": {
+    "calibration": {
+      "benchmark": "MISCALIBRATED",
+      "finalist:garch": "MISCALIBRATED",
+      "finalist:har": "MISCALIBRATED",
+      "finalist:hawkes": "MISCALIBRATED",
+      "finalist:heston": "MISCALIBRATED",
+      "finalist:lightgbm": "MISCALIBRATED",
+      "finalist:naive": "MISCALIBRATED",
+      "finalist:ou": "MISCALIBRATED",
+      "finalist:sindy": "MISCALIBRATED"
+    },
+    "multiplicity": "descriptive; not adjusted across series",
+    "stability": {
+      "garch": "STABLE",
+      "har": "STABLE",
+      "hawkes": "STABLE",
+      "heston": "STABLE",
+      "lightgbm": "STABLE",
+      "naive": "UNSTABLE",
+      "ou": "STABLE",
+      "sindy": "STABLE"
+    },
+    "stability_note": "STABLE uses the same development folds that selected the finalist",
+    "theory_vs_har": "UNSEPARATED"
+  },
+  "mcs": {
+    "aliases": {
+      "garch[dist=normal]": [
+        "garch[dist=normal]"
+      ],
+      "har[scale=level]": [
+        "har[scale=level]"
+      ],
+      "hawkes[quantile=0.95]": [
+        "hawkes[quantile=0.95]"
+      ],
+      "heston[proxy=ewma94]": [
+        "heston[proxy=ewma94]"
+      ],
+      "lightgbm[n_estimators=200,num_leaves=7]": [
+        "lightgbm[n_estimators=200,num_leaves=7]"
+      ],
+      "naive[window=20]": [
+        "naive[window=20]"
+      ],
+      "ou[transform=log]": [
+        "ou[transform=log]"
+      ],
+      "sindy[degree=2,threshold=0.05]": [
+        "sindy[degree=2,threshold=0.05]"
+      ]
+    },
+    "alpha": 0.1,
+    "block": 60,
+    "bootstrap": "stationary",
+    "excluded": [
+      "naive[window=20]"
+    ],
+    "included": [
+      "garch[dist=normal]",
+      "har[scale=level]",
+      "hawkes[quantile=0.95]",
+      "heston[proxy=ewma94]",
+      "lightgbm[n_estimators=200,num_leaves=7]",
+      "ou[transform=log]",
+      "sindy[degree=2,threshold=0.05]"
+    ],
+    "method": "R",
+    "pvalues": {
+      "garch[dist=normal]": 1.0,
+      "har[scale=level]": 0.8846,
+      "hawkes[quantile=0.95]": 0.1449,
+      "heston[proxy=ewma94]": 0.7968,
+      "lightgbm[n_estimators=200,num_leaves=7]": 0.8846,
+      "naive[window=20]": 0.0331,
+      "ou[transform=log]": 0.9549,
+      "sindy[degree=2,threshold=0.05]": 0.9549
+    },
+    "reps": 10000,
+    "seed": 50502
+  },
+  "results": {
+    "garch[dist=normal]": {
+      "config": {
+        "dist": "normal"
+      },
+      "coverage": {
+        "abs_error": 0.200793650794,
+        "block": 60,
+        "calibrated": false,
+        "ci": [
+          0.507936507937,
+          0.680555555556
+        ],
+        "ci_level": 0.9,
+        "empirical": 0.599206349206,
+        "mean_width_vol": 0.087012366595,
+        "nominal": 0.8
+      },
+      "cpu_seconds": 2.75,
+      "family": "garch",
+      "n": 504,
+      "qlike": 0.305110113026,
+      "rmse_vol": 0.080537093155,
+      "status": "OK"
+    },
+    "har[scale=level]": {
+      "config": {
+        "scale": "level"
+      },
+      "coverage": {
+        "abs_error": 0.131349206349,
+        "block": 60,
+        "calibrated": false,
+        "ci": [
+          0.571428571429,
+          0.753968253968
+        ],
+        "ci_level": 0.9,
+        "empirical": 0.668650793651,
+        "mean_width_vol": 0.0755952008,
+        "nominal": 0.8
+      },
+      "cpu_seconds": 0.0,
+      "family": "har",
+      "n": 504,
+      "qlike": 0.31891317133,
+      "rmse_vol": 0.079691493838,
+      "status": "OK"
+    },
+    "hawkes[quantile=0.95]": {
+      "config": {
+        "quantile": 0.95
+      },
+      "coverage": {
+        "abs_error": 0.184920634921,
+        "block": 60,
+        "calibrated": false,
+        "ci": [
+          0.488095238095,
+          0.736111111111
+        ],
+        "ci_level": 0.9,
+        "empirical": 0.615079365079,
+        "mean_width_vol": 0.083139407813,
+        "nominal": 0.8
+      },
+      "cpu_seconds": 0.78125,
+      "family": "hawkes",
+      "n": 504,
+      "qlike": 0.347000342345,
+      "rmse_vol": 0.079850976445,
+      "status": "OK"
+    },
+    "heston[proxy=ewma94]": {
+      "config": {
+        "proxy": "ewma94"
+      },
+      "coverage": {
+        "abs_error": 0.226587301587,
+        "block": 60,
+        "calibrated": false,
+        "ci": [
+          0.416666666667,
+          0.710317460317
+        ],
+        "ci_level": 0.9,
+        "empirical": 0.573412698413,
+        "mean_width_vol": 0.084625582965,
+        "nominal": 0.8
+      },
+      "cpu_seconds": 0.734375,
+      "family": "heston",
+      "n": 504,
+      "qlike": 0.336819839299,
+      "rmse_vol": 0.0828967574,
+      "status": "OK"
+    },
+    "lightgbm[n_estimators=200,num_leaves=7]": {
+      "config": {
+        "n_estimators": 200,
+        "num_leaves": 7
+      },
+      "coverage": {
+        "abs_error": 0.218650793651,
+        "block": 60,
+        "calibrated": false,
+        "ci": [
+          0.422619047619,
+          0.722222222222
+        ],
+        "ci_level": 0.9,
+        "empirical": 0.581349206349,
+        "mean_width_vol": 0.090498299579,
+        "nominal": 0.8
+      },
+      "cpu_seconds": 2.3125,
+      "family": "lightgbm",
+      "n": 504,
+      "qlike": 0.32549638863,
+      "rmse_vol": 0.082395525659,
+      "status": "OK"
+    },
+    "naive[window=20]": {
+      "config": {
+        "window": 20
+      },
+      "coverage": {
+        "abs_error": 0.250396825397,
+        "block": 60,
+        "calibrated": false,
+        "ci": [
+          0.452380952381,
+          0.638888888889
+        ],
+        "ci_level": 0.9,
+        "empirical": 0.549603174603,
+        "mean_width_vol": 0.113153808797,
+        "nominal": 0.8
+      },
+      "cpu_seconds": 0.015625,
+      "family": "naive",
+      "n": 504,
+      "qlike": 0.409824210788,
+      "rmse_vol": 0.089216691781,
+      "status": "OK"
+    },
+    "ou[transform=log]": {
+      "config": {
+        "transform": "log"
+      },
+      "coverage": {
+        "abs_error": 0.202777777778,
+        "block": 60,
+        "calibrated": false,
+        "ci": [
+          0.505952380952,
+          0.680555555556
+        ],
+        "ci_level": 0.9,
+        "empirical": 0.597222222222,
+        "mean_width_vol": 0.091029251225,
+        "nominal": 0.8
+      },
+      "cpu_seconds": 0.09375,
+      "family": "ou",
+      "n": 504,
+      "qlike": 0.309578174894,
+      "rmse_vol": 0.078258982913,
+      "status": "OK"
+    },
+    "sindy[degree=2,threshold=0.05]": {
+      "config": {
+        "degree": 2,
+        "threshold": 0.05
+      },
+      "coverage": {
+        "abs_error": 0.182936507937,
+        "block": 60,
+        "calibrated": false,
+        "ci": [
+          0.511904761905,
+          0.712301587302
+        ],
+        "ci_level": 0.9,
+        "empirical": 0.617063492063,
+        "mean_width_vol": 0.088161109516,
+        "nominal": 0.8
+      },
+      "cpu_seconds": 0.3125,
+      "family": "sindy",
+      "n": 504,
+      "qlike": 0.308375286358,
+      "rmse_vol": 0.083242924035,
+      "status": "OK"
+    }
+  },
+  "sensitivity": {
+    "mcs@120": {
+      "aliases": {
+        "garch[dist=normal]": [
+          "garch[dist=normal]"
+        ],
+        "har[scale=level]": [
+          "har[scale=level]"
+        ],
+        "hawkes[quantile=0.95]": [
+          "hawkes[quantile=0.95]"
+        ],
+        "heston[proxy=ewma94]": [
+          "heston[proxy=ewma94]"
+        ],
+        "lightgbm[n_estimators=200,num_leaves=7]": [
+          "lightgbm[n_estimators=200,num_leaves=7]"
+        ],
+        "naive[window=20]": [
+          "naive[window=20]"
+        ],
+        "ou[transform=log]": [
+          "ou[transform=log]"
+        ],
+        "sindy[degree=2,threshold=0.05]": [
+          "sindy[degree=2,threshold=0.05]"
+        ]
+      },
+      "alpha": 0.1,
+      "block": 120,
+      "bootstrap": "stationary",
+      "excluded": [
+        "hawkes[quantile=0.95]",
+        "naive[window=20]"
+      ],
+      "included": [
+        "garch[dist=normal]",
+        "har[scale=level]",
+        "heston[proxy=ewma94]",
+        "lightgbm[n_estimators=200,num_leaves=7]",
+        "ou[transform=log]",
+        "sindy[degree=2,threshold=0.05]"
+      ],
+      "method": "R",
+      "pvalues": {
+        "garch[dist=normal]": 1.0,
+        "har[scale=level]": 0.7775,
+        "hawkes[quantile=0.95]": 0.0777,
+        "heston[proxy=ewma94]": 0.7262,
+        "lightgbm[n_estimators=200,num_leaves=7]": 0.7955,
+        "naive[window=20]": 0.006,
+        "ou[transform=log]": 0.8901,
+        "sindy[degree=2,threshold=0.05]": 0.8901
+      },
+      "reps": 10000,
+      "seed": 50502
+    },
+    "mcs@20": {
+      "aliases": {
+        "garch[dist=normal]": [
+          "garch[dist=normal]"
+        ],
+        "har[scale=level]": [
+          "har[scale=level]"
+        ],
+        "hawkes[quantile=0.95]": [
+          "hawkes[quantile=0.95]"
+        ],
+        "heston[proxy=ewma94]": [
+          "heston[proxy=ewma94]"
+        ],
+        "lightgbm[n_estimators=200,num_leaves=7]": [
+          "lightgbm[n_estimators=200,num_leaves=7]"
+        ],
+        "naive[window=20]": [
+          "naive[window=20]"
+        ],
+        "ou[transform=log]": [
+          "ou[transform=log]"
+        ],
+        "sindy[degree=2,threshold=0.05]": [
+          "sindy[degree=2,threshold=0.05]"
+        ]
+      },
+      "alpha": 0.1,
+      "block": 20,
+      "bootstrap": "stationary",
+      "excluded": [],
+      "included": [
+        "garch[dist=normal]",
+        "har[scale=level]",
+        "hawkes[quantile=0.95]",
+        "heston[proxy=ewma94]",
+        "lightgbm[n_estimators=200,num_leaves=7]",
+        "naive[window=20]",
+        "ou[transform=log]",
+        "sindy[degree=2,threshold=0.05]"
+      ],
+      "method": "R",
+      "pvalues": {
+        "garch[dist=normal]": 1.0,
+        "har[scale=level]": 0.9175,
+        "hawkes[quantile=0.95]": 0.256,
+        "heston[proxy=ewma94]": 0.7525,
+        "lightgbm[n_estimators=200,num_leaves=7]": 0.9175,
+        "naive[window=20]": 0.1712,
+        "ou[transform=log]": 0.9759,
+        "sindy[degree=2,threshold=0.05]": 0.9759
+      },
+      "reps": 10000,
+      "seed": 50502
+    },
+    "spa@120": {
+      "aliases": {
+        "garch[dist=normal]": [
+          "garch[dist=normal]"
+        ],
+        "har[scale=level]": [
+          "har[scale=level]"
+        ],
+        "hawkes[quantile=0.95]": [
+          "hawkes[quantile=0.95]"
+        ],
+        "heston[proxy=ewma94]": [
+          "heston[proxy=ewma94]"
+        ],
+        "lightgbm[n_estimators=200,num_leaves=7]": [
+          "lightgbm[n_estimators=200,num_leaves=7]"
+        ],
+        "ou[transform=log]": [
+          "ou[transform=log]"
+        ],
+        "sindy[degree=2,threshold=0.05]": [
+          "sindy[degree=2,threshold=0.05]"
+        ]
+      },
+      "alpha": 0.05,
+      "better_models": [
+        "garch[dist=normal]",
+        "har[scale=level]",
+        "lightgbm[n_estimators=200,num_leaves=7]",
+        "ou[transform=log]",
+        "sindy[degree=2,threshold=0.05]"
+      ],
+      "block": 120,
+      "bootstrap": "stationary",
+      "decision_pvalue": "consistent",
+      "pvalues": {
+        "consistent": 0.0068,
+        "lower": 0.0068,
+        "upper": 0.0068
+      },
+      "reject_benchmark_not_inferior": true,
+      "reps": 10000,
+      "seed": 50503
+    },
+    "spa@20": {
+      "aliases": {
+        "garch[dist=normal]": [
+          "garch[dist=normal]"
+        ],
+        "har[scale=level]": [
+          "har[scale=level]"
+        ],
+        "hawkes[quantile=0.95]": [
+          "hawkes[quantile=0.95]"
+        ],
+        "heston[proxy=ewma94]": [
+          "heston[proxy=ewma94]"
+        ],
+        "lightgbm[n_estimators=200,num_leaves=7]": [
+          "lightgbm[n_estimators=200,num_leaves=7]"
+        ],
+        "ou[transform=log]": [
+          "ou[transform=log]"
+        ],
+        "sindy[degree=2,threshold=0.05]": [
+          "sindy[degree=2,threshold=0.05]"
+        ]
+      },
+      "alpha": 0.05,
+      "better_models": [],
+      "block": 20,
+      "bootstrap": "stationary",
+      "decision_pvalue": "consistent",
+      "pvalues": {
+        "consistent": 0.0599,
+        "lower": 0.0599,
+        "upper": 0.0599
+      },
+      "reject_benchmark_not_inferior": false,
+      "reps": 10000,
+      "seed": 50503
+    }
+  },
+  "series_id": "us_market",
+  "spa": {
+    "aliases": {
+      "garch[dist=normal]": [
+        "garch[dist=normal]"
+      ],
+      "har[scale=level]": [
+        "har[scale=level]"
+      ],
+      "hawkes[quantile=0.95]": [
+        "hawkes[quantile=0.95]"
+      ],
+      "heston[proxy=ewma94]": [
+        "heston[proxy=ewma94]"
+      ],
+      "lightgbm[n_estimators=200,num_leaves=7]": [
+        "lightgbm[n_estimators=200,num_leaves=7]"
+      ],
+      "ou[transform=log]": [
+        "ou[transform=log]"
+      ],
+      "sindy[degree=2,threshold=0.05]": [
+        "sindy[degree=2,threshold=0.05]"
+      ]
+    },
+    "alpha": 0.05,
+    "better_models": [
+      "garch[dist=normal]",
+      "har[scale=level]",
+      "ou[transform=log]",
+      "sindy[degree=2,threshold=0.05]"
+    ],
+    "block": 60,
+    "bootstrap": "stationary",
+    "decision_pvalue": "consistent",
+    "pvalues": {
+      "consistent": 0.0249,
+      "lower": 0.0249,
+      "upper": 0.0249
+    },
+    "reject_benchmark_not_inferior": true,
+    "reps": 10000,
+    "seed": 50503
+  },
+  "stage": "holdout"
+}

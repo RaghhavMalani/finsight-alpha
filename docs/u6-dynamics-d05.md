@@ -47,3 +47,12 @@ The review changed the following. None of these changes used real or development
 6. Write `docs/dynamics-d0-5-results.md` (results, deviations, power caveat, pseudo-out-of-sample caveat, claim flags all false). Add a verifier, store the finalists' parameters for the prospective evaluation, and freeze as `dynamics-d0.5`. Add `eval/dynamics_d05` and `src/dynamics_d05` to the protected paths only in that freeze PR.
 
 `<H>` is `preregistration_sha256` from the seal. The prospective evaluation (origins after 2026-11-29) is a later, separate artifact.
+
+### Status: done
+
+Steps 1–6 are done. The local-only replication (step 5) reports only whether its labels agree: the US labels disagree and the India labels agree. Two dated deviations are recorded in the results doc, and both labels are exploratory:
+- The prospective evaluation, because its parameters come from a refit in a separate registration file.
+- The stage 2 verdicts, because BLAS was not limited to one thread as preregistered. Results: `docs/dynamics-d0-5-results.md`. `us_market` is `BEATS_PERSISTENCE`, `in_market` is `NO_EVIDENCE_BEYOND_PERSISTENCE`, and the general label is `SERIES_SPECIFIC`. Every claim flag is false.
+
+- Freeze: `eval/dynamics_d05/freeze.json` (`scripts/freeze_dynamics_d0_5.py`), verified by `scripts/verify_dynamics_d0_5.py` in the CI `frozen` shard and by `tests/test_dynamics_d05_freeze.py`. This replaces the protected-paths entry, because `scripts/research_archive.py` diffs against a baseline commit in which these paths did not exist (recorded as a deviation in the results).
+- Prospective registration with the finalists' stored parameters: `eval/dynamics_d05/prospective-registration.json` (`scripts/register_dynamics_d05_prospective.py`).

@@ -83,3 +83,9 @@ Decisions taken while you were away. Newest last. Each says what I chose and how
   pandas versions.
 - Undo: to drop D0.5 entirely, delete `src/dynamics_d05`, `eval/dynamics_d05`, the three `scripts/*dynamics_d05*`
   files, the two tests and the two docs, and remove the three pins.
+
+## 2026-12-01 — D0.5 verdicts labelled exploratory (BLAS threads) (U6 stage 2)
+- **What happened.** The preregistration's compute budget says "One thread". The sealed runner set LightGBM to one job but did not cap the BLAS thread pool, so the development and holdout runs used multithreaded BLAS. Under it, the GARCH fits are not bit-reproducible across processes (≈1e-7–2e-5 relative). The US Holm SPA p is one bootstrap count from the 0.05 threshold, so the effect cannot be ruled out without re-scoring the holdout, and the one-pass rule forbids that.
+- **Decision (conservative).** The stop contract is applied literally. The stage 2 verdicts are recorded as a dated deviation and labelled exploratory, reported exactly as computed. Claim flags were false anyway.
+- **Your call.** If "one thread" was meant only as model-level parallelism, the deviation could be reclassified. That would be a docs change plus a re-freeze, made in a reviewed PR.
+- **Prevention.** The registration script now pins BLAS to one thread, and the prospective evaluation must do the same.
