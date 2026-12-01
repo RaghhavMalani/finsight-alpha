@@ -1,0 +1,6 @@
+{
+  "next": "commit this file and merge it to main; holdout forecasts are refused until it is on origin/main",
+  "opened_at": "2026-12-01T06:49:54.361247+00:00",
+  "preregistration_sha256": "2669a508691add9d4a9ace702aa8b9f4f81d6a876aa633b468aa6b01a27877f5",
+  "seal_sha256": "3c2fe775a98fdce2f065631224c02064e719e3da0616ab14f7507387e556dd9d"
+}

@@ -1,0 +1,82 @@
+{
+  "ledger": {
+    "entries_sha256": "4b99e2af298e76e946624a3155f9621275c6f9c0c25c5db367f4d6931aa5ddcc",
+    "n_hypotheses": 370,
+    "per_family": {
+      "local-only:calibration_label": 54,
+      "local-only:dev_descriptive": 12,
+      "local-only:forecast": 126,
+      "local-only:general": 1,
+      "local-only:sensitivity": 24,
+      "local-only:stability_label": 48,
+      "local-only:theory_label": 6,
+      "local-only:verdict": 6,
+      "published:calibration_label": 18,
+      "published:dev_descriptive": 4,
+      "published:forecast": 42,
+      "published:general": 1,
+      "published:sensitivity": 8,
+      "published:stability_label": 16,
+      "published:theory_label": 2,
+      "published:verdict": 2
+    },
+    "per_series": {
+      "calibration_label": 9,
+      "dev_descriptive": 2,
+      "forecast": 21,
+      "sensitivity": 4,
+      "stability_label": 8,
+      "theory_label": 1,
+      "verdict": 1
+    },
+    "prospective": "not in this ledger: registered separately when the prospective evaluation is scored",
+    "rule": "every model x parameter x series combination and every computed label counts, including failed fits",
+    "scopes": {
+      "local-only": [
+        "local:yf_spy",
+        "local:yf_qqq",
+        "local:yf_iwm",
+        "local:yf_nsei",
+        "local:fr_hitec",
+        "local:fr_small"
+      ],
+      "published": [
+        "us_market",
+        "in_market"
+      ]
+    },
+    "unrecorded": 324
+  },
+  "local_only": false,
+  "scope": "published",
+  "seal_sha256": "3c2fe775a98fdce2f065631224c02064e719e3da0616ab14f7507387e556dd9d",
+  "series": {
+    "in_market": {
+      "selected": {
+        "garch": "garch[dist=t]",
+        "har": "har[scale=log]",
+        "hawkes": "hawkes[quantile=0.9]",
+        "heston": "heston[proxy=ewma94]",
+        "lightgbm": "lightgbm[n_estimators=200,num_leaves=7]",
+        "naive": "naive[window=20]",
+        "ou": "ou[transform=log]",
+        "sindy": "sindy[degree=3,threshold=0.05]"
+      }
+    },
+    "us_market": {
+      "selected": {
+        "garch": "garch[dist=normal]",
+        "har": "har[scale=level]",
+        "hawkes": "hawkes[quantile=0.95]",
+        "heston": "heston[proxy=ewma94]",
+        "lightgbm": "lightgbm[n_estimators=200,num_leaves=7]",
+        "naive": "naive[window=20]",
+        "ou": "ou[transform=log]",
+        "sindy": "sindy[degree=2,threshold=0.05]"
+      }
+    }
+  },
+  "spec_sha256": "602954de0fcc90209bb897918171d22b85222a522f6439d93ae1ea5e9f6b9549",
+  "stage": "development",
+  "version": "dynamics-d0.5"
+}

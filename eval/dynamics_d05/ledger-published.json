@@ -1,0 +1,2840 @@
+{
+  "entries": {
+    "local-only::*::general::cross_series_rule": {
+      "family": "general",
+      "item": "cross_series_rule",
+      "scope": "local-only",
+      "series": "*",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_hitec::calibration_label::benchmark": {
+      "family": "calibration_label",
+      "item": "benchmark",
+      "scope": "local-only",
+      "series": "local:fr_hitec",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_hitec::calibration_label::finalist:garch": {
+      "family": "calibration_label",
+      "item": "finalist:garch",
+      "scope": "local-only",
+      "series": "local:fr_hitec",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_hitec::calibration_label::finalist:har": {
+      "family": "calibration_label",
+      "item": "finalist:har",
+      "scope": "local-only",
+      "series": "local:fr_hitec",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_hitec::calibration_label::finalist:hawkes": {
+      "family": "calibration_label",
+      "item": "finalist:hawkes",
+      "scope": "local-only",
+      "series": "local:fr_hitec",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_hitec::calibration_label::finalist:heston": {
+      "family": "calibration_label",
+      "item": "finalist:heston",
+      "scope": "local-only",
+      "series": "local:fr_hitec",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_hitec::calibration_label::finalist:lightgbm": {
+      "family": "calibration_label",
+      "item": "finalist:lightgbm",
+      "scope": "local-only",
+      "series": "local:fr_hitec",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_hitec::calibration_label::finalist:naive": {
+      "family": "calibration_label",
+      "item": "finalist:naive",
+      "scope": "local-only",
+      "series": "local:fr_hitec",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_hitec::calibration_label::finalist:ou": {
+      "family": "calibration_label",
+      "item": "finalist:ou",
+      "scope": "local-only",
+      "series": "local:fr_hitec",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_hitec::calibration_label::finalist:sindy": {
+      "family": "calibration_label",
+      "item": "finalist:sindy",
+      "scope": "local-only",
+      "series": "local:fr_hitec",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_hitec::dev_descriptive::mcs_all_configs": {
+      "family": "dev_descriptive",
+      "item": "mcs_all_configs",
+      "scope": "local-only",
+      "series": "local:fr_hitec",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_hitec::dev_descriptive::spa_all_configs": {
+      "family": "dev_descriptive",
+      "item": "spa_all_configs",
+      "scope": "local-only",
+      "series": "local:fr_hitec",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_hitec::forecast::garch[dist=normal]": {
+      "family": "forecast",
+      "item": "garch[dist=normal]",
+      "scope": "local-only",
+      "series": "local:fr_hitec",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_hitec::forecast::garch[dist=t]": {
+      "family": "forecast",
+      "item": "garch[dist=t]",
+      "scope": "local-only",
+      "series": "local:fr_hitec",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_hitec::forecast::har[scale=level]": {
+      "family": "forecast",
+      "item": "har[scale=level]",
+      "scope": "local-only",
+      "series": "local:fr_hitec",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_hitec::forecast::har[scale=log]": {
+      "family": "forecast",
+      "item": "har[scale=log]",
+      "scope": "local-only",
+      "series": "local:fr_hitec",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_hitec::forecast::hawkes[quantile=0.95]": {
+      "family": "forecast",
+      "item": "hawkes[quantile=0.95]",
+      "scope": "local-only",
+      "series": "local:fr_hitec",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_hitec::forecast::hawkes[quantile=0.9]": {
+      "family": "forecast",
+      "item": "hawkes[quantile=0.9]",
+      "scope": "local-only",
+      "series": "local:fr_hitec",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_hitec::forecast::heston[proxy=ewma94]": {
+      "family": "forecast",
+      "item": "heston[proxy=ewma94]",
+      "scope": "local-only",
+      "series": "local:fr_hitec",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_hitec::forecast::heston[proxy=rv22]": {
+      "family": "forecast",
+      "item": "heston[proxy=rv22]",
+      "scope": "local-only",
+      "series": "local:fr_hitec",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_hitec::forecast::lightgbm[n_estimators=200,num_leaves=31]": {
+      "family": "forecast",
+      "item": "lightgbm[n_estimators=200,num_leaves=31]",
+      "scope": "local-only",
+      "series": "local:fr_hitec",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_hitec::forecast::lightgbm[n_estimators=200,num_leaves=7]": {
+      "family": "forecast",
+      "item": "lightgbm[n_estimators=200,num_leaves=7]",
+      "scope": "local-only",
+      "series": "local:fr_hitec",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_hitec::forecast::lightgbm[n_estimators=500,num_leaves=31]": {
+      "family": "forecast",
+      "item": "lightgbm[n_estimators=500,num_leaves=31]",
+      "scope": "local-only",
+      "series": "local:fr_hitec",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_hitec::forecast::lightgbm[n_estimators=500,num_leaves=7]": {
+      "family": "forecast",
+      "item": "lightgbm[n_estimators=500,num_leaves=7]",
+      "scope": "local-only",
+      "series": "local:fr_hitec",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_hitec::forecast::naive[window=20]": {
+      "family": "forecast",
+      "item": "naive[window=20]",
+      "scope": "local-only",
+      "series": "local:fr_hitec",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_hitec::forecast::naive[window=5]": {
+      "family": "forecast",
+      "item": "naive[window=5]",
+      "scope": "local-only",
+      "series": "local:fr_hitec",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_hitec::forecast::naive[window=60]": {
+      "family": "forecast",
+      "item": "naive[window=60]",
+      "scope": "local-only",
+      "series": "local:fr_hitec",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_hitec::forecast::ou[transform=level]": {
+      "family": "forecast",
+      "item": "ou[transform=level]",
+      "scope": "local-only",
+      "series": "local:fr_hitec",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_hitec::forecast::ou[transform=log]": {
+      "family": "forecast",
+      "item": "ou[transform=log]",
+      "scope": "local-only",
+      "series": "local:fr_hitec",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_hitec::forecast::sindy[degree=2,threshold=0.005]": {
+      "family": "forecast",
+      "item": "sindy[degree=2,threshold=0.005]",
+      "scope": "local-only",
+      "series": "local:fr_hitec",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_hitec::forecast::sindy[degree=2,threshold=0.05]": {
+      "family": "forecast",
+      "item": "sindy[degree=2,threshold=0.05]",
+      "scope": "local-only",
+      "series": "local:fr_hitec",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_hitec::forecast::sindy[degree=3,threshold=0.005]": {
+      "family": "forecast",
+      "item": "sindy[degree=3,threshold=0.005]",
+      "scope": "local-only",
+      "series": "local:fr_hitec",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_hitec::forecast::sindy[degree=3,threshold=0.05]": {
+      "family": "forecast",
+      "item": "sindy[degree=3,threshold=0.05]",
+      "scope": "local-only",
+      "series": "local:fr_hitec",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_hitec::sensitivity::mcs@120": {
+      "family": "sensitivity",
+      "item": "mcs@120",
+      "scope": "local-only",
+      "series": "local:fr_hitec",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_hitec::sensitivity::mcs@20": {
+      "family": "sensitivity",
+      "item": "mcs@20",
+      "scope": "local-only",
+      "series": "local:fr_hitec",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_hitec::sensitivity::spa@120": {
+      "family": "sensitivity",
+      "item": "spa@120",
+      "scope": "local-only",
+      "series": "local:fr_hitec",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_hitec::sensitivity::spa@20": {
+      "family": "sensitivity",
+      "item": "spa@20",
+      "scope": "local-only",
+      "series": "local:fr_hitec",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_hitec::stability_label::garch": {
+      "family": "stability_label",
+      "item": "garch",
+      "scope": "local-only",
+      "series": "local:fr_hitec",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_hitec::stability_label::har": {
+      "family": "stability_label",
+      "item": "har",
+      "scope": "local-only",
+      "series": "local:fr_hitec",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_hitec::stability_label::hawkes": {
+      "family": "stability_label",
+      "item": "hawkes",
+      "scope": "local-only",
+      "series": "local:fr_hitec",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_hitec::stability_label::heston": {
+      "family": "stability_label",
+      "item": "heston",
+      "scope": "local-only",
+      "series": "local:fr_hitec",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_hitec::stability_label::lightgbm": {
+      "family": "stability_label",
+      "item": "lightgbm",
+      "scope": "local-only",
+      "series": "local:fr_hitec",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_hitec::stability_label::naive": {
+      "family": "stability_label",
+      "item": "naive",
+      "scope": "local-only",
+      "series": "local:fr_hitec",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_hitec::stability_label::ou": {
+      "family": "stability_label",
+      "item": "ou",
+      "scope": "local-only",
+      "series": "local:fr_hitec",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_hitec::stability_label::sindy": {
+      "family": "stability_label",
+      "item": "sindy",
+      "scope": "local-only",
+      "series": "local:fr_hitec",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_hitec::theory_label::theory_vs_har": {
+      "family": "theory_label",
+      "item": "theory_vs_har",
+      "scope": "local-only",
+      "series": "local:fr_hitec",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_hitec::verdict::spa_mcs_holm": {
+      "family": "verdict",
+      "item": "spa_mcs_holm",
+      "scope": "local-only",
+      "series": "local:fr_hitec",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_small::calibration_label::benchmark": {
+      "family": "calibration_label",
+      "item": "benchmark",
+      "scope": "local-only",
+      "series": "local:fr_small",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_small::calibration_label::finalist:garch": {
+      "family": "calibration_label",
+      "item": "finalist:garch",
+      "scope": "local-only",
+      "series": "local:fr_small",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_small::calibration_label::finalist:har": {
+      "family": "calibration_label",
+      "item": "finalist:har",
+      "scope": "local-only",
+      "series": "local:fr_small",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_small::calibration_label::finalist:hawkes": {
+      "family": "calibration_label",
+      "item": "finalist:hawkes",
+      "scope": "local-only",
+      "series": "local:fr_small",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_small::calibration_label::finalist:heston": {
+      "family": "calibration_label",
+      "item": "finalist:heston",
+      "scope": "local-only",
+      "series": "local:fr_small",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_small::calibration_label::finalist:lightgbm": {
+      "family": "calibration_label",
+      "item": "finalist:lightgbm",
+      "scope": "local-only",
+      "series": "local:fr_small",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_small::calibration_label::finalist:naive": {
+      "family": "calibration_label",
+      "item": "finalist:naive",
+      "scope": "local-only",
+      "series": "local:fr_small",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_small::calibration_label::finalist:ou": {
+      "family": "calibration_label",
+      "item": "finalist:ou",
+      "scope": "local-only",
+      "series": "local:fr_small",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_small::calibration_label::finalist:sindy": {
+      "family": "calibration_label",
+      "item": "finalist:sindy",
+      "scope": "local-only",
+      "series": "local:fr_small",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_small::dev_descriptive::mcs_all_configs": {
+      "family": "dev_descriptive",
+      "item": "mcs_all_configs",
+      "scope": "local-only",
+      "series": "local:fr_small",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_small::dev_descriptive::spa_all_configs": {
+      "family": "dev_descriptive",
+      "item": "spa_all_configs",
+      "scope": "local-only",
+      "series": "local:fr_small",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_small::forecast::garch[dist=normal]": {
+      "family": "forecast",
+      "item": "garch[dist=normal]",
+      "scope": "local-only",
+      "series": "local:fr_small",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_small::forecast::garch[dist=t]": {
+      "family": "forecast",
+      "item": "garch[dist=t]",
+      "scope": "local-only",
+      "series": "local:fr_small",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_small::forecast::har[scale=level]": {
+      "family": "forecast",
+      "item": "har[scale=level]",
+      "scope": "local-only",
+      "series": "local:fr_small",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_small::forecast::har[scale=log]": {
+      "family": "forecast",
+      "item": "har[scale=log]",
+      "scope": "local-only",
+      "series": "local:fr_small",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_small::forecast::hawkes[quantile=0.95]": {
+      "family": "forecast",
+      "item": "hawkes[quantile=0.95]",
+      "scope": "local-only",
+      "series": "local:fr_small",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_small::forecast::hawkes[quantile=0.9]": {
+      "family": "forecast",
+      "item": "hawkes[quantile=0.9]",
+      "scope": "local-only",
+      "series": "local:fr_small",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_small::forecast::heston[proxy=ewma94]": {
+      "family": "forecast",
+      "item": "heston[proxy=ewma94]",
+      "scope": "local-only",
+      "series": "local:fr_small",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_small::forecast::heston[proxy=rv22]": {
+      "family": "forecast",
+      "item": "heston[proxy=rv22]",
+      "scope": "local-only",
+      "series": "local:fr_small",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_small::forecast::lightgbm[n_estimators=200,num_leaves=31]": {
+      "family": "forecast",
+      "item": "lightgbm[n_estimators=200,num_leaves=31]",
+      "scope": "local-only",
+      "series": "local:fr_small",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_small::forecast::lightgbm[n_estimators=200,num_leaves=7]": {
+      "family": "forecast",
+      "item": "lightgbm[n_estimators=200,num_leaves=7]",
+      "scope": "local-only",
+      "series": "local:fr_small",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_small::forecast::lightgbm[n_estimators=500,num_leaves=31]": {
+      "family": "forecast",
+      "item": "lightgbm[n_estimators=500,num_leaves=31]",
+      "scope": "local-only",
+      "series": "local:fr_small",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_small::forecast::lightgbm[n_estimators=500,num_leaves=7]": {
+      "family": "forecast",
+      "item": "lightgbm[n_estimators=500,num_leaves=7]",
+      "scope": "local-only",
+      "series": "local:fr_small",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_small::forecast::naive[window=20]": {
+      "family": "forecast",
+      "item": "naive[window=20]",
+      "scope": "local-only",
+      "series": "local:fr_small",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_small::forecast::naive[window=5]": {
+      "family": "forecast",
+      "item": "naive[window=5]",
+      "scope": "local-only",
+      "series": "local:fr_small",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_small::forecast::naive[window=60]": {
+      "family": "forecast",
+      "item": "naive[window=60]",
+      "scope": "local-only",
+      "series": "local:fr_small",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_small::forecast::ou[transform=level]": {
+      "family": "forecast",
+      "item": "ou[transform=level]",
+      "scope": "local-only",
+      "series": "local:fr_small",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_small::forecast::ou[transform=log]": {
+      "family": "forecast",
+      "item": "ou[transform=log]",
+      "scope": "local-only",
+      "series": "local:fr_small",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_small::forecast::sindy[degree=2,threshold=0.005]": {
+      "family": "forecast",
+      "item": "sindy[degree=2,threshold=0.005]",
+      "scope": "local-only",
+      "series": "local:fr_small",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_small::forecast::sindy[degree=2,threshold=0.05]": {
+      "family": "forecast",
+      "item": "sindy[degree=2,threshold=0.05]",
+      "scope": "local-only",
+      "series": "local:fr_small",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_small::forecast::sindy[degree=3,threshold=0.005]": {
+      "family": "forecast",
+      "item": "sindy[degree=3,threshold=0.005]",
+      "scope": "local-only",
+      "series": "local:fr_small",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_small::forecast::sindy[degree=3,threshold=0.05]": {
+      "family": "forecast",
+      "item": "sindy[degree=3,threshold=0.05]",
+      "scope": "local-only",
+      "series": "local:fr_small",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_small::sensitivity::mcs@120": {
+      "family": "sensitivity",
+      "item": "mcs@120",
+      "scope": "local-only",
+      "series": "local:fr_small",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_small::sensitivity::mcs@20": {
+      "family": "sensitivity",
+      "item": "mcs@20",
+      "scope": "local-only",
+      "series": "local:fr_small",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_small::sensitivity::spa@120": {
+      "family": "sensitivity",
+      "item": "spa@120",
+      "scope": "local-only",
+      "series": "local:fr_small",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_small::sensitivity::spa@20": {
+      "family": "sensitivity",
+      "item": "spa@20",
+      "scope": "local-only",
+      "series": "local:fr_small",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_small::stability_label::garch": {
+      "family": "stability_label",
+      "item": "garch",
+      "scope": "local-only",
+      "series": "local:fr_small",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_small::stability_label::har": {
+      "family": "stability_label",
+      "item": "har",
+      "scope": "local-only",
+      "series": "local:fr_small",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_small::stability_label::hawkes": {
+      "family": "stability_label",
+      "item": "hawkes",
+      "scope": "local-only",
+      "series": "local:fr_small",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_small::stability_label::heston": {
+      "family": "stability_label",
+      "item": "heston",
+      "scope": "local-only",
+      "series": "local:fr_small",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_small::stability_label::lightgbm": {
+      "family": "stability_label",
+      "item": "lightgbm",
+      "scope": "local-only",
+      "series": "local:fr_small",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_small::stability_label::naive": {
+      "family": "stability_label",
+      "item": "naive",
+      "scope": "local-only",
+      "series": "local:fr_small",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_small::stability_label::ou": {
+      "family": "stability_label",
+      "item": "ou",
+      "scope": "local-only",
+      "series": "local:fr_small",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_small::stability_label::sindy": {
+      "family": "stability_label",
+      "item": "sindy",
+      "scope": "local-only",
+      "series": "local:fr_small",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_small::theory_label::theory_vs_har": {
+      "family": "theory_label",
+      "item": "theory_vs_har",
+      "scope": "local-only",
+      "series": "local:fr_small",
+      "status": "REGISTERED"
+    },
+    "local-only::local:fr_small::verdict::spa_mcs_holm": {
+      "family": "verdict",
+      "item": "spa_mcs_holm",
+      "scope": "local-only",
+      "series": "local:fr_small",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_iwm::calibration_label::benchmark": {
+      "family": "calibration_label",
+      "item": "benchmark",
+      "scope": "local-only",
+      "series": "local:yf_iwm",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_iwm::calibration_label::finalist:garch": {
+      "family": "calibration_label",
+      "item": "finalist:garch",
+      "scope": "local-only",
+      "series": "local:yf_iwm",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_iwm::calibration_label::finalist:har": {
+      "family": "calibration_label",
+      "item": "finalist:har",
+      "scope": "local-only",
+      "series": "local:yf_iwm",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_iwm::calibration_label::finalist:hawkes": {
+      "family": "calibration_label",
+      "item": "finalist:hawkes",
+      "scope": "local-only",
+      "series": "local:yf_iwm",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_iwm::calibration_label::finalist:heston": {
+      "family": "calibration_label",
+      "item": "finalist:heston",
+      "scope": "local-only",
+      "series": "local:yf_iwm",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_iwm::calibration_label::finalist:lightgbm": {
+      "family": "calibration_label",
+      "item": "finalist:lightgbm",
+      "scope": "local-only",
+      "series": "local:yf_iwm",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_iwm::calibration_label::finalist:naive": {
+      "family": "calibration_label",
+      "item": "finalist:naive",
+      "scope": "local-only",
+      "series": "local:yf_iwm",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_iwm::calibration_label::finalist:ou": {
+      "family": "calibration_label",
+      "item": "finalist:ou",
+      "scope": "local-only",
+      "series": "local:yf_iwm",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_iwm::calibration_label::finalist:sindy": {
+      "family": "calibration_label",
+      "item": "finalist:sindy",
+      "scope": "local-only",
+      "series": "local:yf_iwm",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_iwm::dev_descriptive::mcs_all_configs": {
+      "family": "dev_descriptive",
+      "item": "mcs_all_configs",
+      "scope": "local-only",
+      "series": "local:yf_iwm",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_iwm::dev_descriptive::spa_all_configs": {
+      "family": "dev_descriptive",
+      "item": "spa_all_configs",
+      "scope": "local-only",
+      "series": "local:yf_iwm",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_iwm::forecast::garch[dist=normal]": {
+      "family": "forecast",
+      "item": "garch[dist=normal]",
+      "scope": "local-only",
+      "series": "local:yf_iwm",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_iwm::forecast::garch[dist=t]": {
+      "family": "forecast",
+      "item": "garch[dist=t]",
+      "scope": "local-only",
+      "series": "local:yf_iwm",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_iwm::forecast::har[scale=level]": {
+      "family": "forecast",
+      "item": "har[scale=level]",
+      "scope": "local-only",
+      "series": "local:yf_iwm",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_iwm::forecast::har[scale=log]": {
+      "family": "forecast",
+      "item": "har[scale=log]",
+      "scope": "local-only",
+      "series": "local:yf_iwm",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_iwm::forecast::hawkes[quantile=0.95]": {
+      "family": "forecast",
+      "item": "hawkes[quantile=0.95]",
+      "scope": "local-only",
+      "series": "local:yf_iwm",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_iwm::forecast::hawkes[quantile=0.9]": {
+      "family": "forecast",
+      "item": "hawkes[quantile=0.9]",
+      "scope": "local-only",
+      "series": "local:yf_iwm",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_iwm::forecast::heston[proxy=ewma94]": {
+      "family": "forecast",
+      "item": "heston[proxy=ewma94]",
+      "scope": "local-only",
+      "series": "local:yf_iwm",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_iwm::forecast::heston[proxy=rv22]": {
+      "family": "forecast",
+      "item": "heston[proxy=rv22]",
+      "scope": "local-only",
+      "series": "local:yf_iwm",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_iwm::forecast::lightgbm[n_estimators=200,num_leaves=31]": {
+      "family": "forecast",
+      "item": "lightgbm[n_estimators=200,num_leaves=31]",
+      "scope": "local-only",
+      "series": "local:yf_iwm",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_iwm::forecast::lightgbm[n_estimators=200,num_leaves=7]": {
+      "family": "forecast",
+      "item": "lightgbm[n_estimators=200,num_leaves=7]",
+      "scope": "local-only",
+      "series": "local:yf_iwm",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_iwm::forecast::lightgbm[n_estimators=500,num_leaves=31]": {
+      "family": "forecast",
+      "item": "lightgbm[n_estimators=500,num_leaves=31]",
+      "scope": "local-only",
+      "series": "local:yf_iwm",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_iwm::forecast::lightgbm[n_estimators=500,num_leaves=7]": {
+      "family": "forecast",
+      "item": "lightgbm[n_estimators=500,num_leaves=7]",
+      "scope": "local-only",
+      "series": "local:yf_iwm",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_iwm::forecast::naive[window=20]": {
+      "family": "forecast",
+      "item": "naive[window=20]",
+      "scope": "local-only",
+      "series": "local:yf_iwm",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_iwm::forecast::naive[window=5]": {
+      "family": "forecast",
+      "item": "naive[window=5]",
+      "scope": "local-only",
+      "series": "local:yf_iwm",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_iwm::forecast::naive[window=60]": {
+      "family": "forecast",
+      "item": "naive[window=60]",
+      "scope": "local-only",
+      "series": "local:yf_iwm",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_iwm::forecast::ou[transform=level]": {
+      "family": "forecast",
+      "item": "ou[transform=level]",
+      "scope": "local-only",
+      "series": "local:yf_iwm",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_iwm::forecast::ou[transform=log]": {
+      "family": "forecast",
+      "item": "ou[transform=log]",
+      "scope": "local-only",
+      "series": "local:yf_iwm",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_iwm::forecast::sindy[degree=2,threshold=0.005]": {
+      "family": "forecast",
+      "item": "sindy[degree=2,threshold=0.005]",
+      "scope": "local-only",
+      "series": "local:yf_iwm",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_iwm::forecast::sindy[degree=2,threshold=0.05]": {
+      "family": "forecast",
+      "item": "sindy[degree=2,threshold=0.05]",
+      "scope": "local-only",
+      "series": "local:yf_iwm",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_iwm::forecast::sindy[degree=3,threshold=0.005]": {
+      "family": "forecast",
+      "item": "sindy[degree=3,threshold=0.005]",
+      "scope": "local-only",
+      "series": "local:yf_iwm",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_iwm::forecast::sindy[degree=3,threshold=0.05]": {
+      "family": "forecast",
+      "item": "sindy[degree=3,threshold=0.05]",
+      "scope": "local-only",
+      "series": "local:yf_iwm",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_iwm::sensitivity::mcs@120": {
+      "family": "sensitivity",
+      "item": "mcs@120",
+      "scope": "local-only",
+      "series": "local:yf_iwm",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_iwm::sensitivity::mcs@20": {
+      "family": "sensitivity",
+      "item": "mcs@20",
+      "scope": "local-only",
+      "series": "local:yf_iwm",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_iwm::sensitivity::spa@120": {
+      "family": "sensitivity",
+      "item": "spa@120",
+      "scope": "local-only",
+      "series": "local:yf_iwm",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_iwm::sensitivity::spa@20": {
+      "family": "sensitivity",
+      "item": "spa@20",
+      "scope": "local-only",
+      "series": "local:yf_iwm",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_iwm::stability_label::garch": {
+      "family": "stability_label",
+      "item": "garch",
+      "scope": "local-only",
+      "series": "local:yf_iwm",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_iwm::stability_label::har": {
+      "family": "stability_label",
+      "item": "har",
+      "scope": "local-only",
+      "series": "local:yf_iwm",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_iwm::stability_label::hawkes": {
+      "family": "stability_label",
+      "item": "hawkes",
+      "scope": "local-only",
+      "series": "local:yf_iwm",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_iwm::stability_label::heston": {
+      "family": "stability_label",
+      "item": "heston",
+      "scope": "local-only",
+      "series": "local:yf_iwm",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_iwm::stability_label::lightgbm": {
+      "family": "stability_label",
+      "item": "lightgbm",
+      "scope": "local-only",
+      "series": "local:yf_iwm",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_iwm::stability_label::naive": {
+      "family": "stability_label",
+      "item": "naive",
+      "scope": "local-only",
+      "series": "local:yf_iwm",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_iwm::stability_label::ou": {
+      "family": "stability_label",
+      "item": "ou",
+      "scope": "local-only",
+      "series": "local:yf_iwm",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_iwm::stability_label::sindy": {
+      "family": "stability_label",
+      "item": "sindy",
+      "scope": "local-only",
+      "series": "local:yf_iwm",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_iwm::theory_label::theory_vs_har": {
+      "family": "theory_label",
+      "item": "theory_vs_har",
+      "scope": "local-only",
+      "series": "local:yf_iwm",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_iwm::verdict::spa_mcs_holm": {
+      "family": "verdict",
+      "item": "spa_mcs_holm",
+      "scope": "local-only",
+      "series": "local:yf_iwm",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_nsei::calibration_label::benchmark": {
+      "family": "calibration_label",
+      "item": "benchmark",
+      "scope": "local-only",
+      "series": "local:yf_nsei",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_nsei::calibration_label::finalist:garch": {
+      "family": "calibration_label",
+      "item": "finalist:garch",
+      "scope": "local-only",
+      "series": "local:yf_nsei",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_nsei::calibration_label::finalist:har": {
+      "family": "calibration_label",
+      "item": "finalist:har",
+      "scope": "local-only",
+      "series": "local:yf_nsei",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_nsei::calibration_label::finalist:hawkes": {
+      "family": "calibration_label",
+      "item": "finalist:hawkes",
+      "scope": "local-only",
+      "series": "local:yf_nsei",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_nsei::calibration_label::finalist:heston": {
+      "family": "calibration_label",
+      "item": "finalist:heston",
+      "scope": "local-only",
+      "series": "local:yf_nsei",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_nsei::calibration_label::finalist:lightgbm": {
+      "family": "calibration_label",
+      "item": "finalist:lightgbm",
+      "scope": "local-only",
+      "series": "local:yf_nsei",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_nsei::calibration_label::finalist:naive": {
+      "family": "calibration_label",
+      "item": "finalist:naive",
+      "scope": "local-only",
+      "series": "local:yf_nsei",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_nsei::calibration_label::finalist:ou": {
+      "family": "calibration_label",
+      "item": "finalist:ou",
+      "scope": "local-only",
+      "series": "local:yf_nsei",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_nsei::calibration_label::finalist:sindy": {
+      "family": "calibration_label",
+      "item": "finalist:sindy",
+      "scope": "local-only",
+      "series": "local:yf_nsei",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_nsei::dev_descriptive::mcs_all_configs": {
+      "family": "dev_descriptive",
+      "item": "mcs_all_configs",
+      "scope": "local-only",
+      "series": "local:yf_nsei",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_nsei::dev_descriptive::spa_all_configs": {
+      "family": "dev_descriptive",
+      "item": "spa_all_configs",
+      "scope": "local-only",
+      "series": "local:yf_nsei",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_nsei::forecast::garch[dist=normal]": {
+      "family": "forecast",
+      "item": "garch[dist=normal]",
+      "scope": "local-only",
+      "series": "local:yf_nsei",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_nsei::forecast::garch[dist=t]": {
+      "family": "forecast",
+      "item": "garch[dist=t]",
+      "scope": "local-only",
+      "series": "local:yf_nsei",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_nsei::forecast::har[scale=level]": {
+      "family": "forecast",
+      "item": "har[scale=level]",
+      "scope": "local-only",
+      "series": "local:yf_nsei",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_nsei::forecast::har[scale=log]": {
+      "family": "forecast",
+      "item": "har[scale=log]",
+      "scope": "local-only",
+      "series": "local:yf_nsei",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_nsei::forecast::hawkes[quantile=0.95]": {
+      "family": "forecast",
+      "item": "hawkes[quantile=0.95]",
+      "scope": "local-only",
+      "series": "local:yf_nsei",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_nsei::forecast::hawkes[quantile=0.9]": {
+      "family": "forecast",
+      "item": "hawkes[quantile=0.9]",
+      "scope": "local-only",
+      "series": "local:yf_nsei",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_nsei::forecast::heston[proxy=ewma94]": {
+      "family": "forecast",
+      "item": "heston[proxy=ewma94]",
+      "scope": "local-only",
+      "series": "local:yf_nsei",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_nsei::forecast::heston[proxy=rv22]": {
+      "family": "forecast",
+      "item": "heston[proxy=rv22]",
+      "scope": "local-only",
+      "series": "local:yf_nsei",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_nsei::forecast::lightgbm[n_estimators=200,num_leaves=31]": {
+      "family": "forecast",
+      "item": "lightgbm[n_estimators=200,num_leaves=31]",
+      "scope": "local-only",
+      "series": "local:yf_nsei",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_nsei::forecast::lightgbm[n_estimators=200,num_leaves=7]": {
+      "family": "forecast",
+      "item": "lightgbm[n_estimators=200,num_leaves=7]",
+      "scope": "local-only",
+      "series": "local:yf_nsei",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_nsei::forecast::lightgbm[n_estimators=500,num_leaves=31]": {
+      "family": "forecast",
+      "item": "lightgbm[n_estimators=500,num_leaves=31]",
+      "scope": "local-only",
+      "series": "local:yf_nsei",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_nsei::forecast::lightgbm[n_estimators=500,num_leaves=7]": {
+      "family": "forecast",
+      "item": "lightgbm[n_estimators=500,num_leaves=7]",
+      "scope": "local-only",
+      "series": "local:yf_nsei",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_nsei::forecast::naive[window=20]": {
+      "family": "forecast",
+      "item": "naive[window=20]",
+      "scope": "local-only",
+      "series": "local:yf_nsei",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_nsei::forecast::naive[window=5]": {
+      "family": "forecast",
+      "item": "naive[window=5]",
+      "scope": "local-only",
+      "series": "local:yf_nsei",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_nsei::forecast::naive[window=60]": {
+      "family": "forecast",
+      "item": "naive[window=60]",
+      "scope": "local-only",
+      "series": "local:yf_nsei",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_nsei::forecast::ou[transform=level]": {
+      "family": "forecast",
+      "item": "ou[transform=level]",
+      "scope": "local-only",
+      "series": "local:yf_nsei",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_nsei::forecast::ou[transform=log]": {
+      "family": "forecast",
+      "item": "ou[transform=log]",
+      "scope": "local-only",
+      "series": "local:yf_nsei",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_nsei::forecast::sindy[degree=2,threshold=0.005]": {
+      "family": "forecast",
+      "item": "sindy[degree=2,threshold=0.005]",
+      "scope": "local-only",
+      "series": "local:yf_nsei",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_nsei::forecast::sindy[degree=2,threshold=0.05]": {
+      "family": "forecast",
+      "item": "sindy[degree=2,threshold=0.05]",
+      "scope": "local-only",
+      "series": "local:yf_nsei",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_nsei::forecast::sindy[degree=3,threshold=0.005]": {
+      "family": "forecast",
+      "item": "sindy[degree=3,threshold=0.005]",
+      "scope": "local-only",
+      "series": "local:yf_nsei",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_nsei::forecast::sindy[degree=3,threshold=0.05]": {
+      "family": "forecast",
+      "item": "sindy[degree=3,threshold=0.05]",
+      "scope": "local-only",
+      "series": "local:yf_nsei",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_nsei::sensitivity::mcs@120": {
+      "family": "sensitivity",
+      "item": "mcs@120",
+      "scope": "local-only",
+      "series": "local:yf_nsei",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_nsei::sensitivity::mcs@20": {
+      "family": "sensitivity",
+      "item": "mcs@20",
+      "scope": "local-only",
+      "series": "local:yf_nsei",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_nsei::sensitivity::spa@120": {
+      "family": "sensitivity",
+      "item": "spa@120",
+      "scope": "local-only",
+      "series": "local:yf_nsei",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_nsei::sensitivity::spa@20": {
+      "family": "sensitivity",
+      "item": "spa@20",
+      "scope": "local-only",
+      "series": "local:yf_nsei",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_nsei::stability_label::garch": {
+      "family": "stability_label",
+      "item": "garch",
+      "scope": "local-only",
+      "series": "local:yf_nsei",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_nsei::stability_label::har": {
+      "family": "stability_label",
+      "item": "har",
+      "scope": "local-only",
+      "series": "local:yf_nsei",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_nsei::stability_label::hawkes": {
+      "family": "stability_label",
+      "item": "hawkes",
+      "scope": "local-only",
+      "series": "local:yf_nsei",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_nsei::stability_label::heston": {
+      "family": "stability_label",
+      "item": "heston",
+      "scope": "local-only",
+      "series": "local:yf_nsei",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_nsei::stability_label::lightgbm": {
+      "family": "stability_label",
+      "item": "lightgbm",
+      "scope": "local-only",
+      "series": "local:yf_nsei",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_nsei::stability_label::naive": {
+      "family": "stability_label",
+      "item": "naive",
+      "scope": "local-only",
+      "series": "local:yf_nsei",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_nsei::stability_label::ou": {
+      "family": "stability_label",
+      "item": "ou",
+      "scope": "local-only",
+      "series": "local:yf_nsei",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_nsei::stability_label::sindy": {
+      "family": "stability_label",
+      "item": "sindy",
+      "scope": "local-only",
+      "series": "local:yf_nsei",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_nsei::theory_label::theory_vs_har": {
+      "family": "theory_label",
+      "item": "theory_vs_har",
+      "scope": "local-only",
+      "series": "local:yf_nsei",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_nsei::verdict::spa_mcs_holm": {
+      "family": "verdict",
+      "item": "spa_mcs_holm",
+      "scope": "local-only",
+      "series": "local:yf_nsei",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_qqq::calibration_label::benchmark": {
+      "family": "calibration_label",
+      "item": "benchmark",
+      "scope": "local-only",
+      "series": "local:yf_qqq",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_qqq::calibration_label::finalist:garch": {
+      "family": "calibration_label",
+      "item": "finalist:garch",
+      "scope": "local-only",
+      "series": "local:yf_qqq",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_qqq::calibration_label::finalist:har": {
+      "family": "calibration_label",
+      "item": "finalist:har",
+      "scope": "local-only",
+      "series": "local:yf_qqq",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_qqq::calibration_label::finalist:hawkes": {
+      "family": "calibration_label",
+      "item": "finalist:hawkes",
+      "scope": "local-only",
+      "series": "local:yf_qqq",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_qqq::calibration_label::finalist:heston": {
+      "family": "calibration_label",
+      "item": "finalist:heston",
+      "scope": "local-only",
+      "series": "local:yf_qqq",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_qqq::calibration_label::finalist:lightgbm": {
+      "family": "calibration_label",
+      "item": "finalist:lightgbm",
+      "scope": "local-only",
+      "series": "local:yf_qqq",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_qqq::calibration_label::finalist:naive": {
+      "family": "calibration_label",
+      "item": "finalist:naive",
+      "scope": "local-only",
+      "series": "local:yf_qqq",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_qqq::calibration_label::finalist:ou": {
+      "family": "calibration_label",
+      "item": "finalist:ou",
+      "scope": "local-only",
+      "series": "local:yf_qqq",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_qqq::calibration_label::finalist:sindy": {
+      "family": "calibration_label",
+      "item": "finalist:sindy",
+      "scope": "local-only",
+      "series": "local:yf_qqq",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_qqq::dev_descriptive::mcs_all_configs": {
+      "family": "dev_descriptive",
+      "item": "mcs_all_configs",
+      "scope": "local-only",
+      "series": "local:yf_qqq",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_qqq::dev_descriptive::spa_all_configs": {
+      "family": "dev_descriptive",
+      "item": "spa_all_configs",
+      "scope": "local-only",
+      "series": "local:yf_qqq",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_qqq::forecast::garch[dist=normal]": {
+      "family": "forecast",
+      "item": "garch[dist=normal]",
+      "scope": "local-only",
+      "series": "local:yf_qqq",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_qqq::forecast::garch[dist=t]": {
+      "family": "forecast",
+      "item": "garch[dist=t]",
+      "scope": "local-only",
+      "series": "local:yf_qqq",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_qqq::forecast::har[scale=level]": {
+      "family": "forecast",
+      "item": "har[scale=level]",
+      "scope": "local-only",
+      "series": "local:yf_qqq",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_qqq::forecast::har[scale=log]": {
+      "family": "forecast",
+      "item": "har[scale=log]",
+      "scope": "local-only",
+      "series": "local:yf_qqq",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_qqq::forecast::hawkes[quantile=0.95]": {
+      "family": "forecast",
+      "item": "hawkes[quantile=0.95]",
+      "scope": "local-only",
+      "series": "local:yf_qqq",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_qqq::forecast::hawkes[quantile=0.9]": {
+      "family": "forecast",
+      "item": "hawkes[quantile=0.9]",
+      "scope": "local-only",
+      "series": "local:yf_qqq",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_qqq::forecast::heston[proxy=ewma94]": {
+      "family": "forecast",
+      "item": "heston[proxy=ewma94]",
+      "scope": "local-only",
+      "series": "local:yf_qqq",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_qqq::forecast::heston[proxy=rv22]": {
+      "family": "forecast",
+      "item": "heston[proxy=rv22]",
+      "scope": "local-only",
+      "series": "local:yf_qqq",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_qqq::forecast::lightgbm[n_estimators=200,num_leaves=31]": {
+      "family": "forecast",
+      "item": "lightgbm[n_estimators=200,num_leaves=31]",
+      "scope": "local-only",
+      "series": "local:yf_qqq",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_qqq::forecast::lightgbm[n_estimators=200,num_leaves=7]": {
+      "family": "forecast",
+      "item": "lightgbm[n_estimators=200,num_leaves=7]",
+      "scope": "local-only",
+      "series": "local:yf_qqq",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_qqq::forecast::lightgbm[n_estimators=500,num_leaves=31]": {
+      "family": "forecast",
+      "item": "lightgbm[n_estimators=500,num_leaves=31]",
+      "scope": "local-only",
+      "series": "local:yf_qqq",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_qqq::forecast::lightgbm[n_estimators=500,num_leaves=7]": {
+      "family": "forecast",
+      "item": "lightgbm[n_estimators=500,num_leaves=7]",
+      "scope": "local-only",
+      "series": "local:yf_qqq",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_qqq::forecast::naive[window=20]": {
+      "family": "forecast",
+      "item": "naive[window=20]",
+      "scope": "local-only",
+      "series": "local:yf_qqq",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_qqq::forecast::naive[window=5]": {
+      "family": "forecast",
+      "item": "naive[window=5]",
+      "scope": "local-only",
+      "series": "local:yf_qqq",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_qqq::forecast::naive[window=60]": {
+      "family": "forecast",
+      "item": "naive[window=60]",
+      "scope": "local-only",
+      "series": "local:yf_qqq",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_qqq::forecast::ou[transform=level]": {
+      "family": "forecast",
+      "item": "ou[transform=level]",
+      "scope": "local-only",
+      "series": "local:yf_qqq",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_qqq::forecast::ou[transform=log]": {
+      "family": "forecast",
+      "item": "ou[transform=log]",
+      "scope": "local-only",
+      "series": "local:yf_qqq",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_qqq::forecast::sindy[degree=2,threshold=0.005]": {
+      "family": "forecast",
+      "item": "sindy[degree=2,threshold=0.005]",
+      "scope": "local-only",
+      "series": "local:yf_qqq",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_qqq::forecast::sindy[degree=2,threshold=0.05]": {
+      "family": "forecast",
+      "item": "sindy[degree=2,threshold=0.05]",
+      "scope": "local-only",
+      "series": "local:yf_qqq",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_qqq::forecast::sindy[degree=3,threshold=0.005]": {
+      "family": "forecast",
+      "item": "sindy[degree=3,threshold=0.005]",
+      "scope": "local-only",
+      "series": "local:yf_qqq",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_qqq::forecast::sindy[degree=3,threshold=0.05]": {
+      "family": "forecast",
+      "item": "sindy[degree=3,threshold=0.05]",
+      "scope": "local-only",
+      "series": "local:yf_qqq",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_qqq::sensitivity::mcs@120": {
+      "family": "sensitivity",
+      "item": "mcs@120",
+      "scope": "local-only",
+      "series": "local:yf_qqq",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_qqq::sensitivity::mcs@20": {
+      "family": "sensitivity",
+      "item": "mcs@20",
+      "scope": "local-only",
+      "series": "local:yf_qqq",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_qqq::sensitivity::spa@120": {
+      "family": "sensitivity",
+      "item": "spa@120",
+      "scope": "local-only",
+      "series": "local:yf_qqq",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_qqq::sensitivity::spa@20": {
+      "family": "sensitivity",
+      "item": "spa@20",
+      "scope": "local-only",
+      "series": "local:yf_qqq",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_qqq::stability_label::garch": {
+      "family": "stability_label",
+      "item": "garch",
+      "scope": "local-only",
+      "series": "local:yf_qqq",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_qqq::stability_label::har": {
+      "family": "stability_label",
+      "item": "har",
+      "scope": "local-only",
+      "series": "local:yf_qqq",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_qqq::stability_label::hawkes": {
+      "family": "stability_label",
+      "item": "hawkes",
+      "scope": "local-only",
+      "series": "local:yf_qqq",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_qqq::stability_label::heston": {
+      "family": "stability_label",
+      "item": "heston",
+      "scope": "local-only",
+      "series": "local:yf_qqq",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_qqq::stability_label::lightgbm": {
+      "family": "stability_label",
+      "item": "lightgbm",
+      "scope": "local-only",
+      "series": "local:yf_qqq",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_qqq::stability_label::naive": {
+      "family": "stability_label",
+      "item": "naive",
+      "scope": "local-only",
+      "series": "local:yf_qqq",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_qqq::stability_label::ou": {
+      "family": "stability_label",
+      "item": "ou",
+      "scope": "local-only",
+      "series": "local:yf_qqq",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_qqq::stability_label::sindy": {
+      "family": "stability_label",
+      "item": "sindy",
+      "scope": "local-only",
+      "series": "local:yf_qqq",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_qqq::theory_label::theory_vs_har": {
+      "family": "theory_label",
+      "item": "theory_vs_har",
+      "scope": "local-only",
+      "series": "local:yf_qqq",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_qqq::verdict::spa_mcs_holm": {
+      "family": "verdict",
+      "item": "spa_mcs_holm",
+      "scope": "local-only",
+      "series": "local:yf_qqq",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_spy::calibration_label::benchmark": {
+      "family": "calibration_label",
+      "item": "benchmark",
+      "scope": "local-only",
+      "series": "local:yf_spy",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_spy::calibration_label::finalist:garch": {
+      "family": "calibration_label",
+      "item": "finalist:garch",
+      "scope": "local-only",
+      "series": "local:yf_spy",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_spy::calibration_label::finalist:har": {
+      "family": "calibration_label",
+      "item": "finalist:har",
+      "scope": "local-only",
+      "series": "local:yf_spy",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_spy::calibration_label::finalist:hawkes": {
+      "family": "calibration_label",
+      "item": "finalist:hawkes",
+      "scope": "local-only",
+      "series": "local:yf_spy",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_spy::calibration_label::finalist:heston": {
+      "family": "calibration_label",
+      "item": "finalist:heston",
+      "scope": "local-only",
+      "series": "local:yf_spy",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_spy::calibration_label::finalist:lightgbm": {
+      "family": "calibration_label",
+      "item": "finalist:lightgbm",
+      "scope": "local-only",
+      "series": "local:yf_spy",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_spy::calibration_label::finalist:naive": {
+      "family": "calibration_label",
+      "item": "finalist:naive",
+      "scope": "local-only",
+      "series": "local:yf_spy",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_spy::calibration_label::finalist:ou": {
+      "family": "calibration_label",
+      "item": "finalist:ou",
+      "scope": "local-only",
+      "series": "local:yf_spy",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_spy::calibration_label::finalist:sindy": {
+      "family": "calibration_label",
+      "item": "finalist:sindy",
+      "scope": "local-only",
+      "series": "local:yf_spy",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_spy::dev_descriptive::mcs_all_configs": {
+      "family": "dev_descriptive",
+      "item": "mcs_all_configs",
+      "scope": "local-only",
+      "series": "local:yf_spy",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_spy::dev_descriptive::spa_all_configs": {
+      "family": "dev_descriptive",
+      "item": "spa_all_configs",
+      "scope": "local-only",
+      "series": "local:yf_spy",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_spy::forecast::garch[dist=normal]": {
+      "family": "forecast",
+      "item": "garch[dist=normal]",
+      "scope": "local-only",
+      "series": "local:yf_spy",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_spy::forecast::garch[dist=t]": {
+      "family": "forecast",
+      "item": "garch[dist=t]",
+      "scope": "local-only",
+      "series": "local:yf_spy",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_spy::forecast::har[scale=level]": {
+      "family": "forecast",
+      "item": "har[scale=level]",
+      "scope": "local-only",
+      "series": "local:yf_spy",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_spy::forecast::har[scale=log]": {
+      "family": "forecast",
+      "item": "har[scale=log]",
+      "scope": "local-only",
+      "series": "local:yf_spy",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_spy::forecast::hawkes[quantile=0.95]": {
+      "family": "forecast",
+      "item": "hawkes[quantile=0.95]",
+      "scope": "local-only",
+      "series": "local:yf_spy",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_spy::forecast::hawkes[quantile=0.9]": {
+      "family": "forecast",
+      "item": "hawkes[quantile=0.9]",
+      "scope": "local-only",
+      "series": "local:yf_spy",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_spy::forecast::heston[proxy=ewma94]": {
+      "family": "forecast",
+      "item": "heston[proxy=ewma94]",
+      "scope": "local-only",
+      "series": "local:yf_spy",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_spy::forecast::heston[proxy=rv22]": {
+      "family": "forecast",
+      "item": "heston[proxy=rv22]",
+      "scope": "local-only",
+      "series": "local:yf_spy",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_spy::forecast::lightgbm[n_estimators=200,num_leaves=31]": {
+      "family": "forecast",
+      "item": "lightgbm[n_estimators=200,num_leaves=31]",
+      "scope": "local-only",
+      "series": "local:yf_spy",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_spy::forecast::lightgbm[n_estimators=200,num_leaves=7]": {
+      "family": "forecast",
+      "item": "lightgbm[n_estimators=200,num_leaves=7]",
+      "scope": "local-only",
+      "series": "local:yf_spy",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_spy::forecast::lightgbm[n_estimators=500,num_leaves=31]": {
+      "family": "forecast",
+      "item": "lightgbm[n_estimators=500,num_leaves=31]",
+      "scope": "local-only",
+      "series": "local:yf_spy",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_spy::forecast::lightgbm[n_estimators=500,num_leaves=7]": {
+      "family": "forecast",
+      "item": "lightgbm[n_estimators=500,num_leaves=7]",
+      "scope": "local-only",
+      "series": "local:yf_spy",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_spy::forecast::naive[window=20]": {
+      "family": "forecast",
+      "item": "naive[window=20]",
+      "scope": "local-only",
+      "series": "local:yf_spy",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_spy::forecast::naive[window=5]": {
+      "family": "forecast",
+      "item": "naive[window=5]",
+      "scope": "local-only",
+      "series": "local:yf_spy",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_spy::forecast::naive[window=60]": {
+      "family": "forecast",
+      "item": "naive[window=60]",
+      "scope": "local-only",
+      "series": "local:yf_spy",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_spy::forecast::ou[transform=level]": {
+      "family": "forecast",
+      "item": "ou[transform=level]",
+      "scope": "local-only",
+      "series": "local:yf_spy",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_spy::forecast::ou[transform=log]": {
+      "family": "forecast",
+      "item": "ou[transform=log]",
+      "scope": "local-only",
+      "series": "local:yf_spy",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_spy::forecast::sindy[degree=2,threshold=0.005]": {
+      "family": "forecast",
+      "item": "sindy[degree=2,threshold=0.005]",
+      "scope": "local-only",
+      "series": "local:yf_spy",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_spy::forecast::sindy[degree=2,threshold=0.05]": {
+      "family": "forecast",
+      "item": "sindy[degree=2,threshold=0.05]",
+      "scope": "local-only",
+      "series": "local:yf_spy",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_spy::forecast::sindy[degree=3,threshold=0.005]": {
+      "family": "forecast",
+      "item": "sindy[degree=3,threshold=0.005]",
+      "scope": "local-only",
+      "series": "local:yf_spy",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_spy::forecast::sindy[degree=3,threshold=0.05]": {
+      "family": "forecast",
+      "item": "sindy[degree=3,threshold=0.05]",
+      "scope": "local-only",
+      "series": "local:yf_spy",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_spy::sensitivity::mcs@120": {
+      "family": "sensitivity",
+      "item": "mcs@120",
+      "scope": "local-only",
+      "series": "local:yf_spy",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_spy::sensitivity::mcs@20": {
+      "family": "sensitivity",
+      "item": "mcs@20",
+      "scope": "local-only",
+      "series": "local:yf_spy",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_spy::sensitivity::spa@120": {
+      "family": "sensitivity",
+      "item": "spa@120",
+      "scope": "local-only",
+      "series": "local:yf_spy",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_spy::sensitivity::spa@20": {
+      "family": "sensitivity",
+      "item": "spa@20",
+      "scope": "local-only",
+      "series": "local:yf_spy",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_spy::stability_label::garch": {
+      "family": "stability_label",
+      "item": "garch",
+      "scope": "local-only",
+      "series": "local:yf_spy",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_spy::stability_label::har": {
+      "family": "stability_label",
+      "item": "har",
+      "scope": "local-only",
+      "series": "local:yf_spy",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_spy::stability_label::hawkes": {
+      "family": "stability_label",
+      "item": "hawkes",
+      "scope": "local-only",
+      "series": "local:yf_spy",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_spy::stability_label::heston": {
+      "family": "stability_label",
+      "item": "heston",
+      "scope": "local-only",
+      "series": "local:yf_spy",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_spy::stability_label::lightgbm": {
+      "family": "stability_label",
+      "item": "lightgbm",
+      "scope": "local-only",
+      "series": "local:yf_spy",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_spy::stability_label::naive": {
+      "family": "stability_label",
+      "item": "naive",
+      "scope": "local-only",
+      "series": "local:yf_spy",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_spy::stability_label::ou": {
+      "family": "stability_label",
+      "item": "ou",
+      "scope": "local-only",
+      "series": "local:yf_spy",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_spy::stability_label::sindy": {
+      "family": "stability_label",
+      "item": "sindy",
+      "scope": "local-only",
+      "series": "local:yf_spy",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_spy::theory_label::theory_vs_har": {
+      "family": "theory_label",
+      "item": "theory_vs_har",
+      "scope": "local-only",
+      "series": "local:yf_spy",
+      "status": "REGISTERED"
+    },
+    "local-only::local:yf_spy::verdict::spa_mcs_holm": {
+      "family": "verdict",
+      "item": "spa_mcs_holm",
+      "scope": "local-only",
+      "series": "local:yf_spy",
+      "status": "REGISTERED"
+    },
+    "published::*::general::cross_series_rule": {
+      "family": "general",
+      "item": "cross_series_rule",
+      "scope": "published",
+      "series": "*",
+      "status": "REGISTERED"
+    },
+    "published::in_market::calibration_label::benchmark": {
+      "family": "calibration_label",
+      "item": "benchmark",
+      "scope": "published",
+      "series": "in_market",
+      "status": "REGISTERED"
+    },
+    "published::in_market::calibration_label::finalist:garch": {
+      "family": "calibration_label",
+      "item": "finalist:garch",
+      "scope": "published",
+      "series": "in_market",
+      "status": "REGISTERED"
+    },
+    "published::in_market::calibration_label::finalist:har": {
+      "family": "calibration_label",
+      "item": "finalist:har",
+      "scope": "published",
+      "series": "in_market",
+      "status": "REGISTERED"
+    },
+    "published::in_market::calibration_label::finalist:hawkes": {
+      "family": "calibration_label",
+      "item": "finalist:hawkes",
+      "scope": "published",
+      "series": "in_market",
+      "status": "REGISTERED"
+    },
+    "published::in_market::calibration_label::finalist:heston": {
+      "family": "calibration_label",
+      "item": "finalist:heston",
+      "scope": "published",
+      "series": "in_market",
+      "status": "REGISTERED"
+    },
+    "published::in_market::calibration_label::finalist:lightgbm": {
+      "family": "calibration_label",
+      "item": "finalist:lightgbm",
+      "scope": "published",
+      "series": "in_market",
+      "status": "REGISTERED"
+    },
+    "published::in_market::calibration_label::finalist:naive": {
+      "family": "calibration_label",
+      "item": "finalist:naive",
+      "scope": "published",
+      "series": "in_market",
+      "status": "REGISTERED"
+    },
+    "published::in_market::calibration_label::finalist:ou": {
+      "family": "calibration_label",
+      "item": "finalist:ou",
+      "scope": "published",
+      "series": "in_market",
+      "status": "REGISTERED"
+    },
+    "published::in_market::calibration_label::finalist:sindy": {
+      "family": "calibration_label",
+      "item": "finalist:sindy",
+      "scope": "published",
+      "series": "in_market",
+      "status": "REGISTERED"
+    },
+    "published::in_market::dev_descriptive::mcs_all_configs": {
+      "family": "dev_descriptive",
+      "item": "mcs_all_configs",
+      "scope": "published",
+      "series": "in_market",
+      "status": "EVALUATED"
+    },
+    "published::in_market::dev_descriptive::spa_all_configs": {
+      "family": "dev_descriptive",
+      "item": "spa_all_configs",
+      "scope": "published",
+      "series": "in_market",
+      "status": "EVALUATED"
+    },
+    "published::in_market::forecast::garch[dist=normal]": {
+      "family": "forecast",
+      "item": "garch[dist=normal]",
+      "scope": "published",
+      "series": "in_market",
+      "status": "EVALUATED"
+    },
+    "published::in_market::forecast::garch[dist=t]": {
+      "family": "forecast",
+      "item": "garch[dist=t]",
+      "scope": "published",
+      "series": "in_market",
+      "status": "EVALUATED"
+    },
+    "published::in_market::forecast::har[scale=level]": {
+      "family": "forecast",
+      "item": "har[scale=level]",
+      "scope": "published",
+      "series": "in_market",
+      "status": "EVALUATED"
+    },
+    "published::in_market::forecast::har[scale=log]": {
+      "family": "forecast",
+      "item": "har[scale=log]",
+      "scope": "published",
+      "series": "in_market",
+      "status": "EVALUATED"
+    },
+    "published::in_market::forecast::hawkes[quantile=0.95]": {
+      "family": "forecast",
+      "item": "hawkes[quantile=0.95]",
+      "scope": "published",
+      "series": "in_market",
+      "status": "EVALUATED"
+    },
+    "published::in_market::forecast::hawkes[quantile=0.9]": {
+      "family": "forecast",
+      "item": "hawkes[quantile=0.9]",
+      "scope": "published",
+      "series": "in_market",
+      "status": "EVALUATED"
+    },
+    "published::in_market::forecast::heston[proxy=ewma94]": {
+      "family": "forecast",
+      "item": "heston[proxy=ewma94]",
+      "scope": "published",
+      "series": "in_market",
+      "status": "EVALUATED"
+    },
+    "published::in_market::forecast::heston[proxy=rv22]": {
+      "family": "forecast",
+      "item": "heston[proxy=rv22]",
+      "scope": "published",
+      "series": "in_market",
+      "status": "EVALUATED"
+    },
+    "published::in_market::forecast::lightgbm[n_estimators=200,num_leaves=31]": {
+      "family": "forecast",
+      "item": "lightgbm[n_estimators=200,num_leaves=31]",
+      "scope": "published",
+      "series": "in_market",
+      "status": "EVALUATED"
+    },
+    "published::in_market::forecast::lightgbm[n_estimators=200,num_leaves=7]": {
+      "family": "forecast",
+      "item": "lightgbm[n_estimators=200,num_leaves=7]",
+      "scope": "published",
+      "series": "in_market",
+      "status": "EVALUATED"
+    },
+    "published::in_market::forecast::lightgbm[n_estimators=500,num_leaves=31]": {
+      "family": "forecast",
+      "item": "lightgbm[n_estimators=500,num_leaves=31]",
+      "scope": "published",
+      "series": "in_market",
+      "status": "EVALUATED"
+    },
+    "published::in_market::forecast::lightgbm[n_estimators=500,num_leaves=7]": {
+      "family": "forecast",
+      "item": "lightgbm[n_estimators=500,num_leaves=7]",
+      "scope": "published",
+      "series": "in_market",
+      "status": "EVALUATED"
+    },
+    "published::in_market::forecast::naive[window=20]": {
+      "family": "forecast",
+      "item": "naive[window=20]",
+      "scope": "published",
+      "series": "in_market",
+      "status": "EVALUATED"
+    },
+    "published::in_market::forecast::naive[window=5]": {
+      "family": "forecast",
+      "item": "naive[window=5]",
+      "scope": "published",
+      "series": "in_market",
+      "status": "EVALUATED"
+    },
+    "published::in_market::forecast::naive[window=60]": {
+      "family": "forecast",
+      "item": "naive[window=60]",
+      "scope": "published",
+      "series": "in_market",
+      "status": "EVALUATED"
+    },
+    "published::in_market::forecast::ou[transform=level]": {
+      "family": "forecast",
+      "item": "ou[transform=level]",
+      "scope": "published",
+      "series": "in_market",
+      "status": "EVALUATED"
+    },
+    "published::in_market::forecast::ou[transform=log]": {
+      "family": "forecast",
+      "item": "ou[transform=log]",
+      "scope": "published",
+      "series": "in_market",
+      "status": "EVALUATED"
+    },
+    "published::in_market::forecast::sindy[degree=2,threshold=0.005]": {
+      "family": "forecast",
+      "item": "sindy[degree=2,threshold=0.005]",
+      "scope": "published",
+      "series": "in_market",
+      "status": "EVALUATED"
+    },
+    "published::in_market::forecast::sindy[degree=2,threshold=0.05]": {
+      "family": "forecast",
+      "item": "sindy[degree=2,threshold=0.05]",
+      "scope": "published",
+      "series": "in_market",
+      "status": "EVALUATED"
+    },
+    "published::in_market::forecast::sindy[degree=3,threshold=0.005]": {
+      "family": "forecast",
+      "item": "sindy[degree=3,threshold=0.005]",
+      "scope": "published",
+      "series": "in_market",
+      "status": "EVALUATED"
+    },
+    "published::in_market::forecast::sindy[degree=3,threshold=0.05]": {
+      "family": "forecast",
+      "item": "sindy[degree=3,threshold=0.05]",
+      "scope": "published",
+      "series": "in_market",
+      "status": "EVALUATED"
+    },
+    "published::in_market::sensitivity::mcs@120": {
+      "family": "sensitivity",
+      "item": "mcs@120",
+      "scope": "published",
+      "series": "in_market",
+      "status": "REGISTERED"
+    },
+    "published::in_market::sensitivity::mcs@20": {
+      "family": "sensitivity",
+      "item": "mcs@20",
+      "scope": "published",
+      "series": "in_market",
+      "status": "REGISTERED"
+    },
+    "published::in_market::sensitivity::spa@120": {
+      "family": "sensitivity",
+      "item": "spa@120",
+      "scope": "published",
+      "series": "in_market",
+      "status": "REGISTERED"
+    },
+    "published::in_market::sensitivity::spa@20": {
+      "family": "sensitivity",
+      "item": "spa@20",
+      "scope": "published",
+      "series": "in_market",
+      "status": "REGISTERED"
+    },
+    "published::in_market::stability_label::garch": {
+      "family": "stability_label",
+      "item": "garch",
+      "scope": "published",
+      "series": "in_market",
+      "status": "REGISTERED"
+    },
+    "published::in_market::stability_label::har": {
+      "family": "stability_label",
+      "item": "har",
+      "scope": "published",
+      "series": "in_market",
+      "status": "REGISTERED"
+    },
+    "published::in_market::stability_label::hawkes": {
+      "family": "stability_label",
+      "item": "hawkes",
+      "scope": "published",
+      "series": "in_market",
+      "status": "REGISTERED"
+    },
+    "published::in_market::stability_label::heston": {
+      "family": "stability_label",
+      "item": "heston",
+      "scope": "published",
+      "series": "in_market",
+      "status": "REGISTERED"
+    },
+    "published::in_market::stability_label::lightgbm": {
+      "family": "stability_label",
+      "item": "lightgbm",
+      "scope": "published",
+      "series": "in_market",
+      "status": "REGISTERED"
+    },
+    "published::in_market::stability_label::naive": {
+      "family": "stability_label",
+      "item": "naive",
+      "scope": "published",
+      "series": "in_market",
+      "status": "REGISTERED"
+    },
+    "published::in_market::stability_label::ou": {
+      "family": "stability_label",
+      "item": "ou",
+      "scope": "published",
+      "series": "in_market",
+      "status": "REGISTERED"
+    },
+    "published::in_market::stability_label::sindy": {
+      "family": "stability_label",
+      "item": "sindy",
+      "scope": "published",
+      "series": "in_market",
+      "status": "REGISTERED"
+    },
+    "published::in_market::theory_label::theory_vs_har": {
+      "family": "theory_label",
+      "item": "theory_vs_har",
+      "scope": "published",
+      "series": "in_market",
+      "status": "REGISTERED"
+    },
+    "published::in_market::verdict::spa_mcs_holm": {
+      "family": "verdict",
+      "item": "spa_mcs_holm",
+      "scope": "published",
+      "series": "in_market",
+      "status": "REGISTERED"
+    },
+    "published::us_market::calibration_label::benchmark": {
+      "family": "calibration_label",
+      "item": "benchmark",
+      "scope": "published",
+      "series": "us_market",
+      "status": "REGISTERED"
+    },
+    "published::us_market::calibration_label::finalist:garch": {
+      "family": "calibration_label",
+      "item": "finalist:garch",
+      "scope": "published",
+      "series": "us_market",
+      "status": "REGISTERED"
+    },
+    "published::us_market::calibration_label::finalist:har": {
+      "family": "calibration_label",
+      "item": "finalist:har",
+      "scope": "published",
+      "series": "us_market",
+      "status": "REGISTERED"
+    },
+    "published::us_market::calibration_label::finalist:hawkes": {
+      "family": "calibration_label",
+      "item": "finalist:hawkes",
+      "scope": "published",
+      "series": "us_market",
+      "status": "REGISTERED"
+    },
+    "published::us_market::calibration_label::finalist:heston": {
+      "family": "calibration_label",
+      "item": "finalist:heston",
+      "scope": "published",
+      "series": "us_market",
+      "status": "REGISTERED"
+    },
+    "published::us_market::calibration_label::finalist:lightgbm": {
+      "family": "calibration_label",
+      "item": "finalist:lightgbm",
+      "scope": "published",
+      "series": "us_market",
+      "status": "REGISTERED"
+    },
+    "published::us_market::calibration_label::finalist:naive": {
+      "family": "calibration_label",
+      "item": "finalist:naive",
+      "scope": "published",
+      "series": "us_market",
+      "status": "REGISTERED"
+    },
+    "published::us_market::calibration_label::finalist:ou": {
+      "family": "calibration_label",
+      "item": "finalist:ou",
+      "scope": "published",
+      "series": "us_market",
+      "status": "REGISTERED"
+    },
+    "published::us_market::calibration_label::finalist:sindy": {
+      "family": "calibration_label",
+      "item": "finalist:sindy",
+      "scope": "published",
+      "series": "us_market",
+      "status": "REGISTERED"
+    },
+    "published::us_market::dev_descriptive::mcs_all_configs": {
+      "family": "dev_descriptive",
+      "item": "mcs_all_configs",
+      "scope": "published",
+      "series": "us_market",
+      "status": "EVALUATED"
+    },
+    "published::us_market::dev_descriptive::spa_all_configs": {
+      "family": "dev_descriptive",
+      "item": "spa_all_configs",
+      "scope": "published",
+      "series": "us_market",
+      "status": "EVALUATED"
+    },
+    "published::us_market::forecast::garch[dist=normal]": {
+      "family": "forecast",
+      "item": "garch[dist=normal]",
+      "scope": "published",
+      "series": "us_market",
+      "status": "EVALUATED"
+    },
+    "published::us_market::forecast::garch[dist=t]": {
+      "family": "forecast",
+      "item": "garch[dist=t]",
+      "scope": "published",
+      "series": "us_market",
+      "status": "EVALUATED"
+    },
+    "published::us_market::forecast::har[scale=level]": {
+      "family": "forecast",
+      "item": "har[scale=level]",
+      "scope": "published",
+      "series": "us_market",
+      "status": "EVALUATED"
+    },
+    "published::us_market::forecast::har[scale=log]": {
+      "family": "forecast",
+      "item": "har[scale=log]",
+      "scope": "published",
+      "series": "us_market",
+      "status": "EVALUATED"
+    },
+    "published::us_market::forecast::hawkes[quantile=0.95]": {
+      "family": "forecast",
+      "item": "hawkes[quantile=0.95]",
+      "scope": "published",
+      "series": "us_market",
+      "status": "EVALUATED"
+    },
+    "published::us_market::forecast::hawkes[quantile=0.9]": {
+      "family": "forecast",
+      "item": "hawkes[quantile=0.9]",
+      "scope": "published",
+      "series": "us_market",
+      "status": "EVALUATED"
+    },
+    "published::us_market::forecast::heston[proxy=ewma94]": {
+      "family": "forecast",
+      "item": "heston[proxy=ewma94]",
+      "scope": "published",
+      "series": "us_market",
+      "status": "EVALUATED"
+    },
+    "published::us_market::forecast::heston[proxy=rv22]": {
+      "family": "forecast",
+      "item": "heston[proxy=rv22]",
+      "scope": "published",
+      "series": "us_market",
+      "status": "EVALUATED"
+    },
+    "published::us_market::forecast::lightgbm[n_estimators=200,num_leaves=31]": {
+      "family": "forecast",
+      "item": "lightgbm[n_estimators=200,num_leaves=31]",
+      "scope": "published",
+      "series": "us_market",
+      "status": "EVALUATED"
+    },
+    "published::us_market::forecast::lightgbm[n_estimators=200,num_leaves=7]": {
+      "family": "forecast",
+      "item": "lightgbm[n_estimators=200,num_leaves=7]",
+      "scope": "published",
+      "series": "us_market",
+      "status": "EVALUATED"
+    },
+    "published::us_market::forecast::lightgbm[n_estimators=500,num_leaves=31]": {
+      "family": "forecast",
+      "item": "lightgbm[n_estimators=500,num_leaves=31]",
+      "scope": "published",
+      "series": "us_market",
+      "status": "EVALUATED"
+    },
+    "published::us_market::forecast::lightgbm[n_estimators=500,num_leaves=7]": {
+      "family": "forecast",
+      "item": "lightgbm[n_estimators=500,num_leaves=7]",
+      "scope": "published",
+      "series": "us_market",
+      "status": "EVALUATED"
+    },
+    "published::us_market::forecast::naive[window=20]": {
+      "family": "forecast",
+      "item": "naive[window=20]",
+      "scope": "published",
+      "series": "us_market",
+      "status": "EVALUATED"
+    },
+    "published::us_market::forecast::naive[window=5]": {
+      "family": "forecast",
+      "item": "naive[window=5]",
+      "scope": "published",
+      "series": "us_market",
+      "status": "EVALUATED"
+    },
+    "published::us_market::forecast::naive[window=60]": {
+      "family": "forecast",
+      "item": "naive[window=60]",
+      "scope": "published",
+      "series": "us_market",
+      "status": "EVALUATED"
+    },
+    "published::us_market::forecast::ou[transform=level]": {
+      "family": "forecast",
+      "item": "ou[transform=level]",
+      "scope": "published",
+      "series": "us_market",
+      "status": "EVALUATED"
+    },
+    "published::us_market::forecast::ou[transform=log]": {
+      "family": "forecast",
+      "item": "ou[transform=log]",
+      "scope": "published",
+      "series": "us_market",
+      "status": "EVALUATED"
+    },
+    "published::us_market::forecast::sindy[degree=2,threshold=0.005]": {
+      "family": "forecast",
+      "item": "sindy[degree=2,threshold=0.005]",
+      "scope": "published",
+      "series": "us_market",
+      "status": "EVALUATED"
+    },
+    "published::us_market::forecast::sindy[degree=2,threshold=0.05]": {
+      "family": "forecast",
+      "item": "sindy[degree=2,threshold=0.05]",
+      "scope": "published",
+      "series": "us_market",
+      "status": "EVALUATED"
+    },
+    "published::us_market::forecast::sindy[degree=3,threshold=0.005]": {
+      "family": "forecast",
+      "item": "sindy[degree=3,threshold=0.005]",
+      "scope": "published",
+      "series": "us_market",
+      "status": "EVALUATED"
+    },
+    "published::us_market::forecast::sindy[degree=3,threshold=0.05]": {
+      "family": "forecast",
+      "item": "sindy[degree=3,threshold=0.05]",
+      "scope": "published",
+      "series": "us_market",
+      "status": "EVALUATED"
+    },
+    "published::us_market::sensitivity::mcs@120": {
+      "family": "sensitivity",
+      "item": "mcs@120",
+      "scope": "published",
+      "series": "us_market",
+      "status": "REGISTERED"
+    },
+    "published::us_market::sensitivity::mcs@20": {
+      "family": "sensitivity",
+      "item": "mcs@20",
+      "scope": "published",
+      "series": "us_market",
+      "status": "REGISTERED"
+    },
+    "published::us_market::sensitivity::spa@120": {
+      "family": "sensitivity",
+      "item": "spa@120",
+      "scope": "published",
+      "series": "us_market",
+      "status": "REGISTERED"
+    },
+    "published::us_market::sensitivity::spa@20": {
+      "family": "sensitivity",
+      "item": "spa@20",
+      "scope": "published",
+      "series": "us_market",
+      "status": "REGISTERED"
+    },
+    "published::us_market::stability_label::garch": {
+      "family": "stability_label",
+      "item": "garch",
+      "scope": "published",
+      "series": "us_market",
+      "status": "REGISTERED"
+    },
+    "published::us_market::stability_label::har": {
+      "family": "stability_label",
+      "item": "har",
+      "scope": "published",
+      "series": "us_market",
+      "status": "REGISTERED"
+    },
+    "published::us_market::stability_label::hawkes": {
+      "family": "stability_label",
+      "item": "hawkes",
+      "scope": "published",
+      "series": "us_market",
+      "status": "REGISTERED"
+    },
+    "published::us_market::stability_label::heston": {
+      "family": "stability_label",
+      "item": "heston",
+      "scope": "published",
+      "series": "us_market",
+      "status": "REGISTERED"
+    },
+    "published::us_market::stability_label::lightgbm": {
+      "family": "stability_label",
+      "item": "lightgbm",
+      "scope": "published",
+      "series": "us_market",
+      "status": "REGISTERED"
+    },
+    "published::us_market::stability_label::naive": {
+      "family": "stability_label",
+      "item": "naive",
+      "scope": "published",
+      "series": "us_market",
+      "status": "REGISTERED"
+    },
+    "published::us_market::stability_label::ou": {
+      "family": "stability_label",
+      "item": "ou",
+      "scope": "published",
+      "series": "us_market",
+      "status": "REGISTERED"
+    },
+    "published::us_market::stability_label::sindy": {
+      "family": "stability_label",
+      "item": "sindy",
+      "scope": "published",
+      "series": "us_market",
+      "status": "REGISTERED"
+    },
+    "published::us_market::theory_label::theory_vs_har": {
+      "family": "theory_label",
+      "item": "theory_vs_har",
+      "scope": "published",
+      "series": "us_market",
+      "status": "REGISTERED"
+    },
+    "published::us_market::verdict::spa_mcs_holm": {
+      "family": "verdict",
+      "item": "spa_mcs_holm",
+      "scope": "published",
+      "series": "us_market",
+      "status": "REGISTERED"
+    }
+  },
+  "events": [
+    {
+      "key": "published::us_market::forecast::naive[window=5]",
+      "stage": "development",
+      "status": "EVALUATED"
+    },
+    {
+      "key": "published::us_market::forecast::naive[window=20]",
+      "stage": "development",
+      "status": "EVALUATED"
+    },
+    {
+      "key": "published::us_market::forecast::naive[window=60]",
+      "stage": "development",
+      "status": "EVALUATED"
+    },
+    {
+      "key": "published::us_market::forecast::har[scale=level]",
+      "stage": "development",
+      "status": "EVALUATED"
+    },
+    {
+      "key": "published::us_market::forecast::har[scale=log]",
+      "stage": "development",
+      "status": "EVALUATED"
+    },
+    {
+      "key": "published::us_market::forecast::garch[dist=normal]",
+      "stage": "development",
+      "status": "EVALUATED"
+    },
+    {
+      "key": "published::us_market::forecast::garch[dist=t]",
+      "stage": "development",
+      "status": "EVALUATED"
+    },
+    {
+      "key": "published::us_market::forecast::heston[proxy=ewma94]",
+      "stage": "development",
+      "status": "EVALUATED"
+    },
+    {
+      "key": "published::us_market::forecast::heston[proxy=rv22]",
+      "stage": "development",
+      "status": "EVALUATED"
+    },
+    {
+      "key": "published::us_market::forecast::hawkes[quantile=0.9]",
+      "stage": "development",
+      "status": "EVALUATED"
+    },
+    {
+      "key": "published::us_market::forecast::hawkes[quantile=0.95]",
+      "stage": "development",
+      "status": "EVALUATED"
+    },
+    {
+      "key": "published::us_market::forecast::ou[transform=log]",
+      "stage": "development",
+      "status": "EVALUATED"
+    },
+    {
+      "key": "published::us_market::forecast::ou[transform=level]",
+      "stage": "development",
+      "status": "EVALUATED"
+    },
+    {
+      "key": "published::us_market::forecast::sindy[degree=2,threshold=0.005]",
+      "stage": "development",
+      "status": "EVALUATED"
+    },
+    {
+      "key": "published::us_market::forecast::sindy[degree=2,threshold=0.05]",
+      "stage": "development",
+      "status": "EVALUATED"
+    },
+    {
+      "key": "published::us_market::forecast::sindy[degree=3,threshold=0.005]",
+      "stage": "development",
+      "status": "EVALUATED"
+    },
+    {
+      "key": "published::us_market::forecast::sindy[degree=3,threshold=0.05]",
+      "stage": "development",
+      "status": "EVALUATED"
+    },
+    {
+      "key": "published::us_market::forecast::lightgbm[n_estimators=200,num_leaves=7]",
+      "stage": "development",
+      "status": "EVALUATED"
+    },
+    {
+      "key": "published::us_market::forecast::lightgbm[n_estimators=200,num_leaves=31]",
+      "stage": "development",
+      "status": "EVALUATED"
+    },
+    {
+      "key": "published::us_market::forecast::lightgbm[n_estimators=500,num_leaves=7]",
+      "stage": "development",
+      "status": "EVALUATED"
+    },
+    {
+      "key": "published::us_market::forecast::lightgbm[n_estimators=500,num_leaves=31]",
+      "stage": "development",
+      "status": "EVALUATED"
+    },
+    {
+      "key": "published::us_market::dev_descriptive::mcs_all_configs",
+      "stage": "development",
+      "status": "EVALUATED"
+    },
+    {
+      "key": "published::us_market::dev_descriptive::spa_all_configs",
+      "stage": "development",
+      "status": "EVALUATED"
+    },
+    {
+      "key": "published::in_market::forecast::naive[window=5]",
+      "stage": "development",
+      "status": "EVALUATED"
+    },
+    {
+      "key": "published::in_market::forecast::naive[window=20]",
+      "stage": "development",
+      "status": "EVALUATED"
+    },
+    {
+      "key": "published::in_market::forecast::naive[window=60]",
+      "stage": "development",
+      "status": "EVALUATED"
+    },
+    {
+      "key": "published::in_market::forecast::har[scale=level]",
+      "stage": "development",
+      "status": "EVALUATED"
+    },
+    {
+      "key": "published::in_market::forecast::har[scale=log]",
+      "stage": "development",
+      "status": "EVALUATED"
+    },
+    {
+      "key": "published::in_market::forecast::garch[dist=normal]",
+      "stage": "development",
+      "status": "EVALUATED"
+    },
+    {
+      "key": "published::in_market::forecast::garch[dist=t]",
+      "stage": "development",
+      "status": "EVALUATED"
+    },
+    {
+      "key": "published::in_market::forecast::heston[proxy=ewma94]",
+      "stage": "development",
+      "status": "EVALUATED"
+    },
+    {
+      "key": "published::in_market::forecast::heston[proxy=rv22]",
+      "stage": "development",
+      "status": "EVALUATED"
+    },
+    {
+      "key": "published::in_market::forecast::hawkes[quantile=0.9]",
+      "stage": "development",
+      "status": "EVALUATED"
+    },
+    {
+      "key": "published::in_market::forecast::hawkes[quantile=0.95]",
+      "stage": "development",
+      "status": "EVALUATED"
+    },
+    {
+      "key": "published::in_market::forecast::ou[transform=log]",
+      "stage": "development",
+      "status": "EVALUATED"
+    },
+    {
+      "key": "published::in_market::forecast::ou[transform=level]",
+      "stage": "development",
+      "status": "EVALUATED"
+    },
+    {
+      "key": "published::in_market::forecast::sindy[degree=2,threshold=0.005]",
+      "stage": "development",
+      "status": "EVALUATED"
+    },
+    {
+      "key": "published::in_market::forecast::sindy[degree=2,threshold=0.05]",
+      "stage": "development",
+      "status": "EVALUATED"
+    },
+    {
+      "key": "published::in_market::forecast::sindy[degree=3,threshold=0.005]",
+      "stage": "development",
+      "status": "EVALUATED"
+    },
+    {
+      "key": "published::in_market::forecast::sindy[degree=3,threshold=0.05]",
+      "stage": "development",
+      "status": "EVALUATED"
+    },
+    {
+      "key": "published::in_market::forecast::lightgbm[n_estimators=200,num_leaves=7]",
+      "stage": "development",
+      "status": "EVALUATED"
+    },
+    {
+      "key": "published::in_market::forecast::lightgbm[n_estimators=200,num_leaves=31]",
+      "stage": "development",
+      "status": "EVALUATED"
+    },
+    {
+      "key": "published::in_market::forecast::lightgbm[n_estimators=500,num_leaves=7]",
+      "stage": "development",
+      "status": "EVALUATED"
+    },
+    {
+      "key": "published::in_market::forecast::lightgbm[n_estimators=500,num_leaves=31]",
+      "stage": "development",
+      "status": "EVALUATED"
+    },
+    {
+      "key": "published::in_market::dev_descriptive::mcs_all_configs",
+      "stage": "development",
+      "status": "EVALUATED"
+    },
+    {
+      "key": "published::in_market::dev_descriptive::spa_all_configs",
+      "stage": "development",
+      "status": "EVALUATED"
+    }
+  ],
+  "scopes": {
+    "local-only": [
+      "local:yf_spy",
+      "local:yf_qqq",
+      "local:yf_iwm",
+      "local:yf_nsei",
+      "local:fr_hitec",
+      "local:fr_small"
+    ],
+    "published": [
+      "us_market",
+      "in_market"
+    ]
+  }
+}
