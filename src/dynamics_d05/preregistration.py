@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 import subprocess
-import sys
 from datetime import datetime, timezone
 from hashlib import sha256
 from importlib.metadata import version
@@ -44,15 +43,14 @@ def _lf(data: bytes | None) -> bytes | None:
 
 
 def code_hashes() -> dict[str, str]:
-    """src/dynamics_d05, the D0.5 scripts, and every src.dynamics module the contenders import."""
-    import src.dynamics.hawkes_identifiability  # noqa: F401
-    import src.dynamics.ou_theory  # noqa: F401
+    """src/dynamics_d05, the D0.5 scripts, and every src/dynamics/*.py.
 
-    paths = sorted(CODE_DIR.glob("*.py")) + [ROOT / s for s in SCRIPTS]
-    imported = sorted({Path(m.__file__).resolve() for name, m in list(sys.modules.items())
-                       if (name == "src.dynamics" or name.startswith("src.dynamics."))
-                       and getattr(m, "__file__", None)})
-    return {p.resolve().relative_to(ROOT).as_posix(): normalized_sha256(p) for p in paths + imported}
+    All of src/dynamics is bound, a deterministic superset of the import closure of the Hawkes
+    estimator and OU likelihood (the closure computed from sys.modules would depend on what else
+    the process had already imported).
+    """
+    paths = sorted(CODE_DIR.glob("*.py")) + [ROOT / s for s in SCRIPTS] + sorted((ROOT / "src/dynamics").glob("*.py"))
+    return {p.resolve().relative_to(ROOT).as_posix(): normalized_sha256(p) for p in paths}
 
 
 def library_versions() -> dict[str, str]:
