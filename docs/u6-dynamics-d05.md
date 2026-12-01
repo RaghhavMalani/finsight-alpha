@@ -18,9 +18,9 @@ D0.5 asks whether any of eight model families forecasts 20-session realized vola
 
 The review changed the following. None of these changes used real or development data.
 
-- The theory contenders now fit 20-session transitions on non-overlapping pairs, with tests on i.i.d. returns and on a known AR(1).
-- The holdout marker has a fixed path and the opening is public: fetched, pushed, opened once.
-- The French size and industry proxies moved to local-only.
+- The theory contenders now fit forward 20-session transitions on all pairs, with HAC SEs. Tests cover i.i.d. returns and an offset-robust known AR(1).
+- The holdout marker has a fixed path and the opening is public: it is fetched, must be on `origin/main` (not a branch), and opens once.
+- The French size and industry proxies moved to local-only, under their own French Data Library badge.
 - The bootstrap block is 60, with a sensitivity check at {20, 60, 120}.
 - Coverage labels come from a block-bootstrap CI.
 - Holm is applied across the published series.
@@ -32,7 +32,7 @@ The review changed the following. None of these changes used real or development
 
 - Real-data stages, development included, refuse to run until a fresh fetch shows the seal on `origin/main`.
 - Development stages slice the returns so that holdout-period returns are physically absent.
-- The holdout opens in two phases. The marker is written to `eval/dynamics_d05/holdout-opened.json`, then committed and pushed, before any holdout forecast. Opening is refused if the marker is on any remote ref.
+- The holdout opens in two phases. The marker is written to `eval/dynamics_d05/holdout-opened.json` and must be on `origin/main` before any holdout forecast. Opening is refused if the marker is on any remote ref.
 - The published manifest refuses yfinance, local-only data and any source whose licence key is not registered.
 - Local-only results can never be written inside the repo.
 - `src/dynamics` is imported read-only. Nothing is written under `eval/dynamics`, `frontend-v2/public` or `data/exports`.
@@ -41,7 +41,7 @@ The review changed the following. None of these changes used real or development
 
 1. Re-run `python scripts/seal_dynamics_d05_inputs.py --check` and `python scripts/seal_dynamics_d05_preregistration.py`, in an environment with the sealed library versions.
 2. `python scripts/run_dynamics_d05.py --stage development --prereg-sha256 <H>`. This writes `eval/dynamics_d05/development-*.json` and `ledger-published.json`.
-3. `--stage open-holdout --open-holdout --prereg-sha256 <H>`, then commit and push `eval/dynamics_d05/holdout-opened.json`.
+3. `--stage open-holdout --open-holdout --prereg-sha256 <H>`, then commit `eval/dynamics_d05/holdout-opened.json` and merge it to `main`.
 4. `--stage holdout --prereg-sha256 <H>`. This runs once and writes per-series results, the Holm verdicts, the labels, the sensitivity results and `holdout-report.json`.
 5. Run the local-only replication with `--local-only` (development, then holdout). Its results stay outside the repo; only "labels agree / disagree" may be mentioned.
 6. Write `docs/dynamics-d0-5-results.md` (results, deviations, power caveat, pseudo-out-of-sample caveat, claim flags all false). Add a verifier, store the finalists' parameters for the prospective evaluation, and freeze as `dynamics-d0.5`. Add `eval/dynamics_d05` and `src/dynamics_d05` to the protected paths only in that freeze PR.

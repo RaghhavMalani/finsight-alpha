@@ -8,8 +8,8 @@ This document becomes binding when the commit that adds it, together with `eval/
 
 | Frozen object | Value |
 | --- | --- |
-| Spec (`src/dynamics_d05/spec.py`, canonical hash) | `4c4e4acee047762e823110b5cc528b13645af419a87da7b6618731c88ee071d1` |
-| Input manifest (`eval/dynamics_d05/input-manifest.json`) | `f0602232c2fad31d85b1122a00a3a4865bc1529933ef9a0dd72641d177134167` |
+| Spec (`src/dynamics_d05/spec.py`, canonical hash) | `602954de0fcc90209bb897918171d22b85222a522f6439d93ae1ea5e9f6b9549` |
+| Input manifest (`eval/dynamics_d05/input-manifest.json`) | `0e0af8f01ba4f04e26d43e5249e4befcb23163af91ab0e398f539082c48a07fa` |
 | Seal | `eval/dynamics_d05/preregistration-seal.json` (details under "Seal scope") |
 | Freeze target | `eval/dynamics_d05/`, tag `dynamics-d0.5`. `eval/dynamics` is not touched. |
 
@@ -34,10 +34,10 @@ The repo rule is: if the licence is unclear, the data stays local-only behind a 
 
 ### Local-only replication set
 
-Six series, all labelled **"LOCAL-ONLY: … licence unclear; never published or committed"**, stored under `~/.finsight-forge/dynamics-d05/local-only`:
+Six series, stored under `~/.finsight-forge/dynamics-d05/local-only`. Each carries a badge naming its own source:
 
-- Yahoo Finance SPY, QQQ, IWM and ^NSEI, via `src.data.providers.yfinance_provider`. ^NSEI starts in 2007-09.
-- The French HiTec (QQQ proxy) and ME Lo 30 (IWM proxy) portfolios.
+- Yahoo Finance SPY, QQQ, IWM and ^NSEI, via `src.data.providers.yfinance_provider`. Badge: "LOCAL-ONLY: Yahoo Finance via yfinance, licence unclear; never published or committed". ^NSEI starts in 2007-09.
+- The French HiTec (QQQ proxy) and ME Lo 30 (IWM proxy) portfolios. Badge: "LOCAL-ONLY: Kenneth R. French Data Library (dataset key not registered), licence unverified; never published or committed".
 
 They run through the identical pipeline only after the published holdout report exists. Their results never go inside the repo. Only "labels agree / disagree" may be mentioned publicly. They never change a published verdict or a claim flag.
 
@@ -85,16 +85,18 @@ Every model × parameter × series combination is a hypothesis (21 configuration
 | Naive persistence | `ŷ_t = RV_trail(t; w)²`. The benchmark is `w = 20`. | `w ∈ {5, 20, 60}` | 3 |
 | HAR on daily squared returns (not intraday RV) | OLS of `y_t` on `[1, RV_d, RV_w(5), RV_m(22)]` (variance scale), or of `ln y_t` on their logs with Duan smearing; floor at half the minimum training `y` | `scale ∈ {level, log}` | 2 |
 | GARCH(1,1) | `arch_model(100·r, mean="Zero", vol="GARCH", p=1, q=1)`, MLE; `ŷ_t = (252/20)·Σ_{k=1..20} σ²_{t+k|t} / 100²` (analytic) | `dist ∈ {normal, t}` | 2 |
-| Heston/CIR integrated-variance mean | Under `dv = κ(θ−v)dt + ξ√v dW`, `E[mean variance over τ | v_t] = θ + (v_t − θ)w`, with `w = (1−e^{−κτ})/(κτ)` and τ = 20/252. `w` and θ come from WLS (weights `1/v`) of `y_t` on the proxy `v_t` over **non-overlapping** 20-session transitions; κ inverts `w`. ξ does not enter the mean and is not estimated. The proxy is a noisy measure of `v`, so `w` is attenuated toward 0 (errors in variables). No option data are used. | `proxy ∈ {EWMA λ=0.94, RV_trail 22}` | 2 |
+| Heston/CIR integrated-variance mean | Under `dv = κ(θ−v)dt + ξ√v dW`, `E[mean variance over τ | v_t] = θ + (v_t − θ)w`, with `w = (1−e^{−κτ})/(κτ)` and τ = 20/252. `w` and θ come from WLS (weights `1/v`) of `y_t` on the proxy `v_t` over **all forward** 20-session transitions (one per training origin; HAC SE); κ inverts `w`. ξ does not enter the mean and is not estimated. The proxy is a noisy measure of `v`, so `w` is attenuated toward 0 (errors in variables). No option data are used. | `proxy ∈ {EWMA λ=0.94, RV_trail 22}` | 2 |
 | Hawkes | Univariate exponential Hawkes on the sessions where `|r|` exceeds the training q-quantile, fitted with the frozen `src.dynamics.hawkes_identifiability.fit_exponential_hawkes`. The expected exceedance rate over the next 20 sessions maps to `ln y` by a training OLS line with smearing. | `q ∈ {0.90, 0.95}` | 2 |
-| OU on 20-session-sampled trailing variance | `x_t = ln RV_trail(t;20)²` (or the level). Fitted on **non-overlapping** pairs `(x_t, x_{t+20})` with `dt = 20` and the `src.dynamics.ou_theory` likelihood. For the log state, `x_{t+20} = ln y_t`, so the fitted 20-session transition density gives `ŷ = exp(m + v/2)` (or `m` for the level). | `transform ∈ {log, level}` | 2 |
-| SINDy-selected sparse polynomial 20-session map; may reduce to a linear AR(1) | `pysindy==2.1.0` `DiscreteSINDy`, polynomial library, STLSQ, fitting `z_{t+20} = Θ(z_t)ξ` on **non-overlapping** pairs of the standardized log trailing 20-session variance. One map step, clipped to the training range ± 0.5, with smearing. The thresholds are low enough to admit nonlinear terms when the data support them; when STLSQ removes them, the model is a linear AR(1) and is reported as such. | `degree ∈ {2, 3}` × `threshold ∈ {0.005, 0.05}` | 4 |
+| OU on 20-session-sampled trailing variance | `x_t = ln RV_trail(t;20)²` (or the level). Fitted on **all forward** pairs `(x_t, x_{t+20})` with `dt = 20` and the `src.dynamics.ou_theory` likelihood, used as a composite likelihood. For the log state, `x_{t+20} = ln y_t`, so the fitted 20-session transition density gives `ŷ = exp(m + v/2)` (or `m` for the level). | `transform ∈ {log, level}` | 2 |
+| SINDy-selected sparse polynomial 20-session map; may reduce to a linear AR(1) | `pysindy==2.1.0` `DiscreteSINDy`, polynomial library, STLSQ, fitting `z_{t+20} = Θ(z_t)ξ` on **all forward** pairs of the standardized log trailing 20-session variance. One map step, clipped to the training range ± 0.5, with smearing. The thresholds are low enough to admit nonlinear terms when the data support them; when STLSQ removes them, the model is a linear AR(1) and is reported as such. | `degree ∈ {2, 3}` × `threshold ∈ {0.005, 0.05}` | 4 |
 | Gradient-boosted trees | `lightgbm==4.7.0` on `ln y`. Features: log trailing variance over 1/5/22/60/120 sessions, `r_t`, log of the squared negative return, and the 5-session return sum. learning_rate 0.03, min_child_samples 50, deterministic, one thread, seed 50501. The smearing factor comes from 5 purged out-of-fold blocks. | `num_leaves ∈ {7, 31}` × `n_estimators ∈ {200, 500}` | 4 |
 
-**Why non-overlapping transitions.** An earlier draft fitted one-day dynamics to the overlapping trailing state. On i.i.d. returns that reports large persistence, for example an OU 20-step decay of about 0.35 where the truth is about 0, because consecutive trailing windows share 19 of 20 returns. Fitting the 20-session transition on pairs whose return windows are disjoint removes this artefact. Tests check it two ways:
+**Why 20-session transitions.** An earlier draft fitted one-day dynamics to the overlapping trailing state. On i.i.d. returns that reports large persistence, for example an OU 20-step decay of about 0.35 where the truth is about 0, because consecutive trailing windows share 19 of 20 returns. Each forward pair `(state_t, y_t)` uses disjoint return windows (`r_{≤t}` and `r_{t+1..t+20}`), so every such pair is free of that artefact. The fits use all of them, one per training origin, which gives about 1,235 pairs in fold 1 and about 5,900 for the holdout model. A non-overlapping subsample would give only 61 and 296. Overlap between consecutive pairs leaves the point estimates unbiased but makes naive standard errors too small, so every reported SE is Newey-West HAC with 20 lags.
 
-- On i.i.d. returns, every theory contender's fitted 20-session persistence (Heston `w`, OU `e^{−20θ}`, the SINDy linear coefficient, the Hawkes branching ratio) is within 0.10 of 0.
-- On a block log-variance AR(1) with φ = 0.6, the log-state OU and SINDy recover the attenuated slope 0.6/(1 + ψ′(10)) ≈ 0.543 within 0.08, and the level-state forms (Heston, level OU) and the Hawkes branching ratio show persistence in (0.25, 0.85).
+The tests check this two ways:
+
+- **i.i.d. returns (24,000 sessions).** Every theory contender's fitted 20-session persistence is within 0.10 of 0: Heston `w`, OU `e^{−20θ}`, the SINDy linear coefficient, and the Hawkes branching ratio. 24,000 sessions hold about 1,200 independent windows, so the HAC SE is about 0.03 and the tolerance is about 3 SEs.
+- **Block log-variance AR(1) with φ = 0.6, offset 0, 7 or 13 sessions**, so the fit grid is not aligned with the blocks. The log-state OU and SINDy recover the estimand within 0.08. The estimand is the all-pairs population OLS slope, computed from an independent 30,000-block simulation. It averages over block offsets and is attenuated relative to φ by within-block noise. The level-state forms (Heston, level OU) and the Hawkes branching ratio have no closed form here, so the test checks only that their persistence falls in (0.25, 0.85).
 
 Theory group for the theory-versus-HAR label: Heston, Hawkes, OU and SINDy. Every forecast is floored at an annualized variance of 1e-6. A fit that raises, gives a non-finite or non-positive forecast, or exceeds the compute budget is recorded as `FIT_FAILED`. Its loss is never imputed, and it still counts.
 
@@ -136,7 +138,7 @@ PySINDy 2.1.0 installed cleanly on Windows / Python 3.12 and is kept. `arch==8.0
 
 | Outcome (per published series) | Rule |
 | --- | --- |
-| `BEATS_PERSISTENCE` | Holm-adjusted SPA p < 0.05 **and** Holm-adjusted benchmark MCS p < 0.10 (the benchmark is outside the MCS). The MCS members are the superior set. |
+| `BEATS_PERSISTENCE` | Holm-adjusted SPA p < 0.05 **and** Holm-adjusted benchmark MCS p < 0.10 (the benchmark is outside the MCS). The reported superior set is the per-series 90% MCS, **not** Holm-adjusted. The verdict uses the Holm-adjusted benchmark p, so the two can disagree about the benchmark. Both are reported, with their bases. |
 | `EVIDENCE_AGAINST_PERSISTENCE_UNSEPARATED` | Holm-adjusted SPA p < 0.05 only |
 | `NO_EVIDENCE_BEYOND_PERSISTENCE` | otherwise |
 | General (published scope) | `GENERAL_BEATS_PERSISTENCE` only if `BEATS_PERSISTENCE` holds on **both** published series; `SERIES_SPECIFIC` if it holds on one; `NONE` otherwise |
@@ -147,7 +149,11 @@ PySINDy 2.1.0 installed cleanly on Windows / Python 3.12 and is kept. `arch==8.0
 
 ## Prospective evaluation (preregistered now, scored later)
 
-- **Origins:** every admissible origin dated after the 2026-11-29 capture, through 2027-11-30, as later French and IIMA releases provide them.
+- **Origins:** every admissible origin dated after the 2026-11-29 capture, through 2027-11-30.
+- **Data vintages:**
+  - US: the first Kenneth R. French daily FF3 file whose last session is ≥ 2027-12-31 (expected about 2028-02).
+  - India: the first IIMA daily file whose last session is ≥ 2027-12-31 (expected vintage label 2027-12). On 2026-11-29 the latest IIMA file was the 2025-12 vintage, so India is not expected to be scored before late 2028.
+- **Scoring date:** per series, the capture date of its qualifying vintage. India may be scored after the US; neither waits for the other.
 - **Models:** the stage 2 holdout finalists and the benchmark, with the parameters fitted at stage 2 and stored in the stage 2 artifact. There is no refit; only the state is filtered forward.
 - **Metrics:** the same QLIKE, MCS/SPA (block 60) and Holm-across-series rules.
 - **Status:** it is scored in a separate, versioned artifact after the targets exist. It is not part of stage 2, and it keeps its own ledger.
@@ -163,7 +169,7 @@ The seal binds the LF-normalized SHA-256 of:
 
 - this document, the spec and the input manifest;
 - every `src/dynamics_d05/*.py`;
-- `scripts/run_dynamics_d05.py`, `scripts/seal_dynamics_d05_inputs.py` and `scripts/seal_dynamics_d05_preregistration.py`;
+- `scripts/run_dynamics_d05.py`, `scripts/seal_dynamics_d05_inputs.py`, `scripts/seal_dynamics_d05_preregistration.py` and `src/truth/contracts.py` (which supplies `canonical_hash`);
 - every `src/dynamics/*.py`. This is a deterministic superset of what the contenders import (the Hawkes estimator, the OU likelihood and their imports).
 
 It also records exact library versions: arch, lightgbm, pysindy, numpy, scipy and pandas. Real-data runs refuse to start if any hash or library version differs.
@@ -174,8 +180,8 @@ It also records exact library versions: arch, lightgbm, pysindy, numpy, scipy an
    - runs a fresh `git fetch`;
    - refuses if `eval/dynamics_d05/holdout-opened.json` exists on any remote ref, or locally;
    - writes the marker at that fixed repo path. `--out` never moves it.
-2. Commit and push the marker.
-3. `--stage holdout --prereg-sha256 <H>`. This runs a fresh `git fetch` and refuses unless the marker is on a remote ref byte-for-byte and no `holdout-report.json` exists locally or remotely. Only then is any holdout forecast computed. The report is written once, at a fixed path.
+2. Commit the marker and merge it to `main`. A marker on any other branch does not count, because a branch can be deleted and leave no record.
+3. `--stage holdout --prereg-sha256 <H>`. This runs a fresh `git fetch` and refuses unless the marker is on `origin/main` byte-for-byte and no `holdout-report.json` exists locally or on any remote ref. Only then is any holdout forecast computed. The report is written once, at a fixed path.
 
 Deleting the local marker, changing `--out`, or rerunning cannot reopen the holdout, because the opening is public. Development results are frozen to `eval/dynamics_d05/development-*.json` before the opening.
 

@@ -43,19 +43,20 @@
     "src/dynamics/targeted_recovery.py": "a910fc6f10aa24662773dcfdcbba53a3fb0162d09fa30bc034d7a9eb88db4be6",
     "src/dynamics/world.py": "0bec5ef2b630b2c0766723870cea1502ccac7851ed51cc0e46e8901e7c66c8a0",
     "src/dynamics_d05/__init__.py": "8ba973c920346b195128d659820faa8a7082af8cdf481e6bc410861bceb9deeb",
-    "src/dynamics_d05/contenders.py": "db09b665ca5c3457a5ddf0477aea25b6917cd1b36e790167acefdbc8b1ea8fb5",
-    "src/dynamics_d05/data.py": "8bdd3ac819cba431764a63aed6dccfe22f7bb064c02ea46af3e78685937e07d8",
+    "src/dynamics_d05/contenders.py": "76198dbe7570ae53fef562d1f8bdba5203065770d17fa19752a5ff69cb8e64b2",
+    "src/dynamics_d05/data.py": "14f9cf3ff3e860749a9ef76259e1f357e199a7417985ecd5df56f1271856e2a5",
     "src/dynamics_d05/ledger.py": "cecd3e6780ca9a0a90fc033b5a97fe8267cb54a071722e91800ee3d35c99cdfa",
     "src/dynamics_d05/metrics.py": "ae03fc9aab51714f117574f872cd842b1947688d769e27916440403f18454517",
-    "src/dynamics_d05/preregistration.py": "e73b4f95f764f0413847fbbbb9d3f73502bbf7ea6d0c503fdb702ee5a592ba01",
-    "src/dynamics_d05/runner.py": "4f68ecfbe5340b032d7e9ca6298ed27f75e5467b0ca9ac558b527bd8047fecc5",
-    "src/dynamics_d05/spec.py": "416caf6885fedf859ce2394d94cd577b9999854b786b31ed9dc65f6b85dc8d62",
+    "src/dynamics_d05/preregistration.py": "fe45b00d4e6c9c55ded18775bcafe815a06752b197ffce5d45ea86fbe074f75c",
+    "src/dynamics_d05/runner.py": "7b5a31308ecec5eb4e25732021c580687c07b280e8640ffa4a4c8dff2fee9f04",
+    "src/dynamics_d05/spec.py": "b6c6a5d6b97f859b0f50c9bdb2398cedae579da49b44d8cc8da284ab7d94afb1",
     "src/dynamics_d05/splits.py": "5125e408dfc3f1d4d2a90e004a8550b99f2854eda4174847cfeb41c904c0e64b",
-    "src/dynamics_d05/target.py": "f9d52c06589193a6badff07cab782ef8c9c902e627f804e2dd12f88835184e94"
+    "src/dynamics_d05/target.py": "f9d52c06589193a6badff07cab782ef8c9c902e627f804e2dd12f88835184e94",
+    "src/truth/contracts.py": "cb387c45be0dcd9e28374b7c0f4ac47adc4f0686a4cb53b92cbe03c4e7a547a8"
   },
   "holdout_marker": "eval/dynamics_d05/holdout-opened.json",
   "holdout_opened": false,
-  "input_manifest_sha256": "f0602232c2fad31d85b1122a00a3a4865bc1529933ef9a0dd72641d177134167",
+  "input_manifest_sha256": "0e0af8f01ba4f04e26d43e5249e4befcb23163af91ab0e398f539082c48a07fa",
   "library_versions": {
     "arch": "8.0.0",
     "lightgbm": "4.7.0",
@@ -65,9 +66,9 @@
     "scipy": "1.16.3"
   },
   "preregistration_doc": "docs/dynamics-d0-5-preregistration.md",
-  "preregistration_sha256": "b8218ed3fe062a3663c38412e314bd71013316f570958f5bdc90adb3dbec9705",
+  "preregistration_sha256": "2669a508691add9d4a9ace702aa8b9f4f81d6a876aa633b468aa6b01a27877f5",
   "schema": "dynamics-d05-preregistration-seal/2",
-  "seal_sha256": "41626784d18006b9e8a50f25548354a97f6fc7f3ec4c74a47b727ab04e5c6a06",
-  "spec_sha256": "4c4e4acee047762e823110b5cc528b13645af419a87da7b6618731c88ee071d1",
+  "seal_sha256": "3c2fe775a98fdce2f065631224c02064e719e3da0616ab14f7507387e556dd9d",
+  "spec_sha256": "602954de0fcc90209bb897918171d22b85222a522f6439d93ae1ea5e9f6b9549",
   "version": "dynamics-d0.5"
 }
