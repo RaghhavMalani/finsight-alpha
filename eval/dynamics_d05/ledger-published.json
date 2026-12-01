@@ -1944,70 +1944,70 @@
       "item": "cross_series_rule",
       "scope": "published",
       "series": "*",
-      "status": "REGISTERED"
+      "status": "SERIES_SPECIFIC"
     },
     "published::in_market::calibration_label::benchmark": {
       "family": "calibration_label",
       "item": "benchmark",
       "scope": "published",
       "series": "in_market",
-      "status": "REGISTERED"
+      "status": "MISCALIBRATED"
     },
     "published::in_market::calibration_label::finalist:garch": {
       "family": "calibration_label",
       "item": "finalist:garch",
       "scope": "published",
       "series": "in_market",
-      "status": "REGISTERED"
+      "status": "MISCALIBRATED"
     },
     "published::in_market::calibration_label::finalist:har": {
       "family": "calibration_label",
       "item": "finalist:har",
       "scope": "published",
       "series": "in_market",
-      "status": "REGISTERED"
+      "status": "MISCALIBRATED"
     },
     "published::in_market::calibration_label::finalist:hawkes": {
       "family": "calibration_label",
       "item": "finalist:hawkes",
       "scope": "published",
       "series": "in_market",
-      "status": "REGISTERED"
+      "status": "MISCALIBRATED"
     },
     "published::in_market::calibration_label::finalist:heston": {
       "family": "calibration_label",
       "item": "finalist:heston",
       "scope": "published",
       "series": "in_market",
-      "status": "REGISTERED"
+      "status": "MISCALIBRATED"
     },
     "published::in_market::calibration_label::finalist:lightgbm": {
       "family": "calibration_label",
       "item": "finalist:lightgbm",
       "scope": "published",
       "series": "in_market",
-      "status": "REGISTERED"
+      "status": "MISCALIBRATED"
     },
     "published::in_market::calibration_label::finalist:naive": {
       "family": "calibration_label",
       "item": "finalist:naive",
       "scope": "published",
       "series": "in_market",
-      "status": "REGISTERED"
+      "status": "MISCALIBRATED"
     },
     "published::in_market::calibration_label::finalist:ou": {
       "family": "calibration_label",
       "item": "finalist:ou",
       "scope": "published",
       "series": "in_market",
-      "status": "REGISTERED"
+      "status": "MISCALIBRATED"
     },
     "published::in_market::calibration_label::finalist:sindy": {
       "family": "calibration_label",
       "item": "finalist:sindy",
       "scope": "published",
       "series": "in_market",
-      "status": "REGISTERED"
+      "status": "MISCALIBRATED"
     },
     "published::in_market::dev_descriptive::mcs_all_configs": {
       "family": "dev_descriptive",
@@ -2175,161 +2175,161 @@
       "item": "mcs@120",
       "scope": "published",
       "series": "in_market",
-      "status": "REGISTERED"
+      "status": "REPORTED_NOT_DECISIVE"
     },
     "published::in_market::sensitivity::mcs@20": {
       "family": "sensitivity",
       "item": "mcs@20",
       "scope": "published",
       "series": "in_market",
-      "status": "REGISTERED"
+      "status": "REPORTED_NOT_DECISIVE"
     },
     "published::in_market::sensitivity::spa@120": {
       "family": "sensitivity",
       "item": "spa@120",
       "scope": "published",
       "series": "in_market",
-      "status": "REGISTERED"
+      "status": "REPORTED_NOT_DECISIVE"
     },
     "published::in_market::sensitivity::spa@20": {
       "family": "sensitivity",
       "item": "spa@20",
       "scope": "published",
       "series": "in_market",
-      "status": "REGISTERED"
+      "status": "REPORTED_NOT_DECISIVE"
     },
     "published::in_market::stability_label::garch": {
       "family": "stability_label",
       "item": "garch",
       "scope": "published",
       "series": "in_market",
-      "status": "REGISTERED"
+      "status": "STABLE"
     },
     "published::in_market::stability_label::har": {
       "family": "stability_label",
       "item": "har",
       "scope": "published",
       "series": "in_market",
-      "status": "REGISTERED"
+      "status": "STABLE"
     },
     "published::in_market::stability_label::hawkes": {
       "family": "stability_label",
       "item": "hawkes",
       "scope": "published",
       "series": "in_market",
-      "status": "REGISTERED"
+      "status": "UNSTABLE"
     },
     "published::in_market::stability_label::heston": {
       "family": "stability_label",
       "item": "heston",
       "scope": "published",
       "series": "in_market",
-      "status": "REGISTERED"
+      "status": "STABLE"
     },
     "published::in_market::stability_label::lightgbm": {
       "family": "stability_label",
       "item": "lightgbm",
       "scope": "published",
       "series": "in_market",
-      "status": "REGISTERED"
+      "status": "STABLE"
     },
     "published::in_market::stability_label::naive": {
       "family": "stability_label",
       "item": "naive",
       "scope": "published",
       "series": "in_market",
-      "status": "REGISTERED"
+      "status": "UNSTABLE"
     },
     "published::in_market::stability_label::ou": {
       "family": "stability_label",
       "item": "ou",
       "scope": "published",
       "series": "in_market",
-      "status": "REGISTERED"
+      "status": "STABLE"
     },
     "published::in_market::stability_label::sindy": {
       "family": "stability_label",
       "item": "sindy",
       "scope": "published",
       "series": "in_market",
-      "status": "REGISTERED"
+      "status": "STABLE"
     },
     "published::in_market::theory_label::theory_vs_har": {
       "family": "theory_label",
       "item": "theory_vs_har",
       "scope": "published",
       "series": "in_market",
-      "status": "REGISTERED"
+      "status": "UNSEPARATED"
     },
     "published::in_market::verdict::spa_mcs_holm": {
       "family": "verdict",
       "item": "spa_mcs_holm",
       "scope": "published",
       "series": "in_market",
-      "status": "REGISTERED"
+      "status": "NO_EVIDENCE_BEYOND_PERSISTENCE"
     },
     "published::us_market::calibration_label::benchmark": {
       "family": "calibration_label",
       "item": "benchmark",
       "scope": "published",
       "series": "us_market",
-      "status": "REGISTERED"
+      "status": "MISCALIBRATED"
     },
     "published::us_market::calibration_label::finalist:garch": {
       "family": "calibration_label",
       "item": "finalist:garch",
       "scope": "published",
       "series": "us_market",
-      "status": "REGISTERED"
+      "status": "MISCALIBRATED"
     },
     "published::us_market::calibration_label::finalist:har": {
       "family": "calibration_label",
       "item": "finalist:har",
       "scope": "published",
       "series": "us_market",
-      "status": "REGISTERED"
+      "status": "MISCALIBRATED"
     },
     "published::us_market::calibration_label::finalist:hawkes": {
       "family": "calibration_label",
       "item": "finalist:hawkes",
       "scope": "published",
       "series": "us_market",
-      "status": "REGISTERED"
+      "status": "MISCALIBRATED"
     },
     "published::us_market::calibration_label::finalist:heston": {
       "family": "calibration_label",
       "item": "finalist:heston",
       "scope": "published",
       "series": "us_market",
-      "status": "REGISTERED"
+      "status": "MISCALIBRATED"
     },
     "published::us_market::calibration_label::finalist:lightgbm": {
       "family": "calibration_label",
       "item": "finalist:lightgbm",
       "scope": "published",
       "series": "us_market",
-      "status": "REGISTERED"
+      "status": "MISCALIBRATED"
     },
     "published::us_market::calibration_label::finalist:naive": {
       "family": "calibration_label",
       "item": "finalist:naive",
       "scope": "published",
       "series": "us_market",
-      "status": "REGISTERED"
+      "status": "MISCALIBRATED"
     },
     "published::us_market::calibration_label::finalist:ou": {
       "family": "calibration_label",
       "item": "finalist:ou",
       "scope": "published",
       "series": "us_market",
-      "status": "REGISTERED"
+      "status": "MISCALIBRATED"
     },
     "published::us_market::calibration_label::finalist:sindy": {
       "family": "calibration_label",
       "item": "finalist:sindy",
       "scope": "published",
       "series": "us_market",
-      "status": "REGISTERED"
+      "status": "MISCALIBRATED"
     },
     "published::us_market::dev_descriptive::mcs_all_configs": {
       "family": "dev_descriptive",
@@ -2497,98 +2497,98 @@
       "item": "mcs@120",
       "scope": "published",
       "series": "us_market",
-      "status": "REGISTERED"
+      "status": "REPORTED_NOT_DECISIVE"
     },
     "published::us_market::sensitivity::mcs@20": {
       "family": "sensitivity",
       "item": "mcs@20",
       "scope": "published",
       "series": "us_market",
-      "status": "REGISTERED"
+      "status": "REPORTED_NOT_DECISIVE"
     },
     "published::us_market::sensitivity::spa@120": {
       "family": "sensitivity",
       "item": "spa@120",
       "scope": "published",
       "series": "us_market",
-      "status": "REGISTERED"
+      "status": "REPORTED_NOT_DECISIVE"
     },
     "published::us_market::sensitivity::spa@20": {
       "family": "sensitivity",
       "item": "spa@20",
       "scope": "published",
       "series": "us_market",
-      "status": "REGISTERED"
+      "status": "REPORTED_NOT_DECISIVE"
     },
     "published::us_market::stability_label::garch": {
       "family": "stability_label",
       "item": "garch",
       "scope": "published",
       "series": "us_market",
-      "status": "REGISTERED"
+      "status": "STABLE"
     },
     "published::us_market::stability_label::har": {
       "family": "stability_label",
       "item": "har",
       "scope": "published",
       "series": "us_market",
-      "status": "REGISTERED"
+      "status": "STABLE"
     },
     "published::us_market::stability_label::hawkes": {
       "family": "stability_label",
       "item": "hawkes",
       "scope": "published",
       "series": "us_market",
-      "status": "REGISTERED"
+      "status": "STABLE"
     },
     "published::us_market::stability_label::heston": {
       "family": "stability_label",
       "item": "heston",
       "scope": "published",
       "series": "us_market",
-      "status": "REGISTERED"
+      "status": "STABLE"
     },
     "published::us_market::stability_label::lightgbm": {
       "family": "stability_label",
       "item": "lightgbm",
       "scope": "published",
       "series": "us_market",
-      "status": "REGISTERED"
+      "status": "STABLE"
     },
     "published::us_market::stability_label::naive": {
       "family": "stability_label",
       "item": "naive",
       "scope": "published",
       "series": "us_market",
-      "status": "REGISTERED"
+      "status": "UNSTABLE"
     },
     "published::us_market::stability_label::ou": {
       "family": "stability_label",
       "item": "ou",
       "scope": "published",
       "series": "us_market",
-      "status": "REGISTERED"
+      "status": "STABLE"
     },
     "published::us_market::stability_label::sindy": {
       "family": "stability_label",
       "item": "sindy",
       "scope": "published",
       "series": "us_market",
-      "status": "REGISTERED"
+      "status": "STABLE"
     },
     "published::us_market::theory_label::theory_vs_har": {
       "family": "theory_label",
       "item": "theory_vs_har",
       "scope": "published",
       "series": "us_market",
-      "status": "REGISTERED"
+      "status": "UNSEPARATED"
     },
     "published::us_market::verdict::spa_mcs_holm": {
       "family": "verdict",
       "item": "spa_mcs_holm",
       "scope": "published",
       "series": "us_market",
-      "status": "REGISTERED"
+      "status": "BEATS_PERSISTENCE"
     }
   },
   "events": [
@@ -2821,6 +2821,241 @@
       "key": "published::in_market::dev_descriptive::spa_all_configs",
       "stage": "development",
       "status": "EVALUATED"
+    },
+    {
+      "key": "published::us_market::sensitivity::mcs@20",
+      "stage": "holdout",
+      "status": "REPORTED_NOT_DECISIVE"
+    },
+    {
+      "key": "published::us_market::sensitivity::spa@20",
+      "stage": "holdout",
+      "status": "REPORTED_NOT_DECISIVE"
+    },
+    {
+      "key": "published::us_market::sensitivity::mcs@120",
+      "stage": "holdout",
+      "status": "REPORTED_NOT_DECISIVE"
+    },
+    {
+      "key": "published::us_market::sensitivity::spa@120",
+      "stage": "holdout",
+      "status": "REPORTED_NOT_DECISIVE"
+    },
+    {
+      "key": "published::us_market::theory_label::theory_vs_har",
+      "stage": "holdout",
+      "status": "UNSEPARATED"
+    },
+    {
+      "key": "published::us_market::stability_label::naive",
+      "stage": "holdout",
+      "status": "UNSTABLE"
+    },
+    {
+      "key": "published::us_market::stability_label::har",
+      "stage": "holdout",
+      "status": "STABLE"
+    },
+    {
+      "key": "published::us_market::stability_label::garch",
+      "stage": "holdout",
+      "status": "STABLE"
+    },
+    {
+      "key": "published::us_market::stability_label::heston",
+      "stage": "holdout",
+      "status": "STABLE"
+    },
+    {
+      "key": "published::us_market::stability_label::hawkes",
+      "stage": "holdout",
+      "status": "STABLE"
+    },
+    {
+      "key": "published::us_market::stability_label::ou",
+      "stage": "holdout",
+      "status": "STABLE"
+    },
+    {
+      "key": "published::us_market::stability_label::sindy",
+      "stage": "holdout",
+      "status": "STABLE"
+    },
+    {
+      "key": "published::us_market::stability_label::lightgbm",
+      "stage": "holdout",
+      "status": "STABLE"
+    },
+    {
+      "key": "published::us_market::calibration_label::finalist:naive",
+      "stage": "holdout",
+      "status": "MISCALIBRATED"
+    },
+    {
+      "key": "published::us_market::calibration_label::finalist:har",
+      "stage": "holdout",
+      "status": "MISCALIBRATED"
+    },
+    {
+      "key": "published::us_market::calibration_label::finalist:garch",
+      "stage": "holdout",
+      "status": "MISCALIBRATED"
+    },
+    {
+      "key": "published::us_market::calibration_label::finalist:heston",
+      "stage": "holdout",
+      "status": "MISCALIBRATED"
+    },
+    {
+      "key": "published::us_market::calibration_label::finalist:hawkes",
+      "stage": "holdout",
+      "status": "MISCALIBRATED"
+    },
+    {
+      "key": "published::us_market::calibration_label::finalist:ou",
+      "stage": "holdout",
+      "status": "MISCALIBRATED"
+    },
+    {
+      "key": "published::us_market::calibration_label::finalist:sindy",
+      "stage": "holdout",
+      "status": "MISCALIBRATED"
+    },
+    {
+      "key": "published::us_market::calibration_label::finalist:lightgbm",
+      "stage": "holdout",
+      "status": "MISCALIBRATED"
+    },
+    {
+      "key": "published::us_market::calibration_label::benchmark",
+      "stage": "holdout",
+      "status": "MISCALIBRATED"
+    },
+    {
+      "key": "published::in_market::sensitivity::mcs@20",
+      "stage": "holdout",
+      "status": "REPORTED_NOT_DECISIVE"
+    },
+    {
+      "key": "published::in_market::sensitivity::spa@20",
+      "stage": "holdout",
+      "status": "REPORTED_NOT_DECISIVE"
+    },
+    {
+      "key": "published::in_market::sensitivity::mcs@120",
+      "stage": "holdout",
+      "status": "REPORTED_NOT_DECISIVE"
+    },
+    {
+      "key": "published::in_market::sensitivity::spa@120",
+      "stage": "holdout",
+      "status": "REPORTED_NOT_DECISIVE"
+    },
+    {
+      "key": "published::in_market::theory_label::theory_vs_har",
+      "stage": "holdout",
+      "status": "UNSEPARATED"
+    },
+    {
+      "key": "published::in_market::stability_label::naive",
+      "stage": "holdout",
+      "status": "UNSTABLE"
+    },
+    {
+      "key": "published::in_market::stability_label::har",
+      "stage": "holdout",
+      "status": "STABLE"
+    },
+    {
+      "key": "published::in_market::stability_label::garch",
+      "stage": "holdout",
+      "status": "STABLE"
+    },
+    {
+      "key": "published::in_market::stability_label::heston",
+      "stage": "holdout",
+      "status": "STABLE"
+    },
+    {
+      "key": "published::in_market::stability_label::hawkes",
+      "stage": "holdout",
+      "status": "UNSTABLE"
+    },
+    {
+      "key": "published::in_market::stability_label::ou",
+      "stage": "holdout",
+      "status": "STABLE"
+    },
+    {
+      "key": "published::in_market::stability_label::sindy",
+      "stage": "holdout",
+      "status": "STABLE"
+    },
+    {
+      "key": "published::in_market::stability_label::lightgbm",
+      "stage": "holdout",
+      "status": "STABLE"
+    },
+    {
+      "key": "published::in_market::calibration_label::finalist:naive",
+      "stage": "holdout",
+      "status": "MISCALIBRATED"
+    },
+    {
+      "key": "published::in_market::calibration_label::finalist:har",
+      "stage": "holdout",
+      "status": "MISCALIBRATED"
+    },
+    {
+      "key": "published::in_market::calibration_label::finalist:garch",
+      "stage": "holdout",
+      "status": "MISCALIBRATED"
+    },
+    {
+      "key": "published::in_market::calibration_label::finalist:heston",
+      "stage": "holdout",
+      "status": "MISCALIBRATED"
+    },
+    {
+      "key": "published::in_market::calibration_label::finalist:hawkes",
+      "stage": "holdout",
+      "status": "MISCALIBRATED"
+    },
+    {
+      "key": "published::in_market::calibration_label::finalist:ou",
+      "stage": "holdout",
+      "status": "MISCALIBRATED"
+    },
+    {
+      "key": "published::in_market::calibration_label::finalist:sindy",
+      "stage": "holdout",
+      "status": "MISCALIBRATED"
+    },
+    {
+      "key": "published::in_market::calibration_label::finalist:lightgbm",
+      "stage": "holdout",
+      "status": "MISCALIBRATED"
+    },
+    {
+      "key": "published::in_market::calibration_label::benchmark",
+      "stage": "holdout",
+      "status": "MISCALIBRATED"
+    },
+    {
+      "key": "published::us_market::verdict::spa_mcs_holm",
+      "stage": "holdout",
+      "status": "BEATS_PERSISTENCE"
+    },
+    {
+      "key": "published::in_market::verdict::spa_mcs_holm",
+      "stage": "holdout",
+      "status": "NO_EVIDENCE_BEYOND_PERSISTENCE"
+    },
+    {
+      "key": "published::*::general::cross_series_rule",
+      "stage": "holdout",
+      "status": "SERIES_SPECIFIC"
     }
   ],
   "scopes": {

@@ -1,0 +1,53 @@
+{
+  "claim_flags": {
+    "causal_identification": false,
+    "economic_utility": false,
+    "etf_level_claim": false,
+    "predictive_validity": false
+  },
+  "files": {
+    "docs/dynamics-d0-5-preregistration.md": "2669a508691add9d4a9ace702aa8b9f4f81d6a876aa633b468aa6b01a27877f5",
+    "docs/dynamics-d0-5-results.md": "84ea1d7c922d724aab3c10c43e2a7b177950dcfeb78a6221c17e0c05dc2d5cdf",
+    "eval/dynamics_d05/development-in_market.json": "c0f85064b8455a27b15cfc63cf3a406175f59d15453956f0197cbccd5813a67d",
+    "eval/dynamics_d05/development-report.json": "0d81af97150d75093592b4a1572b16ffefcbe90e9a2518654cfee0dba7fae8b2",
+    "eval/dynamics_d05/development-us_market.json": "199caabe64735a0c65b0062c704f08e654f4cf250fb6f491eab47214f128bfce",
+    "eval/dynamics_d05/holdout-in_market.json": "902717f8ba341af86ee876d2131a4f4bb3744f6e5e2331dd7ec6857f3686a7e4",
+    "eval/dynamics_d05/holdout-opened.json": "0209e9de4a0c672be80698be567506b21df5a0c9ebf3c85d927a724e52c3bc8f",
+    "eval/dynamics_d05/holdout-report.json": "65a040a64eaf01bb7f45cccbc1b59c4e14afddfc9550fa5cc6656fceddc8f6ad",
+    "eval/dynamics_d05/holdout-us_market.json": "61b39ab0aea6ec01e6569bf3ccb71e93ec6351b9fd611916eff9f134d55661f3",
+    "eval/dynamics_d05/input-manifest.json": "6a640e8b2f5de6a8e3c22240b31a2281ffd75734c8b0667b316bb3686fd6c404",
+    "eval/dynamics_d05/ledger-published.json": "89ec3636c7462ccb9abbbdb556a547fb1cd82ad5e201def5b217e21c4297e5f0",
+    "eval/dynamics_d05/preregistration-seal.json": "f1a048316570a2c8d169c81ad18937f9d01c63981c0cdb7a41b66a049451359d",
+    "eval/dynamics_d05/prospective-registration.json": "dc80d4c6e237e0cca850a9aab181a57386c8fea811b6f72d43797917093fe7c7",
+    "scripts/register_dynamics_d05_prospective.py": "5749f4a02e34a745b188f3dd9900a23e7e4a5707523484937be8ee371e1c0077",
+    "scripts/run_dynamics_d05.py": "2bfafe823043de453496dc487bc5691d32c21e98742c5ff796fb15ec3be1c3f1",
+    "scripts/seal_dynamics_d05_inputs.py": "51e0d08a854a22c0fb20771176d5ef37058b8fe02b9be07ee76f99b1b748adde",
+    "scripts/seal_dynamics_d05_preregistration.py": "a2026f8d8d151064ffd21e95b564212b4c76ec749f7f3ad1d1358effef160d38",
+    "src/dynamics_d05/__init__.py": "8ba973c920346b195128d659820faa8a7082af8cdf481e6bc410861bceb9deeb",
+    "src/dynamics_d05/contenders.py": "76198dbe7570ae53fef562d1f8bdba5203065770d17fa19752a5ff69cb8e64b2",
+    "src/dynamics_d05/data.py": "14f9cf3ff3e860749a9ef76259e1f357e199a7417985ecd5df56f1271856e2a5",
+    "src/dynamics_d05/ledger.py": "cecd3e6780ca9a0a90fc033b5a97fe8267cb54a071722e91800ee3d35c99cdfa",
+    "src/dynamics_d05/metrics.py": "ae03fc9aab51714f117574f872cd842b1947688d769e27916440403f18454517",
+    "src/dynamics_d05/preregistration.py": "fe45b00d4e6c9c55ded18775bcafe815a06752b197ffce5d45ea86fbe074f75c",
+    "src/dynamics_d05/runner.py": "7b5a31308ecec5eb4e25732021c580687c07b280e8640ffa4a4c8dff2fee9f04",
+    "src/dynamics_d05/spec.py": "b6c6a5d6b97f859b0f50c9bdb2398cedae579da49b44d8cc8da284ab7d94afb1",
+    "src/dynamics_d05/splits.py": "5125e408dfc3f1d4d2a90e004a8550b99f2854eda4174847cfeb41c904c0e64b",
+    "src/dynamics_d05/target.py": "f9d52c06589193a6badff07cab782ef8c9c902e627f804e2dd12f88835184e94"
+  },
+  "freeze_sha256": "7cbc67c2b87cbd3a83fb6f3088ecbb6bac8ae476f47130c91c4d1c1a17f344da",
+  "general": "SERIES_SPECIFIC",
+  "hash_rule": "sha256 of the file bytes after CRLF -> LF normalization",
+  "input_manifest_sha256": "0e0af8f01ba4f04e26d43e5249e4befcb23163af91ab0e398f539082c48a07fa",
+  "ledger_entries_sha256": "4b99e2af298e76e946624a3155f9621275c6f9c0c25c5db367f4d6931aa5ddcc",
+  "n_hypotheses": 370,
+  "preregistration_sha256": "2669a508691add9d4a9ace702aa8b9f4f81d6a876aa633b468aa6b01a27877f5",
+  "prospective_registration": "eval/dynamics_d05/prospective-registration.json",
+  "schema": "dynamics-d05-freeze/1",
+  "seal_sha256": "3c2fe775a98fdce2f065631224c02064e719e3da0616ab14f7507387e556dd9d",
+  "spec_sha256": "602954de0fcc90209bb897918171d22b85222a522f6439d93ae1ea5e9f6b9549",
+  "verdicts": {
+    "in_market": "NO_EVIDENCE_BEYOND_PERSISTENCE",
+    "us_market": "BEATS_PERSISTENCE"
+  },
+  "version": "dynamics-d0.5"
+}
