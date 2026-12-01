@@ -167,11 +167,14 @@ def run_real(stage: str, series_ids: Iterable[str] = spec.SERIES, *, local_only:
     from .data import FREEZE_DIR, ROOT, data_root, load_local_only, load_published
     from .preregistration import SEAL_PATH, load_seal, verify_seal
 
+    series_ids = list(series_ids)
     require_on_main(SEAL_PATH)
     seal = load_seal()
     verify_seal(seal)
     if prereg_sha256 != seal["preregistration_sha256"]:
         raise PermissionError("Real-data runs need the recorded preregistration hash")
+    if local_only and not (FREEZE_DIR / "holdout-opened.json").exists():
+        raise PermissionError("The LOCAL-ONLY replication runs only after the published holdout is opened")
     out_dir = Path(out_dir or (data_root() / "local-only-results" if local_only else FREEZE_DIR))
     if local_only and (out_dir.resolve() == ROOT or ROOT in out_dir.resolve().parents):
         raise PermissionError("LOCAL-ONLY results never go inside the repository")
@@ -193,7 +196,7 @@ def run_real(stage: str, series_ids: Iterable[str] = spec.SERIES, *, local_only:
             report["series"][sid] = {"selected": dev["selected"]}
         elif stage == "holdout":
             dev = json.loads(dev_path.read_text(encoding="utf-8"))
-            if sid != list(series_ids)[0]:
+            if sid != series_ids[0]:
                 guard = _Opened(guard)  # one opening covers the whole holdout pass
             hold = holdout(sid, r, plan, dev, ledger, guard, open_holdout=open_holdout, prereg_sha256=prereg_sha256)
             _write(out_dir / f"holdout-{sid}.json", hold)

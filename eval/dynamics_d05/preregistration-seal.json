@@ -1,0 +1,28 @@
+{
+  "claim_flags": {
+    "causal_identification": false,
+    "economic_utility": false,
+    "etf_level_claim": false,
+    "predictive_validity": false
+  },
+  "code_sha256": {
+    "__init__.py": "8ba973c920346b195128d659820faa8a7082af8cdf481e6bc410861bceb9deeb",
+    "contenders.py": "37858bbbad8c39f8f46b62ec5ae17f67eb79b814d9946a0c7ebb7c75e11efcfe",
+    "data.py": "97d372a5b0871313e230161a1aeefa7a81b9eecad7b1bcb1cf20beb7aca73a4f",
+    "ledger.py": "45106ebfe3e73811347c19ca467008035e8c811b5eb0e9fb885ea2284ee0f7ca",
+    "metrics.py": "25f406df6b05d374fb6093f1594bfc23bb5aa82ee5bd6f4a1984ee8972dc3474",
+    "preregistration.py": "3a21a67ec94de276382a3089e5635f165fb7347f81536a54c1a277bb627ba71b",
+    "runner.py": "5ccbab83703bcf565aa590a4ab334124c47979fbb9305bdfe44affce6b01a898",
+    "spec.py": "d514d098bc6a2ab618c6f9deb4e386979693fa59e9a79bc1398a942421377bd1",
+    "splits.py": "5125e408dfc3f1d4d2a90e004a8550b99f2854eda4174847cfeb41c904c0e64b",
+    "target.py": "f9d52c06589193a6badff07cab782ef8c9c902e627f804e2dd12f88835184e94"
+  },
+  "holdout_opened": false,
+  "input_manifest_sha256": "0f8cf527812cdacce2386f6a316cd1cd83b1716f4146e15d6d0509b2fe6bf8d8",
+  "preregistration_doc": "docs/dynamics-d0-5-preregistration.md",
+  "preregistration_sha256": "5120306f8f85680fee22c5343b9f3f1d42ff8a23a0031c5780e4b38743ed9654",
+  "schema": "dynamics-d05-preregistration-seal/1",
+  "seal_sha256": "d9c96d7171f19ae51358136d16e899f4ccf2b5d67d137b9333667aae97327058",
+  "spec_sha256": "af41aa592718ea1c0a703580e12bc084e5a20d875f587cc0218d0c7ad0e81b78",
+  "version": "dynamics-d0.5"
+}

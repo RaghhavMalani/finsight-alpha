@@ -251,6 +251,17 @@ def test_committed_manifest_if_present_is_sealed_and_has_no_statistics():
     assert manifest["local_only"]["committed"] is False
 
 
+def test_committed_preregistration_seal_still_matches():
+    from src.dynamics_d05.preregistration import HOLDOUT_MARKER, SEAL_PATH, load_seal, verify_seal
+
+    if not SEAL_PATH.exists():
+        pytest.skip("preregistration not sealed in this checkout")
+    seal = load_seal()
+    verify_seal(seal)  # doc, spec, manifest and src/dynamics_d05 code are unchanged since sealing
+    assert seal["holdout_opened"] is False and not any(seal["claim_flags"].values())
+    assert not HOLDOUT_MARKER.exists(), "stage 1 must not open the holdout"
+
+
 # ----------------------------------------------------------------------------- dry run
 
 def test_synthetic_dry_run_end_to_end(tmp_path):

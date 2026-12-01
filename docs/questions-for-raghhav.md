@@ -64,3 +64,20 @@ Decisions taken while you were away. Newest last. Each says what I chose and how
   their replay pointers are checked to resolve. See `docs/u4-forge-v2.md`.
 - Undo: point the eight route files back at `@/forge/…`, delete `src/forge2`, and move the five
   routes out of `ENFORCED` in `frontend-v2/scripts/verify-num.mjs`.
+
+## 2026-11-29 — D0.5 runs on licensed proxies, not the ETFs (U6 stage 1)
+- yfinance prices for SPY, QQQ, IWM and ^NSEI are licence-unclear, so the repo rule applies: local-only with a
+  visible badge, never published. The published tournament uses labelled proxies, with RF added back to get total
+  returns: the French US market factor (SPY proxy), the French 10-industry HiTec value-weighted portfolio (QQQ
+  proxy), the French ME Lo 30 value-weighted portfolio (IWM proxy) and the IIMA India market factor (NIFTY 50
+  proxy). None was dropped. The yfinance series are captured LOCAL-ONLY under
+  `~/.finsight-forge/dynamics-d05/local-only` for a replication check; its numbers are never committed.
+- Licence gap: the French size and industry files share the Data Library terms of the registered
+  `ken-french:daily-factors` key, but they are not separate keys in `src/data/license_policy.py`. I did not edit
+  that file. If you want them registered, or treated as licence-unclear, say so.
+- PySINDy 2.1.0 installed cleanly on Windows / Python 3.12. `lightgbm==4.7.0` and `pysindy==2.1.0` are pinned in
+  `requirements.txt` and `requirements-test.txt`.
+- Undo: to treat the size and industry proxies as unclear, move `us_hitec` and `us_small` from `PUBLISHED` to the
+  manifest `dropped` list in `src/dynamics_d05/data.py`, set `spec.SERIES` to the two remaining series
+  (N_hypotheses becomes 42), and re-seal. To drop D0.5 entirely, delete `src/dynamics_d05`, `eval/dynamics_d05`,
+  the three `scripts/*dynamics_d05*` files, the two tests and the two docs.
