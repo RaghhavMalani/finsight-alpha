@@ -16,6 +16,7 @@
   "local_only": {
     "badge": "LOCAL-ONLY: Yahoo Finance via yfinance, licence unclear; never published or committed",
     "committed": false,
+    "french_badge": "LOCAL-ONLY: Kenneth R. French Data Library (dataset key not registered), licence unverified; never published or committed",
     "french_proxies": {
       "local:fr_hitec": {
         "dataset_key": "ken-french:industry10-daily",
@@ -36,7 +37,7 @@
     },
     "use": "replication of the published decision labels only; results never published"
   },
-  "manifest_sha256": "f0602232c2fad31d85b1122a00a3a4865bc1529933ef9a0dd72641d177134167",
+  "manifest_sha256": "0e0af8f01ba4f04e26d43e5249e4befcb23163af91ab0e398f539082c48a07fa",
   "published": [
     {
       "available_at_rule": "every observation available_at = captured_at (CAPTURE_ONLY; revised research vintage, no backdating)",

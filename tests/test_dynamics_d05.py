@@ -190,7 +190,7 @@ def test_holdout_needs_flag_and_recorded_prereg_hash(tmp_path):
     assert guard.git.fetches == 1
 
 
-def test_holdout_forecast_refused_until_marker_is_pushed(tmp_path):
+def test_holdout_forecast_refused_until_marker_is_on_main(tmp_path):
     guard, digest = _opened(tmp_path)
     with pytest.raises(HoldoutSealedError):
         guard.require_pushed(prereg_sha256=digest)  # written locally, not pushed
@@ -198,11 +198,31 @@ def test_holdout_forecast_refused_until_marker_is_pushed(tmp_path):
     with pytest.raises(HoldoutSealedError):
         holdout("synthetic", synthetic_returns(3200), plan, {"selected": {}, "benchmark": "naive[window=20]"},
                 HypothesisLedger.preregistered(["synthetic"], []), guard, prereg_sha256=digest)
-    guard.git.push("feature/x", guard._rel(guard.marker_path), guard.marker_path.read_bytes())
-    assert guard.require_pushed(prereg_sha256=digest)["marker_on"] == ["feature/x"]
-    guard.git.push("origin/main", guard._rel(guard.report_path), b"{}")
+    guard.git.push("origin/main", guard._rel(guard.marker_path), guard.marker_path.read_bytes())
+    assert guard.require_pushed(prereg_sha256=digest)["marker_on"] == ["origin/main"]
+    guard.git.push("origin/feature/x", guard._rel(guard.report_path), b"{}")
     with pytest.raises(HoldoutSealedError):
-        guard.require_pushed(prereg_sha256=digest)  # results already public: evaluated once
+        guard.require_pushed(prereg_sha256=digest)  # results already public anywhere: evaluated once
+
+
+def test_marker_only_on_another_branch_is_not_accepted(tmp_path):
+    guard, digest = _opened(tmp_path)
+    guard.git.push("origin/throwaway", guard._rel(guard.marker_path), guard.marker_path.read_bytes())
+    with pytest.raises(HoldoutSealedError):
+        guard.require_pushed(prereg_sha256=digest)
+
+
+def test_marker_on_a_later_deleted_branch_never_cleared_a_forecast(tmp_path):
+    guard, digest = _opened(tmp_path)
+    rel = guard._rel(guard.marker_path)
+    guard.git.push("origin/throwaway", rel, guard.marker_path.read_bytes())
+    with pytest.raises(HoldoutSealedError):
+        guard.require_pushed(prereg_sha256=digest)  # while the branch exists
+    del guard.git.remote["origin/throwaway"]  # branch deleted: no record left
+    with pytest.raises(HoldoutSealedError):
+        guard.require_pushed(prereg_sha256=digest)  # still nothing on main: no forecast was or is possible
+    guard.git.push("origin/main", rel, guard.marker_path.read_bytes())
+    assert guard.require_pushed(prereg_sha256=digest)["marker_on"] == ["origin/main"]
 
 
 def test_deleted_local_marker_cannot_reopen(tmp_path):
@@ -291,6 +311,30 @@ def test_published_set_is_registered_licences_only():
     assert {"local:fr_hitec", "local:fr_small"} <= set(spec.LOCAL_ONLY_SERIES)
 
 
+def test_french_local_only_series_carry_their_own_source_badge(tmp_path):
+    import io
+    import zipfile
+    from hashlib import sha256 as _sha
+
+    from src.dynamics_d05.data import FRENCH_LOCAL_BADGE, LOCAL_ONLY_BADGE, load_local_only
+
+    text = "\n  Average Value Weighted Returns -- Daily\n,Lo 30,HiTec\n20000103,1.00,2.00\n20000104,-0.50,0.10\n"
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as archive:
+        archive.writestr("x.csv", text)
+    raw = buffer.getvalue()
+    french = tmp_path / "local-only/french"
+    french.mkdir(parents=True)
+    source = LOCAL_SOURCES["ind10"]
+    (french / source.name).write_bytes(raw)
+    (french / (source.name + ".meta.json")).write_text(json.dumps(
+        {"source_url": source.url, "captured_at": "2026-11-29T00:00:00Z", "sha256": _sha(raw).hexdigest()}))
+    series = load_local_only("local:fr_hitec", root=tmp_path)
+    assert series.local_only and series.badge == FRENCH_LOCAL_BADGE
+    assert "French Data Library" in series.badge and "yfinance" not in series.label.lower()
+    assert series.provenance["licence"] == "UNVERIFIED" and LOCAL_ONLY_BADGE not in series.label
+
+
 def test_french_and_iima_parsers_on_synthetic_bytes():
     import io
     import zipfile
@@ -334,6 +378,7 @@ def test_committed_preregistration_seal_still_matches():
     assert "scripts/run_dynamics_d05.py" in seal["code_sha256"]
     assert "src/dynamics/hawkes_identifiability.py" in seal["code_sha256"]
     assert "src/dynamics/ou_theory.py" in seal["code_sha256"]
+    assert "src/truth/contracts.py" in seal["code_sha256"]
     assert not HOLDOUT_MARKER.exists(), "stage 1 must not open the holdout"
 
 

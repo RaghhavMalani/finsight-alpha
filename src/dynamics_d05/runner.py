@@ -190,7 +190,10 @@ def finalize(results: dict[str, dict[str, Any]], ledger: HypothesisLedger, scope
                  else "EVIDENCE_AGAINST_PERSISTENCE_UNSEPARATED" if reject else "NO_EVIDENCE_BEYOND_PERSISTENCE")
         verdicts[s] = {"label": label, "spa_p": spa_p[s], "spa_p_holm": spa_adj[s],
                        "benchmark_mcs_p": mcs_p[s], "benchmark_mcs_p_holm": mcs_adj[s],
-                       "superior_set": results[s]["mcs"]["included"], "claim_flags": dict(CLAIM_FLAGS)}
+                       "superior_set": results[s]["mcs"]["included"],
+                       "superior_set_basis": "per-series 90% MCS, not Holm-adjusted; the label uses the Holm-adjusted "
+                                             "benchmark MCS p-value, so the two can differ for the benchmark",
+                       "claim_flags": dict(CLAIM_FLAGS)}
         ledger.record(s, "verdict", "spa_mcs_holm", "holdout", label, scope=scope)
     beats = [s for s, v in verdicts.items() if v["label"] == "BEATS_PERSISTENCE"]
     general = ("GENERAL_BEATS_PERSISTENCE" if verdicts and len(beats) == len(verdicts)
@@ -241,12 +244,13 @@ def run_real(stage: str, *, local_only: bool = False, open_holdout: bool = False
     report = {"version": spec.VERSION, "stage": stage, "scope": scope, "spec_sha256": spec.spec_sha256(),
               "seal_sha256": seal["seal_sha256"], "local_only": local_only, "series": {}}
     if local_only:
-        from .data import LOCAL_ONLY_BADGE
-        report["badge"] = LOCAL_ONLY_BADGE
+        report["badges"] = {}  # each local-only series carries its own source badge
     held = {}
     for sid in series_ids:
         series = load_local_only(sid) if local_only else load_published(sid)
         r = series.log_returns
+        if local_only:
+            report["badges"][sid] = series.badge
         plan = make_plan(len(r))
         dev_path = out_dir / f"development-{sid.replace(':', '_')}.json"
         if stage == "development":
@@ -285,9 +289,10 @@ class _PublishedHoldoutDone:
 
     def require_pushed(self, **_: Any) -> dict[str, Any]:
         self.guard.git.fetch()
-        rel = self.guard._rel(self.guard.marker_path)
-        if not self.guard._on_remote(rel):
-            raise PermissionError("Published holdout marker is not on the remote")
+        from .preregistration import PUBLIC_REF
+
+        if self.guard.git.show(PUBLIC_REF, self.guard._rel(self.guard.marker_path)) is None:
+            raise PermissionError("Published holdout marker is not on origin/main")
         return {"after_published_holdout": True}
 
 

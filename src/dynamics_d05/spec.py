@@ -49,6 +49,12 @@ LOCAL_ONLY_SERIES = (  # replication only; licence unclear; never published
 THEORY = ("heston", "hawkes", "ou", "sindy")
 PROSPECTIVE = {
     "origins": "every admissible origin dated after the 2026-11-29 capture, through 2027-11-30",
+    "vintages": {
+        "us_market": "first Kenneth R. French daily FF3 file whose last session is >= 2027-12-31 (expected about 2028-02)",
+        "in_market": "first IIMA daily file whose last session is >= 2027-12-31 (expected vintage label 2027-12; the "
+                     "2025-12 file was the latest on 2026-11-29, so scoring is not expected before late 2028)",
+    },
+    "scoring_date": "the capture date of the qualifying vintage, per series; India may be scored after the US",
     "models": "stage-2 holdout finalists and benchmark, parameters frozen at stage 2 (no refit)",
     "metrics": "same as holdout; Holm across published series; block 60",
     "status": "registered now; scored later in a separate versioned artifact, not part of stage 2",
@@ -65,7 +71,7 @@ GRIDS: dict[str, dict[str, tuple[Any, ...]]] = {
     "sindy": {"degree": (2, 3), "threshold": (0.005, 0.05)},
     "lightgbm": {"num_leaves": (7, 31), "n_estimators": (200, 500)},
 }
-TRANSITION = "non-overlapping (x_t, x_{t+20}) pairs, stride 20, anchored at the last training origin"
+TRANSITION = "all forward (x_t, x_{t+20}) pairs, one per training origin; HAC (Newey-West, 20 lags) for any SE"
 FIXED = {
     "naive": {"name": "naive persistence of trailing variance"},
     "garch": {"mean": "Zero", "p": 1, "q": 1, "scale": 100.0, "forecast": "analytic"},

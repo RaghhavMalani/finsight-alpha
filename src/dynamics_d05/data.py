@@ -32,6 +32,8 @@ FREEZE_DIR = ROOT / "eval/dynamics_d05"
 MANIFEST_PATH = FREEZE_DIR / "input-manifest.json"
 MANIFEST_SCHEMA = "dynamics-d05-input-manifest/1"
 LOCAL_ONLY_BADGE = "LOCAL-ONLY: Yahoo Finance via yfinance, licence unclear; never published or committed"
+FRENCH_LOCAL_BADGE = ("LOCAL-ONLY: Kenneth R. French Data Library (dataset key not registered), licence unverified; "
+                      "never published or committed")
 FRENCH = "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/"
 FRENCH_TERMS = "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html"
 FORBIDDEN_SOURCE_MARKERS = ("yfinance", "yahoo", "finance.yahoo")
@@ -298,6 +300,7 @@ def build_manifest(root: Path | None = None) -> dict[str, Any]:
         "statistics": "NONE: no return moments, volatility or target statistics computed at sealing",
         "local_only": {
             "badge": LOCAL_ONLY_BADGE,
+            "french_badge": FRENCH_LOCAL_BADGE,
             "tickers": LOCAL_ONLY_TICKERS,
             "french_proxies": {k: {"label": v.label, "dataset_key": LOCAL_SOURCES[v.source].dataset_key}
                                for k, v in LOCAL_FRENCH.items()},
@@ -387,9 +390,12 @@ def load_local_only(series_id: str, root: Path | None = None) -> ReturnSeries:
         series = LOCAL_FRENCH[series_id]
         raw, meta = _read_capture(base, series.source)
         rows = parse_series(series, raw)
-        return ReturnSeries(series_id, series.label + " (" + LOCAL_ONLY_BADGE + ")", [d for d, _ in rows],
+        return ReturnSeries(series_id, series.label + " (" + FRENCH_LOCAL_BADGE + ")", [d for d, _ in rows],
                             np.asarray([v for _, v in rows]), meta["captured_at"], local_only=True,
-                            badge=LOCAL_ONLY_BADGE, provenance={"capture_sha256": meta["sha256"], "local_only": True})
+                            badge=FRENCH_LOCAL_BADGE,
+                            provenance={"source": "Kenneth R. French Data Library",
+                                        "dataset_key": LOCAL_SOURCES[series.source].dataset_key,
+                                        "licence": "UNVERIFIED", "capture_sha256": meta["sha256"], "local_only": True})
     root = base / "local-only"
     index = json.loads((root / "local-only-index.json").read_text(encoding="utf-8"))
     entry = index["files"][series_id]

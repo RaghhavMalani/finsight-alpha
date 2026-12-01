@@ -97,20 +97,31 @@ class GARCH(Contender):
 
 
 def transition_index(train_origins: np.ndarray) -> np.ndarray:
-    """Positions of non-overlapping 20-session transitions: stride HORIZON back from the last origin.
+    """Every forward 20-session transition (state_t, y_t), one per training origin.
 
-    For origin t the pair is (state_t, y_t); y_t is built from r_{t+1..t+20}, disjoint from any
-    trailing state at t, so i.i.d. returns give zero fitted persistence (no rolling-window artefact).
+    y_t is built from r_{t+1..t+20}, disjoint from any trailing state at t, so every pair is free
+    of the rolling-window artefact (i.i.d. returns give zero persistence). Consecutive pairs
+    overlap, which leaves point estimates unbiased but makes naive standard errors too small;
+    every reported SE is Newey-West HAC with HORIZON lags.
     """
-    return np.arange(len(train_origins) - 1, -1, -spec.HORIZON)[::-1]
+    return np.arange(len(train_origins))
+
+
+def hac_slope_se(x: np.ndarray, y: np.ndarray, columns: np.ndarray | None = None, coef: int = 1) -> float:
+    """Newey-West (HORIZON lags) standard error of one OLS coefficient; default: slope of y on [1, x]."""
+    import statsmodels.api as sm
+
+    design = columns if columns is not None else sm.add_constant(np.asarray(x, dtype=float))
+    fit = sm.OLS(np.asarray(y, dtype=float), design).fit(cov_type="HAC", cov_kwds={"maxlags": spec.HORIZON})
+    return float(fit.bse[coef])
 
 
 class Heston(Contender):
-    """Heston/CIR integrated-variance mean, fitted on non-overlapping 20-session transitions.
+    """Heston/CIR integrated-variance mean, fitted on all forward 20-session transitions.
 
     Under dv = kappa (theta - v) dt + xi sqrt(v) dW, E[mean variance over tau | v_t] =
     theta + (v_t - theta) w, w = (1 - exp(-kappa tau)) / (kappa tau), tau = 20/252.
-    w and theta come from WLS (weights 1/v) of y_t on the proxy v_t over non-overlapping pairs;
+    w and theta come from WLS (weights 1/v) of y_t on the proxy v_t over all forward pairs (HAC SE);
     kappa inverts w. xi does not enter the mean and is not estimated. No option data. The proxy is
     a noisy measure of v, so w is attenuated toward 0 (errors in variables); this is disclosed.
     """
@@ -129,7 +140,10 @@ class Heston(Contender):
         v = np.maximum(self._proxy(r_train)[train_origins[idx]], FLOOR)
         y = y_train[idx]
         root = np.sqrt(v)
-        (a, b), *_ = np.linalg.lstsq(np.column_stack([1 / root, root]), y / root, rcond=None)
+        design = np.column_stack([1 / root, root])
+        (a, b), *_ = np.linalg.lstsq(design, y / root, rcond=None)
+        self.persistence_raw = float(b)
+        self.persistence_se_hac = hac_slope_se(None, y / root, columns=design, coef=1)
         self.persistence = float(min(max(b, 1e-6), 1 - 1e-6))
         tau = spec.FIXED["heston"]["tau_years"]
         x = brentq(lambda k: (1 - math.exp(-k)) / k - self.persistence, 1e-9, 1e7)
@@ -196,8 +210,8 @@ class Hawkes(Contender):
 class OU(Contender):
     """OU on 20-session-sampled trailing variance (log or level), dt = 20.
 
-    Fitted on non-overlapping transitions (x_t, x_{t+20}) with the src.dynamics.ou_theory
-    likelihood. Because y_t = exp(x_{t+20}) for the log state, the fitted 20-session transition
+    Fitted on all forward transitions (x_t, x_{t+20}) with the src.dynamics.ou_theory likelihood,
+    used as a composite likelihood (overlapping pairs; the reported persistence SE is HAC). Because y_t = exp(x_{t+20}) for the log state, the fitted 20-session transition
     density gives the forecast exp(m + v/2) (or m for the level state).
     """
 
@@ -224,6 +238,7 @@ class OU(Contender):
                        bounds=[(1e-6, 2.0), (None, None), (-30, 5)])
         self.theta, self.mu, self.sigma = float(res.x[0]), float(res.x[1]), math.exp(float(res.x[2]))
         self.persistence = math.exp(-self.theta * spec.HORIZON)
+        self.persistence_se_hac = hac_slope_se(origin, target)  # OLS slope SE as the reference
         self.converged = bool(res.success)
         self.n_pairs = int(len(idx))
         return self
@@ -240,7 +255,7 @@ class OU(Contender):
 class SINDy(Contender):
     """SINDy-selected sparse polynomial 20-session map; may reduce to a linear AR(1).
 
-    pysindy DiscreteSINDy fits z_{t+20} = Theta(z_t) xi on non-overlapping transitions of the
+    pysindy DiscreteSINDy fits z_{t+20} = Theta(z_t) xi on all forward transitions of the
     standardized log trailing 20-session variance (one map step, no iteration of a one-day map,
     which would mostly measure the rolling-window overlap). Output is clipped to the training
     range +/- 0.5 and back-transformed with smearing.
@@ -273,6 +288,7 @@ class SINDy(Contender):
         self.coefficients = np.asarray(self.model.coefficients()).ravel().tolist()
         self.persistence = float(self.coefficients[1])  # library order: 1, z, z^2, ...
         self.nonlinear_terms = int(sum(abs(c) > 0 for c in self.coefficients[2:]))
+        self.persistence_se_hac = hac_slope_se(z, z_next)  # linear-term SE, HAC
         pred = self._step(self._z(r_train)[train_origins]) * self.s + self.m
         self.smear = _smear(np.log(y_train) - pred)
         self.n_pairs = int(len(idx))

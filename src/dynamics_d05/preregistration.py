@@ -22,6 +22,8 @@ HOLDOUT_REPORT = FREEZE_DIR / "holdout-report.json"
 CODE_DIR = Path(__file__).resolve().parent
 SCRIPTS = ("scripts/run_dynamics_d05.py", "scripts/seal_dynamics_d05_inputs.py",
            "scripts/seal_dynamics_d05_preregistration.py")
+SUPPORT = ("src/truth/contracts.py",)  # canonical_hash
+PUBLIC_REF = "origin/main"
 SEAL_SCHEMA = "dynamics-d05-preregistration-seal/2"
 
 
@@ -43,13 +45,14 @@ def _lf(data: bytes | None) -> bytes | None:
 
 
 def code_hashes() -> dict[str, str]:
-    """src/dynamics_d05, the D0.5 scripts, and every src/dynamics/*.py.
+    """src/dynamics_d05, the D0.5 scripts, src/truth/contracts.py, and every src/dynamics/*.py.
 
     All of src/dynamics is bound, a deterministic superset of the import closure of the Hawkes
     estimator and OU likelihood (the closure computed from sys.modules would depend on what else
     the process had already imported).
     """
-    paths = sorted(CODE_DIR.glob("*.py")) + [ROOT / s for s in SCRIPTS] + sorted((ROOT / "src/dynamics").glob("*.py"))
+    paths = (sorted(CODE_DIR.glob("*.py")) + [ROOT / s for s in SCRIPTS + SUPPORT]
+             + sorted((ROOT / "src/dynamics").glob("*.py")))
     return {p.resolve().relative_to(ROOT).as_posix(): normalized_sha256(p) for p in paths}
 
 
@@ -104,7 +107,7 @@ class GitOps:
         return subprocess.run(["git", *args], cwd=self.root, capture_output=True)
 
     def fetch(self) -> None:
-        if self._git("fetch", self.remote, "--prune").returncode != 0:
+        if self._git("fetch", self.remote).returncode != 0:
             raise PreregistrationError("git fetch failed; public-record checks cannot run")
 
     def refs(self) -> list[str]:
@@ -154,9 +157,10 @@ class HoldoutGuard:
 
     Phase A (``open``): flag + recorded preregistration hash + seal checks; after a fresh fetch,
     refuses if the marker exists on any remote ref or locally; writes the marker at the fixed repo
-    path. The operator then commits and pushes it. Phase B (``require_pushed``): after a fresh
-    fetch, the marker must be on a remote ref byte-for-byte, and no holdout report may exist
-    locally or remotely. Only then may a holdout forecast be computed.
+    path. The operator then commits it and merges it to main. Phase B (``require_pushed``): after a
+    fresh fetch, the marker must be on origin/main byte-for-byte (a branch can be deleted and leave no
+    record, so only main counts), and no holdout report may exist locally or on any remote ref.
+    Only then may a holdout forecast be computed.
     """
 
     def __init__(self, seal_path: Path = SEAL_PATH, doc_path: Path = DOC_PATH,
@@ -199,7 +203,7 @@ class HoldoutGuard:
             raise HoldoutSealedError("Holdout marker already exists locally: " + self.marker_path.as_posix())
         record = {"opened_at": datetime.now(timezone.utc).isoformat(), "preregistration_sha256": prereg_sha256,
                   "seal_sha256": seal["seal_sha256"],
-                  "next": "commit and push this file; holdout forecasts are refused until it is on the remote"}
+                  "next": "commit this file and merge it to main; holdout forecasts are refused until it is on origin/main"}
         self.marker_path.parent.mkdir(parents=True, exist_ok=True)
         with open(self.marker_path, "x", encoding="utf-8") as handle:  # exclusive
             json.dump(record, handle, indent=2, sort_keys=True)
@@ -211,9 +215,9 @@ class HoldoutGuard:
             raise HoldoutSealedError("No holdout marker: run the opening step first")
         self.git.fetch()
         local = _lf(self.marker_path.read_bytes())
-        pushed = [ref for ref, data in self._on_remote(self._rel(self.marker_path)).items() if _lf(data) == local]
-        if not pushed:
-            raise HoldoutSealedError("Holdout marker is not committed and pushed; no holdout forecast is computed")
+        if _lf(self.git.show(PUBLIC_REF, self._rel(self.marker_path))) != local:
+            raise HoldoutSealedError(f"Holdout marker is not on {PUBLIC_REF}; no holdout forecast is computed")
+        pushed = [PUBLIC_REF]
         reported = self._on_remote(self._rel(self.report_path))
         if reported or self.report_path.exists():
             raise HoldoutSealedError("Holdout results already exist; the holdout is evaluated once")

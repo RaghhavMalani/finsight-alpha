@@ -9,7 +9,7 @@ from src.dynamics_d05 import spec
 from src.dynamics_d05.contenders import build
 from src.dynamics_d05.runner import run_fold, synthetic_returns
 from src.dynamics_d05.splits import make_plan
-from src.dynamics_d05.target import forward_variance
+from src.dynamics_d05.target import forward_variance, trailing_variance
 
 R = synthetic_returns(2400, seed=7)
 PLAN = make_plan(2400, initial=700, folds=3, holdout=250)
@@ -33,9 +33,8 @@ def test_contender_fits_forecasts_and_is_causal(family, config):
 
 # ----------------------------------------------------------------------------- theory persistence
 
-def _aligned_origins(n):
-    origins = np.arange(259, n - 21)
-    return origins[: len(origins) - ((origins[-1] - 19) % 20)]  # last origin closes a 20-session block
+def _origins(n):
+    return np.arange(259, n - 21)  # every admissible origin: fits use all forward pairs
 
 
 def _block_process(n_blocks=1200, phi=0.6, seed=1):
@@ -47,35 +46,52 @@ def _block_process(n_blocks=1200, phi=0.6, seed=1):
     return (rng.normal(0, 1, (n_blocks, 20)) * np.sqrt(1e-4 * np.exp(lv))[:, None]).ravel()
 
 
+def _population_log_slope():
+    """Estimand for the log-state fits: the all-pairs OLS slope of ln y_t on ln RV_trail(t; 20)^2 under
+    the block process, from 30,000 independent blocks. Pairs straddle block edges at every offset, so
+    this is an offset-average, attenuated relative to phi by within-block chi-square noise."""
+    r = _block_process(30_000, seed=99)
+    t = np.arange(19, len(r) - 21)
+    x = np.log(trailing_variance(r, 20)[t])
+    y = np.log(forward_variance(r)[t])
+    return float(np.polyfit(x, y, 1)[0])
+
+
 THEORY_CONFIGS = [("heston", {"proxy": "rv22"}), ("heston", {"proxy": "ewma94"}), ("ou", {"transform": "log"}),
                   ("ou", {"transform": "level"}), ("sindy", {"degree": 2, "threshold": 0.005}),
                   ("sindy", {"degree": 3, "threshold": 0.05}), ("hawkes", {"quantile": 0.9})]
 
 
 def _fit(family, config, r):
-    origins = _aligned_origins(len(r))
+    origins = _origins(len(r))
     return build(family, config).fit(r[: origins[-1] + 21], origins, forward_variance(r)[origins])
 
 
 @pytest.mark.parametrize("family,config", THEORY_CONFIGS, ids=lambda v: str(v))
 def test_theory_persistence_is_zero_on_iid_returns(family, config):
-    """No rolling-window artefact: i.i.d. returns have no 20-session persistence (tolerance 0.10)."""
+    """No rolling-window artefact on i.i.d. returns. 24,000 returns give about 1,200 independent
+    20-session windows, so the HAC SE of the slope is about 0.03; tolerance 0.10 is about 3 SEs."""
     model = _fit(family, config, np.random.default_rng(5).normal(0, 0.01, 24_000))
     assert abs(model.persistence) < 0.10, model.persistence
+    if hasattr(model, "persistence_se_hac"):
+        assert 0 < model.persistence_se_hac < 0.05, model.persistence_se_hac
 
 
+@pytest.fixture(scope="module")
+def population_log_slope():
+    return _population_log_slope()
+
+
+@pytest.mark.parametrize("offset", [0, 7, 13])
 @pytest.mark.parametrize("family,config", THEORY_CONFIGS, ids=lambda v: str(v))
-def test_theory_recovers_known_mean_reversion(family, config):
-    """Block log-variance AR(1), phi = 0.6. For log states the 20-session slope is phi attenuated by
-    the chi-square(20) measurement noise of a 20-return variance: 0.6 / (1 + trigamma(10)) = 0.543
-    (tolerance 0.08). Level states and the Hawkes branching ratio have no closed form here; they must
-    show clear persistence, in (0.25, 0.85)."""
-    from scipy.special import polygamma
-
-    model = _fit(family, config, _block_process())
+def test_theory_recovers_known_mean_reversion_at_any_grid_offset(family, config, offset, population_log_slope):
+    """Block log-variance AR(1), phi = 0.6, sample shifted by `offset` sessions so the fit grid is not
+    aligned with the blocks. Log-state OU and SINDy must recover the all-pairs population slope within
+    0.08. Level states and the Hawkes branching ratio have no closed form here; they must show clear
+    persistence, in (0.25, 0.85)."""
+    model = _fit(family, config, _block_process()[offset:])
     if family in ("ou", "sindy") and config.get("transform", "log") == "log":
-        truth = 0.6 / (1 + float(polygamma(1, 10)))
-        assert abs(model.persistence - truth) < 0.08, (model.persistence, truth)
+        assert abs(model.persistence - population_log_slope) < 0.08, (model.persistence, population_log_slope)
     else:
         assert 0.25 < model.persistence < 0.85, model.persistence
 
