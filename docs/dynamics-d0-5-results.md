@@ -89,6 +89,8 @@ The benchmark has the highest holdout QLIKE on both series. On `in_market` that 
 
 `SERIES_SPECIFIC` means `BEATS_PERSISTENCE` holds on one of the two published series, not both. There is no general claim.
 
+**All three verdicts are labelled exploratory.** The runs did not limit BLAS to one thread as preregistered (deviation 2 below), and the GARCH finalist in every decisive test is not bit-reproducible under multithreading.
+
 ## Robustness
 
 ### Bootstrap block sensitivity (reported, never decisive)
@@ -133,7 +135,7 @@ The interval quantiles come from about 12 independent windows per fold, which th
 
 - **Power.** 504 overlapping 20-session targets are about 25 independent windows per series. "No evidence" on `in_market` is a statement about this test's power, not proof that the models equal persistence.
 - **Pseudo-out-of-sample.** The holdout is public history: the US window covers 2024-08 to 2026-09 and the India window 2023-11 to 2025-12. Nothing was tuned on it, but the choice of model families cannot be shown independent of that knowledge. The prospective evaluation below is the real test.
-- **Margin and bootstrap noise.** The `us_market` Holm-adjusted SPA p is 0.0498, within 0.0002 of the 0.05 threshold. With 10,000 bootstrap reps, a p-value near 0.025 has a Monte Carlo standard error of about 0.0016, or about 0.003 after the Holm doubling. The margin is far smaller than that, so a different preregistered seed could plausibly have produced the other label. The seed was fixed in advance and is not changed.
+- **Margin and bootstrap noise.** The `us_market` Holm-adjusted SPA p is 0.0498, within 0.0002 of the 0.05 threshold. With 10,000 bootstrap reps, a p-value near 0.025 has a Monte Carlo standard error of about 0.0016, or about 0.003 after the Holm doubling. The margin is far smaller than that, so a different seed could plausibly have produced the other label. The seed was fixed in advance and is not changed.
 - **Proxies and vintages.** Both series are labelled research proxies, not the ETFs or indices. Each source file is one revised research vintage; the chronological splits do not reconstruct historical vintages.
 - **Multiplicity.** N_hypotheses = 370: 93 in the published scope (2 × 46 + 1, all recorded in `ledger-published.json`) and 277 in the local-only replication scope, which records them in its own ledger outside the repository. Holm controls only the two decisive verdicts; every other label is descriptive and unadjusted.
 
@@ -162,8 +164,18 @@ The US result therefore did not replicate on the local-only ETF series. Together
    - **What the preregistration says:** the prospective models use the parameters "stored in the stage 2 artifact".
    - **What happened:** the holdout run (`src/dynamics_d05/runner.py` `holdout`) did not save fitted parameters, and the sealed runner cannot be edited.
    - **Where they are now:** `eval/dynamics_d05/prospective-registration.json`, produced by `scripts/register_dynamics_d05_prospective.py`. That script is new and unsealed; it is covered by the freeze, not the seal. It calls the sealed contender code with the same inputs and training origins as the holdout-model fit in `run_fold`.
-   - **What cannot be checked:** the holdout files store neither parameters nor forecasts, so equality with the in-run fit cannot be verified directly. Determinism was checked by fitting twice. Checking equality would mean computing holdout forecasts again, which the one-pass protocol forbids. The original holdout run used multithreaded BLAS, under which the GARCH fits are not bit-reproducible across processes (about 1e-7 to 2e-5 relative), so even the in-run GARCH parameters could not be re-derived bit-for-bit; the registration is fitted with single-threaded BLAS and is byte-reproducible across processes, and the prospective evaluation uses the stored parameters, not a refit.
-   - **Affected comparison:** the prospective evaluation. As the preregistration's deviation rule requires, it is **labelled exploratory**, here and in the registration file's `deviations` field. No stage 2 comparison is affected.
+   - **What cannot be checked:** the holdout files store neither parameters nor forecasts, so equality with the in-run fit cannot be verified directly. Determinism was checked by fitting twice. Checking equality would mean computing holdout forecasts again, which the one-pass protocol forbids. The original holdout run used multithreaded BLAS, under which the GARCH fits are not bit-reproducible across processes (see deviation 2). Even the in-run GARCH parameters could therefore not be re-derived bit-for-bit.
+   - **How the registration was made reproducible:** it is fitted with single-threaded BLAS. Two runs in separate processes produced byte-identical files. That check was run on 2026-12-01 and is not recorded in the committed artifacts. The prospective evaluation uses the stored parameters, not a refit.
+   - **Affected comparison:** the prospective evaluation. As the preregistration's deviation rule requires, it is **labelled exploratory**, here and in the registration file's `deviations` field.
+2. **2026-12-01 — BLAS threads during the development and holdout runs.**
+   - **What the preregistration says:** the compute budget is "One thread" (also `spec.COMPUTE_BUDGET["threads"] = 1`).
+   - **What happened:** the sealed runner set LightGBM's `n_jobs=1` but did not limit the BLAS thread pool. Both the development run and the one-time holdout run used the default multithreaded BLAS.
+   - **Measured effect:** two runs of the same fits in separate processes under multithreaded BLAS gave bit-identical parameters for every contender except GARCH. GARCH parameters differed by about 1e-7 to 2e-5 relative, the largest being the Student-t `nu` of the `in_market` GARCH finalist. With single-threaded BLAS, the same fits were byte-identical. These measurements come from the prospective-registration fits, which use the holdout-model training window. They were not repeated on the development folds or on holdout forecasts, because that would mean scoring the holdout again.
+   - **Assessment:**
+     - A perturbation this small is not expected to change any reported QLIKE beyond the printed digits.
+     - The bootstrap p-values are counts out of 10,000. The `us_market` Holm SPA p of 0.0498 is one count (raw 249 against a threshold of 250) from the other side of 0.05, so a change in a single bootstrap comparison could in principle flip that label. This cannot be ruled out without re-scoring the holdout, which the one-pass protocol forbids.
+   - **Affected comparison:** every decisive test includes the GARCH finalist: both series' MCS and SPA, the Holm step, and so the general label. As the stop contract requires, **the stage 2 verdicts (`BEATS_PERSISTENCE` on `us_market`, `NO_EVIDENCE_BEYOND_PERSISTENCE` on `in_market`, and `SERIES_SPECIFIC`) are labelled exploratory.** They are reported exactly as computed.
+   - **Prevention:** the prospective evaluation must run with single-threaded BLAS.
 
 Departure from the stage 1 guide (`docs/u6-dynamics-d05.md`), not from the preregistration:
 

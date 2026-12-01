@@ -50,7 +50,7 @@ N_HYPOTHESES = 370
 
 # Anchors. Changing either constant re-points the verifier at different evidence: it requires a
 # reviewed PR that explains why the frozen evidence changed. Never update them to make CI pass.
-EXPECTED_FREEZE_SHA256 = "d3aee7ba0d3695b129f8f267845f80330135a7ca5e56d80a6d47c5851d5bf91a"
+EXPECTED_FREEZE_SHA256 = "3b7f9c89ea00689fa74019818cf8924b900de9e0a32a87af327a85cc63d7281a"
 EXPECTED_SEAL_SHA256 = "3c2fe775a98fdce2f065631224c02064e719e3da0616ab14f7507387e556dd9d"
 
 # The only claim_flags blocks the frozen evidence may contain (file -> JSON paths).
