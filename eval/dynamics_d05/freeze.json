@@ -7,7 +7,7 @@
   },
   "files": {
     "docs/dynamics-d0-5-preregistration.md": "2669a508691add9d4a9ace702aa8b9f4f81d6a876aa633b468aa6b01a27877f5",
-    "docs/dynamics-d0-5-results.md": "84ea1d7c922d724aab3c10c43e2a7b177950dcfeb78a6221c17e0c05dc2d5cdf",
+    "docs/dynamics-d0-5-results.md": "3b81a8716c4ba5baee2dde2b698a587415cec1e84bd10ed7ce9ade9318a9edbd",
     "eval/dynamics_d05/development-in_market.json": "c0f85064b8455a27b15cfc63cf3a406175f59d15453956f0197cbccd5813a67d",
     "eval/dynamics_d05/development-report.json": "0d81af97150d75093592b4a1572b16ffefcbe90e9a2518654cfee0dba7fae8b2",
     "eval/dynamics_d05/development-us_market.json": "199caabe64735a0c65b0062c704f08e654f4cf250fb6f491eab47214f128bfce",
@@ -18,8 +18,8 @@
     "eval/dynamics_d05/input-manifest.json": "6a640e8b2f5de6a8e3c22240b31a2281ffd75734c8b0667b316bb3686fd6c404",
     "eval/dynamics_d05/ledger-published.json": "89ec3636c7462ccb9abbbdb556a547fb1cd82ad5e201def5b217e21c4297e5f0",
     "eval/dynamics_d05/preregistration-seal.json": "f1a048316570a2c8d169c81ad18937f9d01c63981c0cdb7a41b66a049451359d",
-    "eval/dynamics_d05/prospective-registration.json": "dc80d4c6e237e0cca850a9aab181a57386c8fea811b6f72d43797917093fe7c7",
-    "scripts/register_dynamics_d05_prospective.py": "5749f4a02e34a745b188f3dd9900a23e7e4a5707523484937be8ee371e1c0077",
+    "eval/dynamics_d05/prospective-registration.json": "1d9376e961ebdf19210a262fe6d5fa84f34ffd9daae9d1fcb58ff30acf99e8fb",
+    "scripts/register_dynamics_d05_prospective.py": "81d100153ef7b53b7cea0ba20d601b9417b7794149c0960953fc328140e40534",
     "scripts/run_dynamics_d05.py": "2bfafe823043de453496dc487bc5691d32c21e98742c5ff796fb15ec3be1c3f1",
     "scripts/seal_dynamics_d05_inputs.py": "51e0d08a854a22c0fb20771176d5ef37058b8fe02b9be07ee76f99b1b748adde",
     "scripts/seal_dynamics_d05_preregistration.py": "a2026f8d8d151064ffd21e95b564212b4c76ec749f7f3ad1d1358effef160d38",
@@ -34,7 +34,7 @@
     "src/dynamics_d05/splits.py": "5125e408dfc3f1d4d2a90e004a8550b99f2854eda4174847cfeb41c904c0e64b",
     "src/dynamics_d05/target.py": "f9d52c06589193a6badff07cab782ef8c9c902e627f804e2dd12f88835184e94"
   },
-  "freeze_sha256": "7cbc67c2b87cbd3a83fb6f3088ecbb6bac8ae476f47130c91c4d1c1a17f344da",
+  "freeze_sha256": "d3aee7ba0d3695b129f8f267845f80330135a7ca5e56d80a6d47c5851d5bf91a",
   "general": "SERIES_SPECIFIC",
   "hash_rule": "sha256 of the file bytes after CRLF -> LF normalization",
   "input_manifest_sha256": "0e0af8f01ba4f04e26d43e5249e4befcb23163af91ab0e398f539082c48a07fa",

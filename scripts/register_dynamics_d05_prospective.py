@@ -16,14 +16,23 @@ The input series are read from the user data dir (``load_published``); they neve
 
 from __future__ import annotations
 
-import json
-import sys
-from hashlib import sha256
-from pathlib import Path
-from typing import Any
+import os
 
-import numpy as np
-import pandas as pd
+# Single-threaded BLAS before numpy / arch load: with multithreaded BLAS the GARCH MLE is not
+# bit-reproducible across processes (about 1e-7 to 2e-5 relative); single-threaded it is.
+BLAS_THREADS = 1
+for _var in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS"):
+    os.environ[_var] = str(BLAS_THREADS)
+
+import json  # noqa: E402
+import sys  # noqa: E402
+from datetime import datetime, timezone  # noqa: E402
+from hashlib import sha256  # noqa: E402
+from pathlib import Path  # noqa: E402
+from typing import Any  # noqa: E402
+
+import numpy as np  # noqa: E402
+import pandas as pd  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -170,6 +179,8 @@ def main() -> int:
         "schema": SCHEMA,
         "version": spec.VERSION,
         "status": "REGISTERED_NOT_SCORED",
+        "registered_at": datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z"),
+        "blas_threads": BLAS_THREADS,
         "preregistration_sha256": seal["preregistration_sha256"],
         "seal_sha256": seal["seal_sha256"],
         "spec_sha256": spec.spec_sha256(),
@@ -199,9 +210,18 @@ def main() -> int:
             "ledger": "separate; the prospective evaluation keeps its own ledger and is not in ledger-published.json",
         },
         "provenance": ("parameters reproduced by a deterministic refit of the holdout-model fit (identical sealed code, "
-                       "inputs and training origins); each fit was run twice and the parameter hashes compared. "
-                       "The holdout run itself did not persist parameters; see the deviations in "
+                       "inputs and training origins), fitted with single-threaded BLAS (blas_threads); each fit was "
+                       "run twice and the parameter hashes compared. The original holdout run used multithreaded "
+                       "BLAS, under which GARCH fits are not bit-reproducible across processes. The holdout run "
+                       "itself did not persist parameters; see the deviations in "
                        "docs/dynamics-d0-5-results.md."),
+        "deviations": [{
+            "date": "2026-12-01",
+            "what": ("parameters are stored in this registration file, from a deterministic refit, instead of in the "
+                     "stage 2 holdout artifact as preregistered; equality with the in-run fit cannot be verified"),
+            "affected_comparison": "prospective evaluation",
+            "label": "EXPLORATORY",
+        }],
         "interval_note": ("interval_log_residual_quantiles are the nominal-80% interval quantiles built as in "
                           "run_fold from training origins only (purged inner fit on the last 252 training origins); "
                           "the preregistered prospective metrics do not include coverage"),

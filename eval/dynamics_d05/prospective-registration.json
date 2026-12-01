@@ -1,10 +1,19 @@
 {
+  "blas_threads": 1,
   "claim_flags": {
     "causal_identification": false,
     "economic_utility": false,
     "etf_level_claim": false,
     "predictive_validity": false
   },
+  "deviations": [
+    {
+      "affected_comparison": "prospective evaluation",
+      "date": "2026-12-01",
+      "label": "EXPLORATORY",
+      "what": "parameters are stored in this registration file, from a deterministic refit, instead of in the stage 2 holdout artifact as preregistered; equality with the in-run fit cannot be verified"
+    }
+  ],
   "fitted_parameters_basis": "docs/dynamics-d0-5-preregistration.md, Prospective evaluation: 'the stage 2 holdout finalists and the benchmark, with the parameters fitted at stage 2 and stored in the stage 2 artifact. There is no refit; only the state is filtered forward.'",
   "fitted_parameters_required": true,
   "input_manifest_sha256": "0e0af8f01ba4f04e26d43e5249e4befcb23163af91ab0e398f539082c48a07fa",
@@ -34,9 +43,10 @@
     }
   },
   "preregistration_sha256": "2669a508691add9d4a9ace702aa8b9f4f81d6a876aa633b468aa6b01a27877f5",
-  "provenance": "parameters reproduced by a deterministic refit of the holdout-model fit (identical sealed code, inputs and training origins); each fit was run twice and the parameter hashes compared. The holdout run itself did not persist parameters; see the deviations in docs/dynamics-d0-5-results.md.",
+  "provenance": "parameters reproduced by a deterministic refit of the holdout-model fit (identical sealed code, inputs and training origins), fitted with single-threaded BLAS (blas_threads); each fit was run twice and the parameter hashes compared. The original holdout run used multithreaded BLAS, under which GARCH fits are not bit-reproducible across processes. The holdout run itself did not persist parameters; see the deviations in docs/dynamics-d0-5-results.md.",
   "refit_rule": "none: parameters below are frozen; for each prospective origin the state is filtered forward on the qualifying vintage's returns r[0..t] with these parameters",
-  "registration_sha256": "30045560718778d0afbe7891046f6352fe8c3ddd57dffbdf2be9a729ecfdbf41",
+  "registered_at": "2026-12-01T10:29:07Z",
+  "registration_sha256": "9d418dd51e582df8305df78fcfc86b777f5fc874496e4cb73b24a901bed7587d",
   "schema": "dynamics-d05-prospective-registration/1",
   "scoring": {
     "in_market": "not before the capture of the first IIMA daily file whose last session is >= 2027-12-31 (expected vintage label 2027-12; not expected before late 2028)",

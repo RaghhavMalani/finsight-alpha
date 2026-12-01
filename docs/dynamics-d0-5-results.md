@@ -1,6 +1,6 @@
 # Dynamics D0.5: results (stage 2, frozen as `dynamics-d0.5`)
 
-This is the evidence record for the preregistered D0.5 Theory Tournament. The protocol is `docs/dynamics-d0-5-preregistration.md` (sealed; `preregistration_sha256` `2669a508691add9d4a9ace702aa8b9f4f81d6a876aa633b468aa6b01a27877f5`, `seal_sha256` `3c2fe775a98fdce2f065631224c02064e719e3da0616ab14f7507387e556dd9d`). Every number below is read from the committed JSON under `eval/dynamics_d05/`. `scripts/verify_dynamics_d0_5.py` recomputes the selections, labels, Holm adjustment and verdicts from those files.
+This is the evidence record for the preregistered D0.5 Theory Tournament. The protocol is `docs/dynamics-d0-5-preregistration.md` (sealed; `preregistration_sha256` `2669a508691add9d4a9ace702aa8b9f4f81d6a876aa633b468aa6b01a27877f5`, `seal_sha256` `3c2fe775a98fdce2f065631224c02064e719e3da0616ab14f7507387e556dd9d`). Every number below is read from the committed JSON under `eval/dynamics_d05/`, except the development test-origin dates, which come from the preregistration's split table, and the Monte Carlo error estimate in the caveats. `scripts/verify_dynamics_d0_5.py` recomputes the selections, labels, Holm adjustment and verdicts from those files.
 
 Nothing here is a trading signal, an alpha claim or investment advice. Every claim flag is false.
 
@@ -52,7 +52,8 @@ Rows are sorted by holdout QLIKE. Coverage is the empirical coverage of the nomi
 | `hawkes[quantile=0.95]` | hawkes | 0.3470 | 0.0799 | 0.615 [0.488, 0.736] | 0.1449 | yes |
 | `naive[window=20]` | naive + benchmark | 0.4098 | 0.0892 | 0.550 [0.452, 0.639] | 0.0331 | no |
 
-- Hansen SPA versus the benchmark: consistent p = 0.0249. Models flagged better at 5%: `garch[dist=normal]`, `har[scale=level]`, `ou[transform=log]`, `sindy[degree=2,threshold=0.05]`.
+- Hansen SPA versus the benchmark: consistent p = 0.0249.
+- SPA's per-model "better" flags are descriptive only. They are not in the N_hypotheses ledger and carry no multiplicity control. At 5% they flag `garch[dist=normal]`, `har[scale=level]`, `ou[transform=log]` and `sindy[degree=2,threshold=0.05]`.
 - Holm-adjusted across the two series: SPA p = 0.0498, benchmark MCS p = 0.0662.
 - Label: **`BEATS_PERSISTENCE`** (Holm SPA p < 0.05 and Holm benchmark MCS p < 0.10).
 - Superior set (per-series 90% MCS, not Holm-adjusted): every finalist except the benchmark.
@@ -74,6 +75,7 @@ Rows are sorted by holdout QLIKE. Coverage is the empirical coverage of the nomi
 - Holm-adjusted across the two series: SPA p = 0.0708, benchmark MCS p = 0.3003.
 - Label: **`NO_EVIDENCE_BEYOND_PERSISTENCE`**.
 - Superior set (per-series 90% MCS, not Holm-adjusted): every finalist except `hawkes[quantile=0.9]`. The benchmark stays in the set.
+- The `sindy[degree=3,threshold=0.05]` finalist is effectively a linear AR(1) model, as the preregistration requires it to be reported: no nonlinear term survives thresholding. In the stored fit its persistence equals that of `ou[transform=log]` (0.640916). It is not evidence for nonlinear dynamics.
 
 The benchmark has the highest holdout QLIKE on both series. On `in_market` that gap is not statistically separated at the preregistered block: the benchmark stays in the MCS and SPA does not reject.
 
@@ -100,7 +102,8 @@ The benchmark has the highest holdout QLIKE on both series. On `in_market` that 
 
 - **`us_market`**: the `BEATS_PERSISTENCE` label holds at the preregistered block 60 and at block 120. It does **not** hold at block 20: the SPA p is 0.0599, and the MCS keeps the naive benchmark (MCS at block 20 excludes nothing). At block 120 the MCS also excludes `hawkes[quantile=0.95]`.
 - **`in_market`**: at block 20 the raw SPA p is 0.0395, which would reject at 5% before the Holm step (Holm across the two block-20 SPA p-values gives 0.079 for both series). At blocks 60 and 120 SPA does not reject. The benchmark stays in the MCS at every block.
-- Both labels are therefore fragile to the block choice. The preregistered block-60 result is the one reported. The block was fixed a priori and is not changed after seeing these numbers.
+- Under the preregistered Holm rule, the `in_market` label is `NO_EVIDENCE_BEYOND_PERSISTENCE` at all three blocks. Only the raw, unadjusted SPA p rejects, and only at block 20. The `us_market` label is the block-fragile one: it fails at block 20.
+- The preregistered block-60 result is the one reported. The block was fixed in advance and is not changed after seeing these numbers.
 
 ### Calibration
 
@@ -130,33 +133,41 @@ The interval quantiles come from about 12 independent windows per fold, which th
 
 - **Power.** 504 overlapping 20-session targets are about 25 independent windows per series. "No evidence" on `in_market` is a statement about this test's power, not proof that the models equal persistence.
 - **Pseudo-out-of-sample.** The holdout is public history: the US window covers 2024-08 to 2026-09 and the India window 2023-11 to 2025-12. Nothing was tuned on it, but the choice of model families cannot be shown independent of that knowledge. The prospective evaluation below is the real test.
-- **Margin.** The `us_market` Holm-adjusted SPA p is 0.0498, within 0.0002 of the 0.05 threshold.
+- **Margin and bootstrap noise.** The `us_market` Holm-adjusted SPA p is 0.0498, within 0.0002 of the 0.05 threshold. With 10,000 bootstrap reps, a p-value near 0.025 has a Monte Carlo standard error of about 0.0016, or about 0.003 after the Holm doubling. The margin is far smaller than that, so a different preregistered seed could plausibly have produced the other label. The seed was fixed in advance and is not changed.
 - **Proxies and vintages.** Both series are labelled research proxies, not the ETFs or indices. Each source file is one revised research vintage; the chronological splits do not reconstruct historical vintages.
 - **Multiplicity.** N_hypotheses = 370: 93 in the published scope (2 × 46 + 1, all recorded in `ledger-published.json`) and 277 in the local-only replication scope, which records them in its own ledger outside the repository. Holm controls only the two decisive verdicts; every other label is descriptive and unadjusted.
 
 ## Local-only replication
 
-The replication ran on 2026-12-01, after this holdout report existed, with the same sealed code and procedure. Its inputs and results stay outside the repository. Only whether its labels agree is reported here, never its numbers.
+The replication ran on 2026-12-01, after this holdout report existed, with the same sealed code and procedure. Its inputs and results stay outside the repository. As preregistered, only whether its labels agree with the published labels is reported:
 
-- **US: the labels disagree.** The published US market factor is `BEATS_PERSISTENCE`, but the local-only SPY series is `NO_EVIDENCE_BEYOND_PERSISTENCE`.
-- **India: the labels agree.** The IIMA India market factor and the local-only NIFTY 50 series are both `NO_EVIDENCE_BEYOND_PERSISTENCE`.
-- **The other four local-only series** (QQQ, IWM, French HiTec, French small size) are each `NO_EVIDENCE_BEYOND_PERSISTENCE`.
+- **US market factor vs local-only SPY:** the labels **disagree**.
+- **IIMA India market factor vs local-only NIFTY 50:** the labels **agree**.
 
-The US result therefore did not replicate on the ETF-level proxy. Together with the block-length sensitivity above, it should be read as fragile.
+The US result therefore did not replicate on the local-only ETF series. Together with the block-length sensitivity and the bootstrap-noise caveat above, it should be read as fragile.
 
 ## Prospective evaluation (registered, not scored)
 
 `eval/dynamics_d05/prospective-registration.json` records, per published series, the eight finalists and the benchmark, their config ids, and their fitted parameters. The preregistration requires the parameters: the prospective models are the stage 2 finalists "with the parameters fitted at stage 2 and stored in the stage 2 artifact. There is no refit; only the state is filtered forward."
 
-- **Fit.** The holdout-model fit: all development origins, returns up to the development boundary only. No holdout origin is forecast and no loss is computed by the registration. Each fit was run twice and the parameter hashes matched.
+- **Registered.** 2026-12-01T10:29:07Z (`registered_at` in the registration file).
+- **Fit.** The holdout-model fit: all development origins, returns up to the development boundary only, single-threaded BLAS (`blas_threads` = 1). No holdout origin is forecast and no loss is computed by the registration. Each fit was run twice and the parameter hashes matched.
 - **Origins.** Every admissible origin dated after the 2026-11-29 capture, through 2027-11-30.
 - **Scoring.** US: not before the first Kenneth R. French daily FF3 file whose last session is on or after 2027-12-31 (expected about 2028-02). India: not before the first IIMA daily file whose last session is on or after 2027-12-31 (expected vintage label 2027-12; not expected before late 2028). Same QLIKE, MCS/SPA at block 60 and Holm rules; its own ledger.
 - **Recorded facts about the fitted finalists.** The `in_market` SINDy finalist reduced to a linear AR(1) (no nonlinear term survives STLSQ); the `us_market` SINDy finalist keeps one quadratic term. The Hawkes decay is 0.10025884372280375 on both series, which is exp(−2.3), the lower bound of the frozen D0.4 estimator's decay parameter.
 
 ## Deviations from the preregistration
 
-1. **Protected paths.** The stage 1 guide said to add `eval/dynamics_d05` and `src/dynamics_d05` to the protected paths in the freeze PR. `scripts/research_archive.py` diffs `SHARED_PATHS` against a fixed baseline commit (`651df08`, 2026-10-09) in which these paths did not exist, so any file listed there would count as a protected-evidence change and fail the audit. Protection is instead `eval/dynamics_d05/freeze.json`, verified by `scripts/verify_dynamics_d0_5.py` in the CI `frozen` shard. No comparison is affected.
-2. **Where the prospective parameters are stored.** The preregistration says the parameters are "stored in the stage 2 artifact". The holdout run (`src/dynamics_d05/runner.py` `holdout`) did not persist fitted parameters, and the sealed runner cannot be edited. The parameters are stored in `eval/dynamics_d05/prospective-registration.json`, produced by `scripts/register_dynamics_d05_prospective.py`, which repeats the holdout-model fit of `run_fold` with the same sealed code, inputs and training origins. The holdout files store neither parameters nor forecasts, so equality with the in-run fit cannot be checked directly; determinism was checked by fitting twice. No stage 2 comparison is affected. The prospective evaluation must cite this provenance.
+1. **2026-12-01 — where the prospective parameters are stored.**
+   - **What the preregistration says:** the prospective models use the parameters "stored in the stage 2 artifact".
+   - **What happened:** the holdout run (`src/dynamics_d05/runner.py` `holdout`) did not save fitted parameters, and the sealed runner cannot be edited.
+   - **Where they are now:** `eval/dynamics_d05/prospective-registration.json`, produced by `scripts/register_dynamics_d05_prospective.py`. That script is new and unsealed; it is covered by the freeze, not the seal. It calls the sealed contender code with the same inputs and training origins as the holdout-model fit in `run_fold`.
+   - **What cannot be checked:** the holdout files store neither parameters nor forecasts, so equality with the in-run fit cannot be verified directly. Determinism was checked by fitting twice. Checking equality would mean computing holdout forecasts again, which the one-pass protocol forbids. The original holdout run used multithreaded BLAS, under which the GARCH fits are not bit-reproducible across processes (about 1e-7 to 2e-5 relative), so even the in-run GARCH parameters could not be re-derived bit-for-bit; the registration is fitted with single-threaded BLAS and is byte-reproducible across processes, and the prospective evaluation uses the stored parameters, not a refit.
+   - **Affected comparison:** the prospective evaluation. As the preregistration's deviation rule requires, it is **labelled exploratory**, here and in the registration file's `deviations` field. No stage 2 comparison is affected.
+
+Departure from the stage 1 guide (`docs/u6-dynamics-d05.md`), not from the preregistration:
+
+- **2026-12-01 — protected paths.** The guide said to add `eval/dynamics_d05` and `src/dynamics_d05` to the protected paths in the freeze PR. `scripts/research_archive.py` diffs `SHARED_PATHS` against a fixed baseline commit (`651df08`, 2026-10-09) in which these paths did not exist, so listing them there would count as a protected-evidence change and fail the audit. Protection is instead `eval/dynamics_d05/freeze.json`, verified by `scripts/verify_dynamics_d0_5.py` in the CI `frozen` shard. No comparison is affected.
 
 Notes that are not deviations:
 
@@ -165,8 +176,9 @@ Notes that are not deviations:
 
 ## Freeze and verification
 
-- `eval/dynamics_d05/freeze.json` (`scripts/freeze_dynamics_d0_5.py`) hashes every file under `eval/dynamics_d05`, `src/dynamics_d05`, the D0.5 scripts, the preregistration, this document and the prospective registration, after CRLF → LF normalization.
+- `eval/dynamics_d05/freeze.json` (`scripts/freeze_dynamics_d0_5.py`) hashes every file under `eval/dynamics_d05` and `src/dynamics_d05`, the runner, the two seal scripts and the registration script, the preregistration, this document and the prospective registration, after CRLF → LF normalization.
 - `scripts/verify_dynamics_d0_5.py` runs in the CI `frozen` shard without network or input data. It checks those hashes, the seal, the marker, the selections, the Holm-adjusted verdicts, the general rule, the ledger and the claim flags. `tests/test_dynamics_d05_freeze.py` tampers with a copy of the evidence and shows the verifier fails.
+- The freeze and verify scripts are deliberately left out of the freeze, so the checker can be fixed without changing the evidence.
 
 ## Claim flags
 
