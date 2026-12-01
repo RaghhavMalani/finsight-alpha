@@ -64,3 +64,22 @@ Decisions taken while you were away. Newest last. Each says what I chose and how
   their replay pointers are checked to resolve. See `docs/u4-forge-v2.md`.
 - Undo: point the eight route files back at `@/forge/…`, delete `src/forge2`, and move the five
   routes out of `ENFORCED` in `frontend-v2/scripts/verify-num.mjs`.
+
+## 2026-11-29 — D0.5 publishes only registered-licence proxies (U6 stage 1, revised 2026-12-01)
+- yfinance prices for SPY, QQQ, IWM and ^NSEI are licence-unclear, so the repo rule applies: local-only with a
+  visible badge, never published. The published tournament uses two labelled proxies whose licence keys are
+  registered in `src/data/license_policy.py`, with RF added back to get total returns: the French US market factor
+  (SPY proxy) and the IIMA India market factor (NIFTY 50 proxy).
+- The French 10-industry HiTec portfolio (QQQ proxy) and the ME Lo 30 size portfolio (IWM proxy) share the Data
+  Library terms of `ken-french:daily-factors`, but their own keys are not registered. Following the methodology
+  review on PR #53, they are treated as licence-unclear. They are LOCAL-ONLY, are listed under `dropped` in the
+  sealed manifest, and run only in the replication, together with the four yfinance series. I did not edit the
+  policy file.
+- Your call: if you confirm the Data Library terms cover the size and industry portfolios, register their keys and
+  they can be promoted as a new, separately versioned artifact (for example `dynamics-d0.5.1`). The sealed D0.5
+  preregistration does not change.
+- PySINDy 2.1.0 installed cleanly on Windows / Python 3.12. `arch==8.0.0`, `lightgbm==4.7.0` and `pysindy==2.1.0`
+  are pinned in `requirements.txt` and `requirements-test.txt`. The seal also records exact numpy, scipy and
+  pandas versions.
+- Undo: to drop D0.5 entirely, delete `src/dynamics_d05`, `eval/dynamics_d05`, the three `scripts/*dynamics_d05*`
+  files, the two tests and the two docs, and remove the three pins.

@@ -3,3 +3,7 @@ pytest
 pytest-xdist==3.8.0
 httpx
 PyYAML==6.0.2
+# Dynamics D0.5 contenders (tests/test_dynamics_d05*.py); same pins as requirements.txt.
+arch==8.0.0
+lightgbm==4.7.0
+pysindy==2.1.0
