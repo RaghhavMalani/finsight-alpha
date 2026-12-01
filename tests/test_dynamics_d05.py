@@ -11,12 +11,13 @@ import pandas as pd
 import pytest
 
 from src.dynamics_d05 import spec
-from src.dynamics_d05.data import (InputPolicyError, MANIFEST_SCHEMA, PUBLISHED, SOURCES, licence_for,
-                                   refuse_forbidden, verify_manifest)
-from src.dynamics_d05.ledger import HypothesisLedger, LedgerError
-from src.dynamics_d05.metrics import model_confidence_set, qlike, spa_vs_benchmark
-from src.dynamics_d05.preregistration import HoldoutGuard, HoldoutSealedError, normalized_sha256
-from src.dynamics_d05.runner import _SyntheticGuard, dry_run, holdout, synthetic_returns
+from src.dynamics_d05.data import (LOCAL_SOURCES, MANIFEST_SCHEMA, PUBLISHED, ROOT, SOURCES, InputPolicyError,
+                                   licence_for, refuse_forbidden, verify_manifest)
+from src.dynamics_d05.ledger import HypothesisLedger, LedgerError, per_series_items
+from src.dynamics_d05.metrics import coverage, holm, model_confidence_set, qlike, spa_vs_benchmark
+from src.dynamics_d05.preregistration import (HOLDOUT_MARKER, HoldoutGuard, HoldoutSealedError, InMemoryGit,
+                                              PreregistrationError, normalized_sha256, require_on_main)
+from src.dynamics_d05.runner import dry_run, holdout, holdout_guard, synthetic_guard, synthetic_returns
 from src.dynamics_d05.splits import Fold, label_overlap, make_plan, purge
 from src.dynamics_d05.target import admissible_origins, forward_variance, forward_vol, trailing_variance
 from src.truth.contracts import canonical_hash
@@ -85,19 +86,33 @@ def test_run_fold_refuses_a_leaky_fold():
 
 # ----------------------------------------------------------------------------- ledger
 
-def test_ledger_counts_every_model_parameter_series_combination():
+def test_ledger_counts_every_combination_and_every_label():
     ledger = HypothesisLedger.preregistered()
-    per_series = sum(math.prod(len(v) for v in grid.values()) for grid in spec.GRIDS.values())
-    assert per_series == 21
-    assert ledger.n_hypotheses == per_series * len(spec.SERIES) == 84
-    assert ledger.summary()["per_family"]["sindy"] == 4 * len(spec.SERIES)
+    configs = sum(math.prod(len(v) for v in grid.values()) for grid in spec.GRIDS.values())
+    assert configs == 21
+    per_series = sum(len(v) for v in per_series_items().values())
+    assert per_series == 21 + 2 + 1 + 8 + 9 + 4 + 1 == 46
+    expected = (per_series * len(spec.SERIES) + 1) + (per_series * len(spec.LOCAL_ONLY_SERIES) + 1)
+    assert ledger.n_hypotheses == expected == 370
+    assert ledger.summary()["per_family"]["published:forecast"] == 21 * 2
+    assert ledger.summary()["per_family"]["local-only:forecast"] == 21 * 6
     with pytest.raises(LedgerError):
-        ledger.record("us_market", "naive", {"window": 7}, "development", "EVALUATED")
-    ledger.record("us_market", "garch", {"dist": "t"}, "development", "FIT_FAILED")
-    assert ledger.n_hypotheses == 84  # failures still count
+        ledger.record("us_market", "forecast", "naive[window=7]", "development", "EVALUATED")
+    ledger.record("us_market", "forecast", "garch[dist=t]", "development", "FIT_FAILED")
+    with pytest.raises(LedgerError):
+        ledger.record("us_market", "forecast", "garch[dist=t]", "development", "EVALUATED")
+    assert ledger.n_hypotheses == 370  # failures still count
 
 
-# ----------------------------------------------------------------------------- MCS / SPA
+def test_ledger_save_load_roundtrip(tmp_path):
+    ledger = HypothesisLedger.preregistered()
+    ledger.record("in_market", "forecast", "har[scale=log]", "development", "EVALUATED")
+    ledger.save(tmp_path / "l.json")
+    again = HypothesisLedger.load(tmp_path / "l.json")
+    assert again.n_hypotheses == 370 and len(again.unrecorded()) == 369
+
+
+# ----------------------------------------------------------------------------- MCS / SPA / Holm / coverage
 
 def _known_winner(n=600, seed=3):
     rng = np.random.default_rng(seed)
@@ -113,6 +128,7 @@ def test_mcs_keeps_only_the_known_winner():
     out = model_confidence_set(_known_winner(), reps=500)
     assert out["included"] == ["winner"]
     assert set(out["excluded"]) == {"bench", "worse"}
+    assert out["block"] == spec.BOOTSTRAP_BLOCK == 60
 
 
 def test_mcs_merges_identical_grid_points():
@@ -131,62 +147,110 @@ def test_spa_rejects_when_a_model_beats_the_benchmark_and_not_otherwise():
     assert not lose["reject_benchmark_not_inferior"] and lose["pvalues"]["consistent"] > 0.10
 
 
+def test_holm_adjustment():
+    adj = holm({"a": 0.01, "b": 0.04})
+    assert adj == {"a": pytest.approx(0.02), "b": pytest.approx(0.04)}
+    assert holm({"a": 0.03, "b": 0.02}) == {"b": pytest.approx(0.04), "a": pytest.approx(0.04)}
+
+
+def test_coverage_label_uses_block_bootstrap_ci():
+    y = np.ones(505)
+    good = np.arange(505) % 5 != 0  # exactly 80% inside
+    lo, hi = np.where(good, 0.5, 2.0), np.where(good, 2.0, 3.0)
+    ok = coverage(y, lo, hi, reps=500)
+    assert ok["calibrated"] and ok["block"] == 60 and ok["ci"][0] < 0.8 < ok["ci"][1]
+    bad = coverage(y, np.where(np.arange(505) % 2 == 0, 0.5, 2.0), np.full(505, 3.0), reps=500)  # ~50%
+    assert not bad["calibrated"]
+
+
 def test_qlike_is_zero_at_truth_and_penalizes_underprediction_more():
     y = np.array([0.04])
     assert qlike(y, y)[0] == pytest.approx(0.0)
     assert qlike(y, 0.5 * y)[0] > qlike(y, 1.5 * y)[0] > 0
 
 
-# ----------------------------------------------------------------------------- holdout guard
+# ----------------------------------------------------------------------------- holdout guard (public record)
 
-def _guard(tmp_path):
-    doc = tmp_path / "prereg.md"
-    doc.write_text("prereg\n", encoding="utf-8")
-    digest = normalized_sha256(doc)
-    body = {"schema": "x", "synthetic": True, "preregistration_sha256": digest}
-    seal = tmp_path / "seal.json"
-    seal.write_text(json.dumps(body | {"seal_sha256": canonical_hash(body)}), encoding="utf-8")
-    return _SyntheticGuard(seal, doc, tmp_path / "opened.json"), digest
+def _opened(tmp_path):
+    guard, digest = synthetic_guard(tmp_path)
+    guard.open(open_holdout=True, prereg_sha256=digest)
+    return guard, digest
 
 
-def test_holdout_needs_flag_and_recorded_prereg_hash_and_opens_once(tmp_path):
-    guard, digest = _guard(tmp_path)
+def test_holdout_needs_flag_and_recorded_prereg_hash(tmp_path):
+    guard, digest = synthetic_guard(tmp_path)
     with pytest.raises(HoldoutSealedError):
         guard.open(prereg_sha256=digest)  # no flag
     with pytest.raises(HoldoutSealedError):
         guard.open(open_holdout=True)  # no hash
     with pytest.raises(HoldoutSealedError):
         guard.open(open_holdout=True, prereg_sha256="0" * 64)  # wrong hash
-    assert not (tmp_path / "opened.json").exists()
+    assert not guard.marker_path.exists()
     assert guard.open(open_holdout=True, prereg_sha256=digest)["preregistration_sha256"] == digest
+    assert guard.git.fetches == 1
+
+
+def test_holdout_forecast_refused_until_marker_is_pushed(tmp_path):
+    guard, digest = _opened(tmp_path)
     with pytest.raises(HoldoutSealedError):
-        guard.open(open_holdout=True, prereg_sha256=digest)  # never twice
-
-
-def test_holdout_stage_refuses_before_any_holdout_compute(tmp_path):
-    guard, _ = _guard(tmp_path)
+        guard.require_pushed(prereg_sha256=digest)  # written locally, not pushed
     plan = make_plan(3200, initial=600, folds=4, holdout=300)
     with pytest.raises(HoldoutSealedError):
         holdout("synthetic", synthetic_returns(3200), plan, {"selected": {}, "benchmark": "naive[window=20]"},
-                HypothesisLedger.preregistered(["synthetic"]), guard)
+                HypothesisLedger.preregistered(["synthetic"], []), guard, prereg_sha256=digest)
+    guard.git.push("feature/x", guard._rel(guard.marker_path), guard.marker_path.read_bytes())
+    assert guard.require_pushed(prereg_sha256=digest)["marker_on"] == ["feature/x"]
+    guard.git.push("origin/main", guard._rel(guard.report_path), b"{}")
+    with pytest.raises(HoldoutSealedError):
+        guard.require_pushed(prereg_sha256=digest)  # results already public: evaluated once
 
 
-def test_real_guard_rejects_edited_preregistration(tmp_path):
+def test_deleted_local_marker_cannot_reopen(tmp_path):
+    guard, digest = _opened(tmp_path)
+    guard.git.push("origin/main", guard._rel(guard.marker_path), guard.marker_path.read_bytes())
+    guard.marker_path.unlink()
+    with pytest.raises(HoldoutSealedError):
+        guard.open(open_holdout=True, prereg_sha256=digest)
+    assert not guard.marker_path.exists()
+
+
+def test_local_marker_blocks_second_opening(tmp_path):
+    guard, digest = _opened(tmp_path)
+    with pytest.raises(HoldoutSealedError):
+        guard.open(open_holdout=True, prereg_sha256=digest)
+
+
+def test_new_out_dir_does_not_move_the_marker(tmp_path):
+    for out in (None, tmp_path / "elsewhere", tmp_path / "again"):
+        guard = holdout_guard(out, git=InMemoryGit())
+        assert guard.marker_path == HOLDOUT_MARKER
+        assert guard.marker_path.relative_to(ROOT).as_posix() == "eval/dynamics_d05/holdout-opened.json"
+
+
+def test_require_on_main_fetches_and_refuses_missing_seal(tmp_path):
+    seal = tmp_path / "eval/seal.json"
+    seal.parent.mkdir(parents=True)
+    seal.write_bytes(b'{"a": 1}\n')
+    git = InMemoryGit({"origin/main": {}})
+    with pytest.raises(PreregistrationError):
+        require_on_main(seal, git=git, root=tmp_path)
+    assert git.fetches == 1
+    git.push("origin/main", "eval/seal.json", b'{"a": 2}\n')
+    with pytest.raises(PreregistrationError):
+        require_on_main(seal, git=git, root=tmp_path)  # differs from main
+    git.push("origin/main", "eval/seal.json", b'{"a": 1}\r\n')
+    require_on_main(seal, git=git, root=tmp_path)
+    assert git.fetches == 3
+
+
+def test_real_guard_rejects_missing_seal(tmp_path):
     doc = tmp_path / "prereg.md"
     doc.write_text("v1\n", encoding="utf-8")
-    real = HoldoutGuard(seal_path=tmp_path / "missing-seal.json", doc_path=doc, marker_path=tmp_path / "m.json")
+    real = HoldoutGuard(seal_path=tmp_path / "missing-seal.json", doc_path=doc, git=InMemoryGit(), root=tmp_path,
+                        marker_path=tmp_path / "m.json", report_path=tmp_path / "r.json")
     with pytest.raises((HoldoutSealedError, FileNotFoundError)):
         real.open(open_holdout=True, prereg_sha256=normalized_sha256(doc))
     assert not (tmp_path / "m.json").exists()
-
-
-def test_real_data_runs_refused_until_seal_is_on_main(tmp_path):
-    from src.dynamics_d05.preregistration import PreregistrationError, require_on_main
-    from src.dynamics_d05.data import ROOT
-
-    probe = ROOT / "eval/dynamics_d05/__not_on_main__.json"
-    with pytest.raises(PreregistrationError):
-        require_on_main(probe)
 
 
 # ----------------------------------------------------------------------------- inputs
@@ -204,6 +268,8 @@ def test_published_manifest_refuses_yfinance_and_unlicensed_inputs():
         _record(provider="yfinance"),
         _record(local_only=True),
         _record(licence={"status": "UNVERIFIED", "permitted_uses": []}),
+        _record(series_id="us_small", licence=licence_for("me")),
+        _record(series_id="us_hitec", licence=licence_for("ind10")),
     ):
         with pytest.raises(InputPolicyError):
             refuse_forbidden(bad)
@@ -213,26 +279,30 @@ def test_published_manifest_refuses_yfinance_and_unlicensed_inputs():
         verify_manifest(manifest)
 
 
-def test_published_series_are_labelled_proxies_with_active_licences():
-    assert set(PUBLISHED) == set(spec.SERIES)
+def test_published_set_is_registered_licences_only():
+    assert set(PUBLISHED) == set(spec.SERIES) == {"us_market", "in_market"}
     for series in PUBLISHED.values():
         assert "proxy" in series.label and "not" in series.definition
         lic = licence_for(series.source)
         assert lic["status"] == "ACTIVE" and "publish_derived" in lic["permitted_uses"]
+    assert set(LOCAL_SOURCES) == {"me", "ind10"} and not set(LOCAL_SOURCES) & set(SOURCES)
+    for key in LOCAL_SOURCES:
+        assert licence_for(key)["status"] == "UNVERIFIED"
+    assert {"local:fr_hitec", "local:fr_small"} <= set(spec.LOCAL_ONLY_SERIES)
 
 
 def test_french_and_iima_parsers_on_synthetic_bytes():
     import io
     import zipfile
 
-    from src.dynamics_d05.data import parse_series
+    from src.dynamics_d05.data import LOCAL_FRENCH, parse_series
 
     text = ("header\n\n  Average Value Weighted Returns -- Daily\n,Lo 30,HiTec\n20000103,1.00,2.00\n"
             "20000104,-0.50,0.10\n\n  Average Equal Weighted Returns -- Daily\n,Lo 30,HiTec\n20000103,9,9\n")
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w") as archive:
         archive.writestr("x.csv", text)
-    rows = parse_series(PUBLISHED["us_small"], buffer.getvalue())
+    rows = parse_series(LOCAL_FRENCH["local:fr_small"], buffer.getvalue())
     assert rows == [("2000-01-03", 0.01), ("2000-01-04", -0.005)]
     iima = b"Date,SMB,HML,WML,MF,RF\n1999-12-31,0,0,0,1,0.02\n2000-01-03,0,0,0,1.0,NA\n2000-01-04,0,0,0,1.0,0.02\n"
     assert parse_series(PUBLISHED["in_market"], iima) == [("2000-01-04", pytest.approx(0.0102))]
@@ -244,7 +314,8 @@ def test_committed_manifest_if_present_is_sealed_and_has_no_statistics():
     if not MANIFEST_PATH.exists():
         pytest.skip("input manifest not sealed in this checkout")
     manifest = load_manifest()
-    assert {r["series_id"] for r in manifest["published"]} | {d["series_id"] for d in manifest["dropped"]} == set(spec.SERIES)
+    assert [r["series_id"] for r in manifest["published"]] == list(spec.SERIES)
+    assert {d["series_id"] for d in manifest["dropped"]} == {"us_hitec", "us_small"}
     text = json.dumps(manifest).lower()
     for forbidden in ("mean", "variance\":", "stdev", "volatility\":", "qlike"):
         assert forbidden not in text
@@ -252,31 +323,37 @@ def test_committed_manifest_if_present_is_sealed_and_has_no_statistics():
 
 
 def test_committed_preregistration_seal_still_matches():
-    from src.dynamics_d05.preregistration import HOLDOUT_MARKER, SEAL_PATH, load_seal, verify_seal
+    from src.dynamics_d05.preregistration import SEAL_PATH, load_seal, verify_seal
 
     if not SEAL_PATH.exists():
         pytest.skip("preregistration not sealed in this checkout")
     seal = load_seal()
-    verify_seal(seal)  # doc, spec, manifest and src/dynamics_d05 code are unchanged since sealing
+    verify_seal(seal)  # doc, spec, manifest, scripts, src/dynamics_d05 and imported src/dynamics unchanged
     assert seal["holdout_opened"] is False and not any(seal["claim_flags"].values())
+    assert set(seal["library_versions"]) == set(spec.LIBRARIES)
+    assert "scripts/run_dynamics_d05.py" in seal["code_sha256"]
+    assert "src/dynamics/hawkes_identifiability.py" in seal["code_sha256"]
+    assert "src/dynamics/ou_theory.py" in seal["code_sha256"]
     assert not HOLDOUT_MARKER.exists(), "stage 1 must not open the holdout"
 
 
-# ----------------------------------------------------------------------------- dry run
+# ----------------------------------------------------------------------------- dry run + ledger completeness
 
-def test_synthetic_dry_run_end_to_end(tmp_path):
-    configs = [("naive", {"window": 20}), ("naive", {"window": 60}), ("har", {"scale": "log"}),
-               ("ou", {"transform": "log"})]
-    report = dry_run(tmp_path, n=2400, reps=200, configs=configs)
+def test_synthetic_dry_run_records_exactly_the_registered_ledger(tmp_path):
+    report = dry_run(tmp_path, n=2400, reps=100)
     assert report["SYNTHETIC"] is True
-    assert set(report["development"]["selected"]) == {"naive", "har", "ou"}
-    assert report["holdout"]["decision"]["claim_flags"] == {k: False for k in report["holdout"]["decision"]["claim_flags"]}
-    assert (tmp_path / "synthetic-holdout-opened.json").exists()
-    assert report["ledger"]["n_hypotheses"] == 21
+    assert report["ledger"]["n_hypotheses"] == 46 + 1
+    assert report["ledger_unrecorded"] == []  # the runner computes everything registered, nothing else
+    assert set(report["development"]["selected"]) == set(spec.GRIDS)
+    verdict = report["final"]["verdicts"]["synthetic"]
+    assert verdict["claim_flags"] == {k: False for k in verdict["claim_flags"]}
+    assert set(report["holdout"]["sensitivity"]) == {"mcs@20", "spa@20", "mcs@120", "spa@120"}
+    assert (tmp_path / "eval/holdout-opened.json").exists() and (tmp_path / "eval/holdout-report.json").exists()
 
 
 def test_spec_hash_is_stable_and_covers_grids():
     payload = spec.spec_payload()
     assert payload["purge"] >= payload["horizon"] == 20
+    assert payload["bootstrap"]["block"] == 60 and payload["bootstrap"]["sensitivity_blocks"] == [20, 60, 120]
     assert spec.spec_sha256() == canonical_hash(payload)
     assert sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()  # JSON-serializable

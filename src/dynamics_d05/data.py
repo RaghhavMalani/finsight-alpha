@@ -41,18 +41,6 @@ class InputPolicyError(ValueError):
     """A published input would violate the licence or point-in-time rules."""
 
 
-def _french_same_terms(dataset_key: str, title: str) -> dict[str, Any]:
-    # Same library, terms page and attribution as the registered ken-french:daily-factors key.
-    base = derived_publication_license("ken-french:daily-factors", None)
-    return {
-        **base,
-        "dataset_key": dataset_key,
-        "attribution": "Kenneth R. French Data Library; " + title + ".",
-        "registration": "Same Kenneth R. French Data Library terms as ken-french:daily-factors; "
-        "not yet a separate key in src/data/license_policy.py PUBLIC_RESEARCH_SOURCES",
-    }
-
-
 @dataclass(frozen=True)
 class SourceFile:
     name: str
@@ -60,15 +48,19 @@ class SourceFile:
     dataset_key: str
 
 
+# Published sources: licence keys registered in src/data/license_policy.py PUBLIC_RESEARCH_SOURCES.
 SOURCES = {
     "ff3": SourceFile("french-ff3-daily.zip", FRENCH + "F-F_Research_Data_Factors_daily_CSV.zip", "ken-french:daily-factors"),
-    "me": SourceFile("french-me-daily.zip", FRENCH + "Portfolios_Formed_on_ME_daily_CSV.zip", "ken-french:size-portfolios-daily"),
-    "ind10": SourceFile("french-ind10-daily.zip", FRENCH + "10_Industry_Portfolios_daily_CSV.zip", "ken-french:industry10-daily"),
     "iima": SourceFile(
         "iima-daily.csv",
         "https://faculty.iima.ac.in/iffm/Indian-Fama-French-Momentum/DATA/2025-12_FourFactors_and_Market_Returns_Daily_SurvivorshipBiasAdjusted.csv",
         "iima:daily-factors",
     ),
+}
+# Same Data Library, but these dataset keys are NOT registered: licence unclear -> LOCAL-ONLY.
+LOCAL_SOURCES = {
+    "me": SourceFile("french-me-daily.zip", FRENCH + "Portfolios_Formed_on_ME_daily_CSV.zip", "ken-french:size-portfolios-daily"),
+    "ind10": SourceFile("french-ind10-daily.zip", FRENCH + "10_Industry_Portfolios_daily_CSV.zip", "ken-french:industry10-daily"),
 }
 
 
@@ -88,32 +80,38 @@ PUBLISHED = {
         "us_market", "US market factor (French), SPY proxy", "SPY", "ff3", None, ("Mkt-RF", "RF"),
         "CRSP value-weighted US market total return = (Mkt-RF) + RF; not the ETF",
     ),
-    "us_hitec": PublishedSeries(
-        "us_hitec", "US business-equipment industry portfolio (French 10-industry HiTec, value-weighted), QQQ proxy", "QQQ",
-        "ind10", "Average Value Weighted Returns -- Daily", ("HiTec",),
-        "Value-weighted HiTec industry portfolio return (computers, software, electronic equipment); not the Nasdaq-100 or the ETF",
-    ),
-    "us_small": PublishedSeries(
-        "us_small", "US small-cap portfolio (French ME Lo 30, value-weighted), IWM proxy", "IWM",
-        "me", "Average Value Weighted Returns -- Daily", ("Lo 30",),
-        "Value-weighted bottom-30% (NYSE breakpoints) size portfolio return; not the Russell 2000 or the ETF",
-    ),
     "in_market": PublishedSeries(
         "in_market", "India market factor (IIMA), NIFTY 50 proxy", "NIFTY 50",
         "iima", None, ("MF", "RF"),
         "IIMA survivorship-bias-adjusted Indian market return = MF (Rm-Rf) + RF; not the NIFTY 50 index",
     ),
 }
-LOCAL_ONLY_TICKERS = {"us_market": "SPY", "us_hitec": "QQQ", "us_small": "IWM", "in_market": "^NSEI"}
+LOCAL_FRENCH = {
+    "local:fr_hitec": PublishedSeries(
+        "local:fr_hitec", "US business-equipment industry portfolio (French 10-industry HiTec, VW), QQQ proxy", "QQQ",
+        "ind10", "Average Value Weighted Returns -- Daily", ("HiTec",),
+        "Value-weighted HiTec industry portfolio return; not the Nasdaq-100 or the ETF",
+    ),
+    "local:fr_small": PublishedSeries(
+        "local:fr_small", "US small-cap portfolio (French ME Lo 30, VW), IWM proxy", "IWM",
+        "me", "Average Value Weighted Returns -- Daily", ("Lo 30",),
+        "Value-weighted bottom-30% (NYSE breakpoints) size portfolio return; not the Russell 2000 or the ETF",
+    ),
+}
+DROPPED = [
+    {"series_id": "us_hitec", "proxy_for": "QQQ", "moved_to": "local:fr_hitec",
+     "reason": "ken-french:industry10-daily is not registered in src/data/license_policy.py; licence unclear -> local-only"},
+    {"series_id": "us_small", "proxy_for": "IWM", "moved_to": "local:fr_small",
+     "reason": "ken-french:size-portfolios-daily is not registered in src/data/license_policy.py; licence unclear -> local-only"},
+]
+LOCAL_ONLY_TICKERS = {"local:yf_spy": "SPY", "local:yf_qqq": "QQQ", "local:yf_iwm": "IWM", "local:yf_nsei": "^NSEI"}
 
 
 def licence_for(source: str) -> dict[str, Any]:
-    key = SOURCES[source].dataset_key
-    if source == "me":
-        return _french_same_terms(key, "Portfolios Formed on Size, daily")
-    if source == "ind10":
-        return _french_same_terms(key, "10 Industry Portfolios, daily")
-    return derived_publication_license(key, None)
+    if source in LOCAL_SOURCES:
+        return {"status": "UNVERIFIED", "permitted_uses": [], "dataset_key": LOCAL_SOURCES[source].dataset_key,
+                "reason": "Not registered in PUBLIC_RESEARCH_SOURCES; owner confirmation of Data Library terms pending"}
+    return derived_publication_license(SOURCES[source].dataset_key, None)
 
 
 def data_root() -> Path:
@@ -198,34 +196,35 @@ def parse_series(series: PublishedSeries, raw: bytes) -> list[tuple[str, float]]
 
 # ----------------------------------------------------------------------------- capture + seal
 
-def _meta_path(root: Path, name: str) -> Path:
-    return root / "published" / (name + ".meta.json")
-
-
-def capture_published(root: Path | None = None) -> dict[str, dict[str, Any]]:
-    """Network fetch of the four licensed source files into the user data dir (not the repo)."""
+def _fetch_into(directory: Path, sources: dict[str, SourceFile]) -> dict[str, dict[str, Any]]:
     import requests
 
-    root = root or data_root()
-    (root / "published").mkdir(parents=True, exist_ok=True)
+    directory.mkdir(parents=True, exist_ok=True)
     metas = {}
-    for key, source in SOURCES.items():
+    for key, source in sources.items():
         response = requests.get(source.url, timeout=(10, 60))
         if response.status_code != 200 or len(response.content) > 32 * 1024 * 1024:
             raise InputPolicyError(f"Source unavailable or oversized: {key}")
         clock = datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
         digest = sha256(response.content).hexdigest()
-        (root / "published" / source.name).write_bytes(response.content)
+        (directory / source.name).write_bytes(response.content)
         meta = {"source_url": source.url, "captured_at": clock, "sha256": digest, "bytes": len(response.content)}
-        _meta_path(root, source.name).write_text(json.dumps(meta, sort_keys=True, indent=2), encoding="utf-8")
+        (directory / (source.name + ".meta.json")).write_text(json.dumps(meta, sort_keys=True, indent=2), encoding="utf-8")
         metas[key] = meta
     return metas
 
 
+def capture_published(root: Path | None = None) -> dict[str, dict[str, Any]]:
+    """Network fetch of the licensed (published) source files into the user data dir (not the repo)."""
+    return _fetch_into((root or data_root()) / "published", SOURCES)
+
+
 def _read_capture(root: Path, source_key: str) -> tuple[bytes, dict[str, Any]]:
-    source = SOURCES[source_key]
-    raw = (root / "published" / source.name).read_bytes()
-    meta = json.loads(_meta_path(root, source.name).read_text(encoding="utf-8"))
+    local = source_key in LOCAL_SOURCES
+    source = (LOCAL_SOURCES if local else SOURCES)[source_key]
+    directory = root / ("local-only/french" if local else "published")
+    raw = (directory / source.name).read_bytes()
+    meta = json.loads((directory / (source.name + ".meta.json")).read_text(encoding="utf-8"))
     if meta["sha256"] != sha256(raw).hexdigest() or meta["source_url"] != source.url:
         raise InputPolicyError("Capture bytes or URL changed: " + source_key)
     return raw, meta
@@ -294,13 +293,15 @@ def build_manifest(root: Path | None = None) -> dict[str, Any]:
         "schema": MANIFEST_SCHEMA,
         "version": spec.VERSION,
         "published": published,
-        "dropped": [],
+        "dropped": DROPPED,
         "raw_bytes": "NOT_COMMITTED: user data dir only (FINSIGHT_D05_DIR or ~/.finsight-forge/dynamics-d05/published)",
         "statistics": "NONE: no return moments, volatility or target statistics computed at sealing",
         "local_only": {
             "badge": LOCAL_ONLY_BADGE,
             "tickers": LOCAL_ONLY_TICKERS,
-            "provider": "src.data.providers.yfinance_provider (Yahoo Finance)",
+            "french_proxies": {k: {"label": v.label, "dataset_key": LOCAL_SOURCES[v.source].dataset_key}
+                               for k, v in LOCAL_FRENCH.items()},
+            "provider": "src.data.providers.yfinance_provider (Yahoo Finance); French Data Library (unregistered keys)",
             "stored_under": "FINSIGHT_D05_DIR or ~/.finsight-forge/dynamics-d05/local-only",
             "committed": False,
             "use": "replication of the published decision labels only; results never published",
@@ -359,8 +360,8 @@ def load_published(series_id: str, manifest: dict[str, Any] | None = None, root:
 
 # ----------------------------------------------------------------------------- local-only set
 
-def capture_local_only(root: Path | None = None) -> dict[str, Any]:
-    """Fetch SPY/QQQ/IWM/^NSEI adjusted closes via the existing provider; store LOCAL-ONLY."""
+def capture_local_only(root: Path | None = None, *, french: bool = True) -> dict[str, Any]:
+    """LOCAL-ONLY replication inputs: yfinance SPY/QQQ/IWM/^NSEI and the unregistered French proxies."""
     from src.data.providers.yfinance_provider import YFinanceProvider
 
     root = (root or data_root()) / "local-only"
@@ -374,12 +375,22 @@ def capture_local_only(root: Path | None = None) -> dict[str, Any]:
         name = ticker.replace("^", "") + ".csv"
         (root / name).write_bytes(raw)
         index["files"][series_id] = {"ticker": ticker, "file": name, "sha256": sha256(raw).hexdigest()}
+    if french:
+        _fetch_into(root / "french", LOCAL_SOURCES)
     (root / "local-only-index.json").write_text(json.dumps(index, indent=2, sort_keys=True), encoding="utf-8")
     return index
 
 
 def load_local_only(series_id: str, root: Path | None = None) -> ReturnSeries:
-    root = (root or data_root()) / "local-only"
+    base = root or data_root()
+    if series_id in LOCAL_FRENCH:
+        series = LOCAL_FRENCH[series_id]
+        raw, meta = _read_capture(base, series.source)
+        rows = parse_series(series, raw)
+        return ReturnSeries(series_id, series.label + " (" + LOCAL_ONLY_BADGE + ")", [d for d, _ in rows],
+                            np.asarray([v for _, v in rows]), meta["captured_at"], local_only=True,
+                            badge=LOCAL_ONLY_BADGE, provenance={"capture_sha256": meta["sha256"], "local_only": True})
+    root = base / "local-only"
     index = json.loads((root / "local-only-index.json").read_text(encoding="utf-8"))
     entry = index["files"][series_id]
     raw = (root / entry["file"]).read_bytes()

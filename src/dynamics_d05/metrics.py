@@ -11,7 +11,11 @@ from . import spec
 
 
 def qlike(y: np.ndarray, f: np.ndarray) -> np.ndarray:
-    """Patton (2011) robust QLIKE on the variance scale: y/f - ln(y/f) - 1 (0 at f = y)."""
+    """QLIKE on the variance scale: y/f - ln(y/f) - 1 (0 at f = y).
+
+    Robust in Patton's (2011) sense: with a conditionally unbiased but noisy variance proxy it
+    ranks forecasts as the true conditional variance would. It does not remove the proxy noise.
+    """
     ratio = np.asarray(y, dtype=float) / np.asarray(f, dtype=float)
     return ratio - np.log(ratio) - 1.0
 
@@ -26,12 +30,33 @@ def interval_from_residuals(train_log_resid: np.ndarray, f: np.ndarray) -> tuple
     return f * np.exp(lo_q), f * np.exp(hi_q)
 
 
-def coverage(y: np.ndarray, lo: np.ndarray, hi: np.ndarray) -> dict[str, float]:
-    inside = (y >= lo) & (y <= hi)
+def coverage(y: np.ndarray, lo: np.ndarray, hi: np.ndarray, *, ci: bool = True, reps: int = spec.BOOTSTRAP_REPS,
+             block: int = spec.BOOTSTRAP_BLOCK, seed: int = spec.SEEDS["coverage"]) -> dict[str, Any]:
+    """Empirical coverage plus a stationary-bootstrap percentile CI (overlapping targets are dependent)."""
+    from arch.bootstrap import StationaryBootstrap
+
+    inside = ((y >= lo) & (y <= hi)).astype(float)
     cov = float(np.mean(inside))
-    return {"nominal": spec.NOMINAL_COVERAGE, "empirical": cov,
-            "abs_error": abs(cov - spec.NOMINAL_COVERAGE),
+    if not ci:
+        return {"nominal": spec.NOMINAL_COVERAGE, "empirical": cov, "abs_error": abs(cov - spec.NOMINAL_COVERAGE),
+                "mean_width_vol": float(np.mean(np.sqrt(hi) - np.sqrt(lo)))}
+    ci = StationaryBootstrap(block, inside, seed=seed).conf_int(
+        np.mean, reps=reps, method="percentile", size=spec.COVERAGE_CI).ravel()
+    lo_ci, hi_ci = float(ci[0]), float(ci[1])
+    return {"nominal": spec.NOMINAL_COVERAGE, "empirical": cov, "abs_error": abs(cov - spec.NOMINAL_COVERAGE),
+            "ci": [lo_ci, hi_ci], "ci_level": spec.COVERAGE_CI, "block": block,
+            "calibrated": bool(lo_ci <= spec.NOMINAL_COVERAGE <= hi_ci),
             "mean_width_vol": float(np.mean(np.sqrt(hi) - np.sqrt(lo)))}
+
+
+def holm(pvalues: Mapping[str, float]) -> dict[str, float]:
+    """Holm step-down adjusted p-values."""
+    order = sorted(pvalues, key=lambda k: pvalues[k])
+    m, running, out = len(order), 0.0, {}
+    for i, key in enumerate(order):
+        running = max(running, min(1.0, (m - i) * float(pvalues[key])))
+        out[key] = running
+    return out
 
 
 def fold_stability(fold_qlike: Mapping[str, float], benchmark_fold_qlike: Mapping[str, float]) -> dict[str, Any]:

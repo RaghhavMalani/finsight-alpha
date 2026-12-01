@@ -31,6 +31,55 @@ def test_contender_fits_forecasts_and_is_causal(family, config):
     np.testing.assert_allclose(model.predict(scrambled, probe), model.predict(R[:horizon_end], probe), rtol=1e-9)
 
 
+# ----------------------------------------------------------------------------- theory persistence
+
+def _aligned_origins(n):
+    origins = np.arange(259, n - 21)
+    return origins[: len(origins) - ((origins[-1] - 19) % 20)]  # last origin closes a 20-session block
+
+
+def _block_process(n_blocks=1200, phi=0.6, seed=1):
+    """Log variance AR(1) across 20-session blocks; i.i.d. normal returns within a block."""
+    rng = np.random.default_rng(seed)
+    lv = np.zeros(n_blocks)
+    for k in range(1, n_blocks):
+        lv[k] = phi * lv[k - 1] + np.sqrt(1 - phi ** 2) * rng.normal()
+    return (rng.normal(0, 1, (n_blocks, 20)) * np.sqrt(1e-4 * np.exp(lv))[:, None]).ravel()
+
+
+THEORY_CONFIGS = [("heston", {"proxy": "rv22"}), ("heston", {"proxy": "ewma94"}), ("ou", {"transform": "log"}),
+                  ("ou", {"transform": "level"}), ("sindy", {"degree": 2, "threshold": 0.005}),
+                  ("sindy", {"degree": 3, "threshold": 0.05}), ("hawkes", {"quantile": 0.9})]
+
+
+def _fit(family, config, r):
+    origins = _aligned_origins(len(r))
+    return build(family, config).fit(r[: origins[-1] + 21], origins, forward_variance(r)[origins])
+
+
+@pytest.mark.parametrize("family,config", THEORY_CONFIGS, ids=lambda v: str(v))
+def test_theory_persistence_is_zero_on_iid_returns(family, config):
+    """No rolling-window artefact: i.i.d. returns have no 20-session persistence (tolerance 0.10)."""
+    model = _fit(family, config, np.random.default_rng(5).normal(0, 0.01, 24_000))
+    assert abs(model.persistence) < 0.10, model.persistence
+
+
+@pytest.mark.parametrize("family,config", THEORY_CONFIGS, ids=lambda v: str(v))
+def test_theory_recovers_known_mean_reversion(family, config):
+    """Block log-variance AR(1), phi = 0.6. For log states the 20-session slope is phi attenuated by
+    the chi-square(20) measurement noise of a 20-return variance: 0.6 / (1 + trigamma(10)) = 0.543
+    (tolerance 0.08). Level states and the Hawkes branching ratio have no closed form here; they must
+    show clear persistence, in (0.25, 0.85)."""
+    from scipy.special import polygamma
+
+    model = _fit(family, config, _block_process())
+    if family in ("ou", "sindy") and config.get("transform", "log") == "log":
+        truth = 0.6 / (1 + float(polygamma(1, 10)))
+        assert abs(model.persistence - truth) < 0.08, (model.persistence, truth)
+    else:
+        assert 0.25 < model.persistence < 0.85, model.persistence
+
+
 @pytest.mark.parametrize("family", sorted(spec.GRIDS))
 def test_run_fold_scores_each_family(family):
     config = spec.grid_configs(family)[0]

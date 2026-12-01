@@ -96,11 +96,23 @@ class GARCH(Contender):
         return np.maximum(f, FLOOR)
 
 
-class Heston(Contender):
-    """Heston/CIR variance dynamics dv = kappa (theta - v) dt + xi sqrt(v) dW (no option data).
+def transition_index(train_origins: np.ndarray) -> np.ndarray:
+    """Positions of non-overlapping 20-session transitions: stride HORIZON back from the last origin.
 
-    kappa, theta, xi by Euler quasi-likelihood (weighted least squares) on a variance proxy;
-    forecast = expected average integrated variance over 20 sessions given v_t = proxy_t.
+    For origin t the pair is (state_t, y_t); y_t is built from r_{t+1..t+20}, disjoint from any
+    trailing state at t, so i.i.d. returns give zero fitted persistence (no rolling-window artefact).
+    """
+    return np.arange(len(train_origins) - 1, -1, -spec.HORIZON)[::-1]
+
+
+class Heston(Contender):
+    """Heston/CIR integrated-variance mean, fitted on non-overlapping 20-session transitions.
+
+    Under dv = kappa (theta - v) dt + xi sqrt(v) dW, E[mean variance over tau | v_t] =
+    theta + (v_t - theta) w, w = (1 - exp(-kappa tau)) / (kappa tau), tau = 20/252.
+    w and theta come from WLS (weights 1/v) of y_t on the proxy v_t over non-overlapping pairs;
+    kappa inverts w. xi does not enter the mean and is not estimated. No option data. The proxy is
+    a noisy measure of v, so w is attenuated toward 0 (errors in variables); this is disclosed.
     """
 
     family = "heston"
@@ -111,27 +123,25 @@ class Heston(Contender):
         return trailing_variance(r, 22)
 
     def fit(self, r_train, train_origins, y_train):
-        v = self._proxy(r_train)
-        lo = int(train_origins.min())
-        v = np.maximum(v[lo:], FLOOR)
-        dt = spec.FIXED["heston"]["dt_years"]
-        dv, v0 = np.diff(v), v[:-1]
-        root = np.sqrt(v0)
-        x = np.column_stack([dt / root, -dt * root])
-        (a, b), *_ = np.linalg.lstsq(x, dv / root, rcond=None)
-        kappa = max(float(b), 0.01)
-        theta = float(a) / float(b) if b > 0 else float(np.mean(v))
-        theta = theta if theta > 0 else float(np.mean(v))
-        resid = dv / root - x @ np.array([kappa * theta, kappa])
-        self.kappa, self.theta, self.xi = kappa, theta, float(np.std(resid) / math.sqrt(dt))
-        self.feller = 2 * kappa * theta >= self.xi ** 2
+        from scipy.optimize import brentq
+
+        idx = transition_index(train_origins)
+        v = np.maximum(self._proxy(r_train)[train_origins[idx]], FLOOR)
+        y = y_train[idx]
+        root = np.sqrt(v)
+        (a, b), *_ = np.linalg.lstsq(np.column_stack([1 / root, root]), y / root, rcond=None)
+        self.persistence = float(min(max(b, 1e-6), 1 - 1e-6))
+        tau = spec.FIXED["heston"]["tau_years"]
+        x = brentq(lambda k: (1 - math.exp(-k)) / k - self.persistence, 1e-9, 1e7)
+        self.kappa = x / tau
+        theta = float(a) / (1 - float(b)) if b < 1 else float(np.mean(y))
+        self.theta = theta if theta > 0 else float(np.mean(y))
+        self.n_pairs = int(len(idx))
         return self
 
     def predict(self, r, origins):
         v = np.maximum(self._proxy(r[: int(origins.max()) + 1])[origins], FLOOR)
-        tau = spec.HORIZON * spec.FIXED["heston"]["dt_years"]
-        w = (1 - math.exp(-self.kappa * tau)) / (self.kappa * tau)
-        return np.maximum(self.theta + (v - self.theta) * w, FLOOR)
+        return np.maximum(self.theta + (v - self.theta) * self.persistence, FLOOR)
 
 
 class Hawkes(Contender):
@@ -142,6 +152,10 @@ class Hawkes(Contender):
     """
 
     family = "hawkes"
+
+    @property
+    def persistence(self) -> float:
+        return self.branching
 
     def _expected_rate(self, r):
         events = (np.abs(r) > self.threshold).astype(float)
@@ -180,7 +194,12 @@ class Hawkes(Contender):
 
 
 class OU(Contender):
-    """Langevin/OU on the trailing 20-session variance; the target is exactly x_{t+20}."""
+    """OU on 20-session-sampled trailing variance (log or level), dt = 20.
+
+    Fitted on non-overlapping transitions (x_t, x_{t+20}) with the src.dynamics.ou_theory
+    likelihood. Because y_t = exp(x_{t+20}) for the log state, the fitted 20-session transition
+    density gives the forecast exp(m + v/2) (or m for the level state).
+    """
 
     family = "ou"
 
@@ -193,17 +212,20 @@ class OU(Contender):
 
         from src.dynamics.ou_theory import _negative_log_likelihood
 
-        x = self._state(r_train)[spec.HORIZON - 1:]
-        x = x[np.isfinite(x)]
-        origin, target, dt = x[:-1], x[1:], np.ones(len(x) - 1)
+        idx = transition_index(train_origins)
+        origin = self._state(r_train)[train_origins[idx]]
+        target = np.log(np.maximum(y_train[idx], FLOOR)) if self.config["transform"] == "log" else y_train[idx]
+        dt = np.full(len(idx), float(spec.HORIZON))
         slope, intercept = np.polyfit(origin, target, 1)
-        slope = min(max(slope, 1e-4), 0.9999)
-        start = np.array([-math.log(slope), intercept / (1 - slope),
-                          math.log(max(np.std(target - (intercept + slope * origin)), 1e-8))])
+        slope_c = min(max(slope, 1e-4), 0.9999)
+        start = np.array([-math.log(slope_c) / spec.HORIZON, float(np.mean(target)),
+                          math.log(max(float(np.std(target - (intercept + slope * origin))), 1e-8) / math.sqrt(spec.HORIZON))])
         res = minimize(_negative_log_likelihood, start, args=(origin, target, dt), method="L-BFGS-B",
-                       bounds=[(1e-5, 5.0), (None, None), (-30, 5)])
+                       bounds=[(1e-6, 2.0), (None, None), (-30, 5)])
         self.theta, self.mu, self.sigma = float(res.x[0]), float(res.x[1]), math.exp(float(res.x[2]))
+        self.persistence = math.exp(-self.theta * spec.HORIZON)
         self.converged = bool(res.success)
+        self.n_pairs = int(len(idx))
         return self
 
     def predict(self, r, origins):
@@ -216,11 +238,12 @@ class OU(Contender):
 
 
 class SINDy(Contender):
-    """PySINDy-discovered discrete-time map z_{t+1} = Theta(z_t) xi on standardized log trailing variance.
+    """SINDy-selected sparse polynomial 20-session map; may reduce to a linear AR(1).
 
-    Discrete time, not a continuous ODE: centered finite differences of a time-reversible
-    series carry no drift (their regression on the midpoint is ~0), so SINDy's default
-    derivative would discover nothing by construction. The map is iterated 20 times.
+    pysindy DiscreteSINDy fits z_{t+20} = Theta(z_t) xi on non-overlapping transitions of the
+    standardized log trailing 20-session variance (one map step, no iteration of a one-day map,
+    which would mostly measure the rolling-window overlap). Output is clipped to the training
+    range +/- 0.5 and back-transformed with smearing.
     """
 
     family = "sindy"
@@ -228,34 +251,35 @@ class SINDy(Contender):
     def _z(self, r):
         return (np.log(np.maximum(trailing_variance(r, spec.HORIZON), FLOOR)) - self.m) / self.s
 
-    def _integrate(self, z):
-        lo, hi = self.zmin - 0.5, self.zmax + 0.5
-        for _ in range(spec.HORIZON):
-            # pysindy returns AxesArray; arithmetic on it breaks, so convert to a plain ndarray.
-            z = np.clip(np.asarray(self.model.predict(np.asarray(z).reshape(-1, 1)), dtype=float).ravel(), lo, hi)
-        return z
+    def _step(self, z):
+        # pysindy returns AxesArray; arithmetic on it breaks, so convert to a plain ndarray.
+        out = np.asarray(self.model.predict(np.asarray(z, dtype=float).reshape(-1, 1)), dtype=float).ravel()
+        return np.clip(out, self.zmin - 0.5, self.zmax + 0.5)
 
     def fit(self, r_train, train_origins, y_train):
         import pysindy as ps
 
-        raw = np.log(np.maximum(trailing_variance(r_train, spec.HORIZON), FLOOR))
-        seg = raw[spec.HORIZON - 1:]
-        seg = seg[np.isfinite(seg)]
-        self.m, self.s = float(seg.mean()), float(seg.std())
-        z = (seg - self.m) / self.s
-        self.zmin, self.zmax = float(z.min()), float(z.max())
+        idx = transition_index(train_origins)
+        x = np.log(np.maximum(trailing_variance(r_train, spec.HORIZON)[train_origins[idx]], FLOOR))
+        nxt = np.log(np.maximum(y_train[idx], FLOOR))
+        self.m, self.s = float(x.mean()), float(x.std())
+        z, z_next = (x - self.m) / self.s, (nxt - self.m) / self.s
+        self.zmin, self.zmax = float(min(z.min(), z_next.min())), float(max(z.max(), z_next.max()))
         self.model = ps.DiscreteSINDy(optimizer=ps.STLSQ(threshold=self.config["threshold"]),
                                       feature_library=ps.PolynomialLibrary(degree=self.config["degree"]))
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
-            self.model.fit(z.reshape(-1, 1), t=1.0)
+            self.model.fit(z.reshape(-1, 1), t=1.0, x_next=z_next.reshape(-1, 1))
         self.coefficients = np.asarray(self.model.coefficients()).ravel().tolist()
-        x = self._integrate(self._z(r_train)[train_origins]) * self.s + self.m
-        self.smear = _smear(np.log(y_train) - x)
+        self.persistence = float(self.coefficients[1])  # library order: 1, z, z^2, ...
+        self.nonlinear_terms = int(sum(abs(c) > 0 for c in self.coefficients[2:]))
+        pred = self._step(self._z(r_train)[train_origins]) * self.s + self.m
+        self.smear = _smear(np.log(y_train) - pred)
+        self.n_pairs = int(len(idx))
         return self
 
     def predict(self, r, origins):
-        x = self._integrate(self._z(r[: int(origins.max()) + 1])[origins]) * self.s + self.m
+        x = self._step(self._z(r[: int(origins.max()) + 1])[origins]) * self.s + self.m
         return np.maximum(np.exp(x) * self.smear, FLOOR)
 
 

@@ -19,6 +19,7 @@ joblib
 hmmlearn
 
 # --- Dynamics D0.5 Theory Tournament (research contenders; pinned) ---
+arch==8.0.0
 lightgbm==4.7.0
 pysindy==2.1.0
 
