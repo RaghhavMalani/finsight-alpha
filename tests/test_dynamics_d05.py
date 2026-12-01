@@ -379,7 +379,15 @@ def test_committed_preregistration_seal_still_matches():
     assert "src/dynamics/hawkes_identifiability.py" in seal["code_sha256"]
     assert "src/dynamics/ou_theory.py" in seal["code_sha256"]
     assert "src/truth/contracts.py" in seal["code_sha256"]
-    assert not HOLDOUT_MARKER.exists(), "stage 1 must not open the holdout"
+    if HOLDOUT_MARKER.exists():
+        # Stage 2 opened the holdout once. The marker must bind exactly this preregistration and seal,
+        # and the development selections must be committed beside it (fixed before any holdout score).
+        marker = json.loads(HOLDOUT_MARKER.read_text(encoding="utf-8"))
+        assert marker["preregistration_sha256"] == seal["preregistration_sha256"]
+        assert marker["seal_sha256"] == seal["seal_sha256"]
+        for sid in spec.SERIES:
+            dev = json.loads((HOLDOUT_MARKER.parent / f"development-{sid}.json").read_text(encoding="utf-8"))
+            assert dev["stage"] == "development" and dev["selected"]
 
 
 # ----------------------------------------------------------------------------- dry run + ledger completeness
