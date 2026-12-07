@@ -17,7 +17,7 @@ from src.dynamics.hawkes_identifiability import PROFILE_CUTOFF
 from src.verifiers.core import CheckResult, VerificationStatus
 
 from . import stats
-from .claim import Claim, Parameter
+from .claim import POLICY_ALPHA, Claim, Parameter
 from .ledger import fingerprint
 
 
@@ -57,6 +57,29 @@ def _f(x: float) -> float:
     return float(f"{x:.6g}")
 
 
+def _horizon(c: Claim, n: int) -> tuple[int | None, str | None]:
+    """The loss horizon the harness recorded for the claim's scope, never the claim's own.
+    It must leave at least four origins per lag, or HAC and the SPA bootstrap degenerate."""
+    if c.ledger is None:
+        return None, "a ledger recording the loss horizon"
+    h = c.ledger.loss_horizon
+    if h > max(1, n // 4):
+        return None, f"a loss horizon (ledger: {h}) of at most a quarter of the {n} origins"
+    return h, None
+
+
+def _data_matches(c: Claim, code: str, what: str, data: Any) -> tuple[list[CheckResult], list[str]]:
+    """The claim's own data must be one the harness fingerprinted for this hypothesis."""
+    if c.ledger is None:
+        return [], [f"a ledger fingerprint of the claim's {what}"]
+    want = c.ledger.fingerprint_sets.get(c.claim_id)
+    if not want:
+        return [], [f"the ledger's fingerprint of the claim's {what}"]
+    ok = fingerprint(data) in want
+    return [CheckResult(code, ok, f"the claim's {what} " + ("match" if ok else "differ from")
+                        + " the data the ledger fingerprinted", {"recorded": len(want)})], []
+
+
 def _baselines_match(c: Claim) -> tuple[list[CheckResult], list[str]]:
     """The claim's baselines must be exactly the baselines the harness fingerprinted in the ledger:
     the same names (none left out, none added) and the same per-origin losses."""
@@ -78,8 +101,9 @@ def _baselines_match(c: Claim) -> tuple[list[CheckResult], list[str]]:
 class StatisticalPower:
     """Power of a two-sided mean test at the declared smallest effect of interest (SESOI).
 
-    Observed-effect ("post-hoc") power is never used. A null claim additionally needs its
-    minimum detectable effect at 80% power to be no larger than the SESOI.
+    Observed-effect ("post-hoc") power is never used. The declared n may not exceed the sample the
+    ledger recorded for the claim. A null claim additionally needs its minimum detectable effect at
+    80% power to be no larger than the SESOI.
     """
 
     min_power: float = 0.80
@@ -91,6 +115,13 @@ class StatisticalPower:
         if missing:
             return NetworkResult.not_measured(self.name, *missing)
         n, d = int(c.n_obs), abs(float(c.smallest_effect_of_interest))
+        recorded = c.ledger.n_obs.get(c.claim_id) if c.ledger is not None else None
+        if recorded is None:
+            return NetworkResult.not_measured(self.name, "the sample size the ledger recorded for the claim")
+        if n > recorded:
+            return NetworkResult.of(self.name, [CheckResult(
+                "n_obs_matches_ledger", False, f"declared n = {n}; the ledger recorded {recorded}",
+                {"declared": n, "ledger": recorded})])
         z = sps.norm.ppf(1 - c.alpha / 2)
         power = float(sps.norm.cdf(d * math.sqrt(n) - z) + sps.norm.cdf(-d * math.sqrt(n) - z))
         mde = float((z + sps.norm.ppf(self.min_power)) / math.sqrt(n))
@@ -142,12 +173,11 @@ class MultipleTesting:
         missing: list[str] = []
         ledger_p = L.p_values if L is not None else {}
         ledger_sr = L.sharpes if L is not None else {}
-        ledger_fp = L.fingerprints if L is not None else {}
+        ledger_fps = L.fingerprint_sets if L is not None else {}
         evaluated = L.evaluated if L is not None else set()
-        searched = any(x is not None for x in (c.p_value, c.sharpe, c.trial_losses, c.model_losses, c.equation))
-        if L is None and searched:
+        if L is None:
             missing.append("a search ledger (a declared count alone cannot be checked)")
-        if L is not None and searched:
+        else:
             known = {e["config"] for e in L.entries}
             checks.append(CheckResult("claim_in_ledger", c.claim_id in known,
                                       f"claim {c.claim_id[:40]!r} " + ("is" if c.claim_id in known else "is not")
@@ -158,16 +188,11 @@ class MultipleTesting:
                                       {"declared": c.n_hypotheses_declared, "ledger": ledger_n}))
 
         def matches_ledger(code: str, what: str, data: Any) -> None:
-            """The claim's own data must be the data the harness fingerprinted for it."""
-            want = ledger_fp.get(c.claim_id)
             if L is None:
-                return
-            if want is None:
-                missing.append(f"the ledger's fingerprint of the claim's {what}")
-                return
-            got = fingerprint(data)
-            checks.append(CheckResult(code, got == want, f"the claim's {what} " + ("match" if got == want else
-                                      "differ from") + " the data the ledger fingerprinted", {"ledger": want[:16]}))
+                return  # already missing: a ledger
+            ch, mi = _data_matches(c, code, what, data)
+            checks.extend(ch)
+            missing.extend(mi)
 
         if c.family_p_values is not None and ledger_p:
             same = set(c.family_p_values) == set(ledger_p) and all(
@@ -237,47 +262,47 @@ class MultipleTesting:
         if c.model_losses is not None:
             matches_ledger("losses_match_ledger", "per-origin losses", c.model_losses)
         if c.trial_losses is not None:
-            if not c.baseline_losses:
+            cols = np.asarray(c.trial_losses, dtype=float)
+            if cols.ndim != 2 or cols.shape[1] < 1:
+                missing.append("trial_losses as an (origins, trials) matrix")
+            elif not c.baseline_losses:
                 missing.append("baseline_losses (SPA compares every tried model with the best naive baseline)")
             elif L is not None:
-                cols = np.asarray(c.trial_losses, dtype=float)
-                lacking = sorted(evaluated - set(ledger_fp))
+                lacking = sorted(k for k in evaluated if not ledger_fps.get(k))
                 if lacking:
                     missing.append(f"a loss fingerprint for every evaluated hypothesis ({len(lacking)} lack one)")
                 else:
-                    got = sorted(fingerprint(cols[:, j]) for j in range(cols.shape[1]))
-                    want = sorted(ledger_fp[k] for k in evaluated)
-                    same = got == want
+                    owner = {fp: k for k in evaluated for fp in ledger_fps[k]}
+                    mapped = [owner.get(fingerprint(cols[:, j])) for j in range(cols.shape[1])]
+                    same = None not in mapped and len(set(mapped)) == len(mapped) == len(evaluated)
                     checks.append(CheckResult("loss_columns_match_ledger", same,
                                               f"{cols.shape[1]} loss columns " + ("are" if same else "are not")
-                                              + f" exactly the {len(want)} evaluated trials in the ledger",
-                                              {"columns": int(cols.shape[1]), "evaluated": len(want)}))
+                                              + f" exactly the {len(evaluated)} evaluated trials in the ledger",
+                                              {"columns": int(cols.shape[1]), "evaluated": len(evaluated)}))
                     b_checks, b_missing = _baselines_match(c)
                     checks += b_checks
                     missing += b_missing
-                    own_fp = ledger_fp.get(c.claim_id)
-                    if own_fp is None:
-                        missing.append("the ledger's loss fingerprint for the claimed model")
-                    else:
-                        best = int(np.argmin(cols.mean(axis=0)))
-                        is_best = fingerprint(cols[:, best]) == own_fp
-                        # SPA tests the family's best model; it approves the claim only if that is the claim.
-                        checks.append(CheckResult("claim_is_best_tried", is_best,
-                                                  "the claimed model " + ("is" if is_best else "is not")
-                                                  + " the lowest-loss model tried (SPA tests that one)",
-                                                  {"best_column": best}))
-                    if same and b_checks and all(k.passed for k in b_checks):
+                    h, h_missing = _horizon(c, cols.shape[0])
+                    if h_missing:
+                        missing.append(h_missing)
+                    best = int(np.argmin(cols.mean(axis=0)))
+                    is_best = same and mapped[best] == c.claim_id
+                    if same and not is_best:
+                        # SPA tests the family's best model; it cannot approve another one.
+                        missing.append("SPA evidence for this model: it is not the lowest-loss model tried, "
+                                       "and SPA tests only that one")
+                    if same and is_best and h is not None and b_checks and all(k.passed for k in b_checks):
                         base = min(c.baseline_losses.values(), key=lambda a: float(np.mean(a)))
-                        p = stats.spa_pvalue(base, cols, block=max(self.spa_block, c.loss_horizon),
-                                             reps=self.spa_reps)
+                        block = min(max(self.spa_block, h), max(1, cols.shape[0] // 4))
+                        p = stats.spa_pvalue(base, cols, block=block, reps=self.spa_reps)
                         checks.append(CheckResult("spa", p < c.alpha, f"SPA p {_f(p)} over {cols.shape[1]} tried models",
-                                                  {"spa_p": _f(p), "models": int(cols.shape[1])}))
-        selection_aware = {"fwer", "deflated_sharpe", "spa"}
-        if searched and n > 1 and not selection_aware & {k.code for k in checks}:
-            missing.append(f"a selection-aware check (ledger p with Holm/Bonferroni, deflated Sharpe or SPA) "
-                           f"for a search of N = {n}")
-        if not checks and not missing:
-            missing.append("p_value, sharpe+returns, trial_losses or model_losses")
+                                                  {"spa_p": _f(p), "models": int(cols.shape[1]), "block": block}))
+        significance = {"fwer", "deflated_sharpe", "spa"}
+        if not significance & {k.code for k in checks}:
+            # Bookkeeping checks alone (counts, ledger matches) never make a pass: a significance
+            # check must have run, for a search of any size.
+            missing.append(f"a significance check (a ledger p with Holm/Bonferroni, deflated Sharpe or SPA) "
+                           f"over N = {n}")
         return NetworkResult.of(self.name, checks, missing)
 
 
@@ -331,8 +356,9 @@ class ParameterIdentifiability:
 class Stationarity:
     """ADF rejects a unit root and KPSS does not reject level stationarity.
 
-    statsmodels interpolates the KPSS p from a table and clips it to [0.01, 0.10]. The policy alpha
-    (at most 0.05) keeps "p > alpha" reachable.
+    The series must be one the harness fingerprinted for the claim. ADF (a rejection) uses the
+    claim's alpha; KPSS (stability is *not* rejecting) uses the policy alpha, since a stricter
+    alpha would make it looser. statsmodels clips the KPSS p to [0.01, 0.10].
     """
 
     min_n: int = 50
@@ -344,11 +370,15 @@ class Stationarity:
         x = np.asarray(c.series, dtype=float)
         if len(x) < self.min_n:
             return NetworkResult.not_measured(self.name, f"series of at least {self.min_n} points")
+        checks, missing = _data_matches(c, "series_matches_ledger", "series", x)
+        if missing or not all(k.passed for k in checks):
+            return NetworkResult.of(self.name, checks, missing)
         r = stats.unit_root(x)
-        checks = [CheckResult("adf", r["adf_p"] < c.alpha, f"ADF p {_f(r['adf_p'])} (unit root rejected below alpha)",
-                              {"adf_p": _f(r["adf_p"])})]
-        checks.append(CheckResult("kpss", r["kpss_p"] > c.alpha,
-                                  f"KPSS p {_f(r['kpss_p'])} (stationarity kept above alpha; p clipped to [0.01, 0.10])",
+        checks.append(CheckResult("adf", r["adf_p"] < c.alpha, f"ADF p {_f(r['adf_p'])} (unit root rejected below alpha)",
+                                  {"adf_p": _f(r["adf_p"])}))
+        # A fail-to-reject test: a smaller alpha would be looser, so it is graded at the policy alpha.
+        checks.append(CheckResult("kpss", r["kpss_p"] > POLICY_ALPHA,
+                                  f"KPSS p {_f(r['kpss_p'])} (stationarity kept above {POLICY_ALPHA}; p clipped to [0.01, 0.10])",
                                   {"kpss_p": _f(r["kpss_p"])}))
         return NetworkResult.of(self.name, checks)
 
@@ -369,15 +399,19 @@ class StructuralBreak:
         if len(y) < self.min_n:
             return NetworkResult.not_measured(self.name, f"series of at least {self.min_n} points")
         q = x.shape[1]
-        if q not in stats.QLR_CRIT_5PCT or c.alpha != 0.05:
-            return NetworkResult.not_measured(self.name, "QLR critical value for this q and alpha")
+        if q not in stats.QLR_CRIT_5PCT or POLICY_ALPHA != 0.05:
+            return NetworkResult.not_measured(self.name, "QLR critical value for this q at the policy alpha")
+        pre, missing = _data_matches(c, "series_matches_ledger", "series", y)
+        if missing or not all(k.passed for k in pre):
+            return NetworkResult.of(self.name, pre, missing)
+        # Both are fail-to-reject tests, graded at the policy alpha whatever the claim's alpha.
         sf = stats.sup_f(y, x)
         crit = stats.QLR_CRIT_5PCT[q]
         cp = stats.cusum(y, x)
-        return NetworkResult.of(self.name, [
+        return NetworkResult.of(self.name, pre + [
             CheckResult("qlr", sf["sup_f"] < crit, f"sup-F {_f(sf['sup_f'])} vs 5% critical {crit} (q = {q})",
                         {"sup_f": _f(sf["sup_f"]), "break_index": sf["break_index"], "critical": crit}),
-            CheckResult("cusum", cp > c.alpha, f"CUSUM p {_f(cp)}", {"cusum_p": _f(cp)}),
+            CheckResult("cusum", cp > POLICY_ALPHA, f"CUSUM p {_f(cp)}", {"cusum_p": _f(cp)}),
         ])
 
 
@@ -397,20 +431,21 @@ class BaselineDominance:
             return NetworkResult.not_measured(self.name, "model_losses and baseline_losses")
         checks, missing = _baselines_match(c)
         m = np.asarray(c.model_losses, dtype=float)
-        own = c.ledger.fingerprints.get(c.claim_id) if c.ledger is not None else None
-        if c.ledger is not None and own is None:
-            missing.append("the ledger's fingerprint of the model's losses")
-        elif own is not None:
-            ok = fingerprint(m) == own
-            checks.append(CheckResult("model_losses_match_ledger", ok, "the model's losses "
-                                      + ("match" if ok else "differ from") + " the ledger's fingerprint", {}))
+        ch, mi = _data_matches(c, "model_losses_match_ledger", "per-origin losses", m)
+        checks += ch
+        missing += mi
         if missing or not all(k.passed for k in checks):
             return NetworkResult.of(self.name, checks, missing)
+        h, h_missing = _horizon(c, len(m))
+        if h_missing:
+            return NetworkResult.of(self.name, checks, missing + [h_missing])
         for name, base in sorted(c.baseline_losses.items()):
             b = np.asarray(base, dtype=float)
             if b.shape != m.shape:
-                raise ValueError(f"baseline {name} is not aligned with the model losses")
-            dm = stats.diebold_mariano(m, b, c.loss_horizon)
+                checks.append(CheckResult(f"beats:{name}", False, f"baseline {name} is not aligned with the model losses",
+                                          {"model": list(m.shape), "baseline": list(b.shape)}))
+                continue
+            dm = stats.diebold_mariano(m, b, h)
             ok = dm["mean_diff"] < 0 and math.isfinite(dm["p"]) and dm["p"] < c.alpha
             checks.append(CheckResult(f"beats:{name}", ok, f"mean loss diff {_f(dm['mean_diff'])}, DM p {_f(dm['p'])}",
                                       {k: _f(v) for k, v in dm.items()}))

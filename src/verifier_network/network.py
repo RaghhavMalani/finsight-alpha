@@ -7,17 +7,24 @@ the producer's code).
 
 The ledger comes from the harness, never from the claim: the network looks it up in its
 ``LedgerRegistry`` by the claim's ``scope`` and overwrites whatever ledger the claim carried. A
-``ledger_provenance`` result records where it came from. It FAILs when the claim brought a
-different ledger, or when the claim's data was also fingerprinted in another scope (a mined winner
-re-run alone under a fresh scope); without a registry it is NOT_MEASURED.
+``ledger_provenance`` result records where it came from; it FAILs when the claim brought a
+different ledger, and without a registry it is NOT_MEASURED. N is never smaller than the number
+of hypotheses across the related scopes: every scope of the same family (who ran the search),
+plus every scope that fingerprinted the claim's data. So neither a search spread over one-entry
+scopes nor a mined winner re-run alone in a fresh scope shrinks the correction.
 
 Verdicts: any FAIL is REJECTED. VERIFIED needs every verifier measured (at least
 ``min_measured``). VERIFIED_PARTIAL needs ``min_measured`` and both mandatory results measured:
-``ledger_provenance`` and ``multiple_testing``. They are mandatory for every claim, so a claim
-cannot skip the anti-data-mining check by leaving out its search statistics or its ledger; a claim
-with nothing tested is INCOMPLETE. A verifier with any missing check is NOT_MEASURED, never a pass.
+``ledger_provenance`` and ``multiple_testing``, which passes only when a significance check (Holm
+or Bonferroni over the ledger p, deflated Sharpe, or SPA) ran and passed. A claim with nothing
+tested is therefore INCOMPLETE. A verifier with any missing check is NOT_MEASURED, never a pass.
 Otherwise INCOMPLETE, with what is missing listed. Significance is graded at the claim's alpha,
-which ``Claim`` caps at the network's ``POLICY_ALPHA``.
+capped at ``POLICY_ALPHA``; fail-to-reject tests (KPSS, CUSUM, QLR) use the policy alpha.
+
+Some inputs are only declared by the producer and cannot be checked against the ledger: fitted
+parameters and profiles, plausibility values and equation log-likelihoods. Those verifiers can
+reject a claim, but no verdict above INCOMPLETE is reachable without the mandatory, ledger-backed
+significance check.
 """
 
 from __future__ import annotations
@@ -27,7 +34,7 @@ from typing import Any, Iterable
 
 from src.verifiers.core import CheckResult, VerificationStatus
 
-from .claim import Claim
+from .claim import POLICY_ALPHA, Claim, alpha_ok
 from .ledger import LedgerRegistry
 from .verifiers import DEFAULT_VERIFIERS, NetworkResult
 
@@ -82,21 +89,26 @@ class VerifierNetwork:
         if ledger is None:
             return replace(claim, ledger=None), NetworkResult.of(
                 PROVENANCE, checks, [f"a registered ledger for scope {claim.scope!r}"])
-        fp = ledger.fingerprints.get(claim.claim_id)
-        if fp is None:
-            missing = ["the ledger's data fingerprint for the claim (needed to trace re-runs across scopes)"]
-        else:
-            missing = []
-            others = [s for s in self.registry.scopes_holding(fp) if s != claim.scope]
-            checks.append(CheckResult("not_searched_elsewhere", not others,
-                                      "the claim's data " + (f"was also evaluated in scope(s) {others}: grade it "
-                                                             "where it was searched" if others else
-                                                             "appears in no other scope"), {"other_scopes": others}))
-        checks.append(CheckResult("registered_scope", True, f"ledger for scope {claim.scope!r} from the registry",
-                                  {"scope": claim.scope, "digest": ledger.digest()[:16]}))
-        return replace(claim, ledger=ledger), NetworkResult.of(PROVENANCE, checks, missing)
+        fps = ledger.fingerprint_sets.get(claim.claim_id, set())
+        if not fps:
+            return replace(claim, ledger=ledger), NetworkResult.of(
+                PROVENANCE, checks, ["the ledger's data fingerprint for the claim (needed to trace re-runs across scopes)"])
+        related = self.registry.related(claim.scope, fps)
+        n_total = self.registry.n_hypotheses(related)
+        checks.append(CheckResult("registered_scope", True,
+                                  f"ledger for scope {claim.scope!r} (family {ledger.family!r}) from the registry; "
+                                  f"N = {n_total} across {len(related)} related scope(s)",
+                                  {"scope": claim.scope, "family": ledger.family, "related": related,
+                                   "n_hypotheses": n_total, "digest": ledger.digest()[:16]}))
+        declared = max(claim.n_hypotheses_declared or 0, n_total)
+        return (replace(claim, ledger=ledger, n_hypotheses_declared=declared),
+                NetworkResult.of(PROVENANCE, checks))
 
     def run(self, claim: Claim) -> NetworkReport:
+        if type(claim) is not Claim:
+            raise TypeError("the network grades Claim instances only (a subclass could bypass its checks)")
+        if not alpha_ok(claim.alpha):
+            raise ValueError(f"alpha {claim.alpha} is looser than the policy alpha {POLICY_ALPHA}")
         if claim.produced_by in self.names:
             raise SelfGradingError(f"{claim.produced_by} produced this claim and may not verify it")
         claim, provenance = self._provenance(claim)

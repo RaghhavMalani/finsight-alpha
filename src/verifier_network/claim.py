@@ -17,6 +17,11 @@ from .ledger import TrialLedger
 POLICY_ALPHA = 0.05
 
 
+def alpha_ok(alpha: float) -> bool:
+    """0 < alpha <= POLICY_ALPHA, with a float32-sized tolerance (np.float32(0.05) is 0.0500000007)."""
+    return 0.0 < float(alpha) <= POLICY_ALPHA * (1 + 1e-6)
+
+
 @dataclass(frozen=True)
 class Parameter:
     """A fitted parameter with its estimator box and uncertainty."""
@@ -83,7 +88,6 @@ class Claim:
     model_losses: np.ndarray | None = None
     baseline_losses: Mapping[str, np.ndarray] | None = None
     trial_losses: np.ndarray | None = None  # (origins, trials): every model tried, for SPA/RC
-    loss_horizon: int = 1  # overlap of the forecast target, for HAC lags
     # Data properties
     series: np.ndarray | None = None  # the series the claim assumes stationary/stable
     regressors: np.ndarray | None = None  # (n, k) for the break test; default: a constant
@@ -95,5 +99,5 @@ class Claim:
     scope: str | None = None  # the search scope whose ledger (in the harness registry) holds this claim
 
     def __post_init__(self) -> None:
-        if not 0.0 < float(self.alpha) <= POLICY_ALPHA:
+        if not alpha_ok(self.alpha):
             raise ValueError(f"alpha {self.alpha} is looser than the network's policy alpha {POLICY_ALPHA}")

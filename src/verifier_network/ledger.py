@@ -26,8 +26,14 @@ class TrialLedger:
     """
 
     scope: str
+    family: str | None = None  # who ran the search (a producer or program): N is corrected across a family
+    loss_horizon: int = 1  # forecast overlap the harness evaluated losses at (HAC lags, SPA block)
     _entries: list[dict[str, Any]] = field(default_factory=list)
     _baselines: dict[str, dict[str, Any]] = field(default_factory=dict)
+
+    def __post_init__(self) -> None:
+        if isinstance(self.loss_horizon, bool) or not isinstance(self.loss_horizon, int) or self.loss_horizon < 1:
+            raise ValueError("loss_horizon must be an integer >= 1")
 
     def record_baseline(self, name: str, losses: Any) -> str:
         """Fingerprint a naive baseline's per-origin losses. Baselines are not hypotheses: they do
@@ -103,11 +109,31 @@ class TrialLedger:
         return out
 
     @property
+    def fingerprint_sets(self) -> dict[str, set[str]]:
+        """Every data fingerprint recorded per hypothesis: its returns, losses, series or residuals,
+        and any re-run. A claim's data must be one of them."""
+        out: dict[str, set[str]] = {}
+        for e in self._entries:
+            if "fingerprint" in e:
+                out.setdefault(e["config"], set()).add(e["fingerprint"])
+        return out
+
+    @property
+    def n_obs(self) -> dict[str, int]:
+        """The largest sample the harness recorded per hypothesis."""
+        out: dict[str, int] = {}
+        for e in self._entries:
+            if "n_obs" in e:
+                out[e["config"]] = max(out.get(e["config"], 0), e["n_obs"])
+        return out
+
+    @property
     def entries(self) -> tuple[dict[str, Any], ...]:
         return tuple(dict(e) for e in self._entries)
 
     def digest(self) -> str:
-        return sha256(json.dumps({"entries": self._entries, "baselines": self._baselines},
+        return sha256(json.dumps({"scope": self.scope, "family": self.family, "loss_horizon": self.loss_horizon,
+                                  "entries": self._entries, "baselines": self._baselines},
                                  sort_keys=True).encode()).hexdigest()
 
 
@@ -116,24 +142,40 @@ class LedgerRegistry:
     its scope; a ledger a claim carries itself is never trusted.
 
     A scope is registered once, so a search cannot be re-opened as a fresh, smaller ledger under
-    the same name. ``scopes_holding`` finds every scope whose ledger fingerprinted the same data,
-    so a mined winner re-run alone under a new scope is traced back to the search that found it.
+    the same name, and every ledger names its ``family`` (who ran the search). The network corrects
+    a claim over ``related``: every scope of the same family, plus every scope that fingerprinted
+    the same data. Spreading a search over many one-entry scopes, or re-running a mined winner
+    alone in a fresh scope, therefore does not shrink N.
     """
 
     def __init__(self) -> None:
         self._ledgers: dict[str, TrialLedger] = {}
 
     def register(self, ledger: TrialLedger) -> TrialLedger:
+        if not ledger.family:
+            raise ValueError("a registered ledger must name its family (who ran the search)")
         if ledger.scope in self._ledgers:
             raise ValueError(f"scope {ledger.scope!r} already has a ledger")
         self._ledgers[ledger.scope] = ledger
         return ledger
 
-    def open(self, scope: str) -> TrialLedger:
-        return self.register(TrialLedger(scope))
+    def open(self, scope: str, family: str, *, loss_horizon: int = 1) -> TrialLedger:
+        return self.register(TrialLedger(scope, family=family, loss_horizon=loss_horizon))
 
     def get(self, scope: str | None) -> TrialLedger | None:
         return self._ledgers.get(scope) if scope is not None else None
 
     def scopes_holding(self, fp: str) -> list[str]:
-        return sorted(s for s, L in self._ledgers.items() if fp in L.fingerprints.values())
+        return sorted(s for s, L in self._ledgers.items()
+                      if any(fp in fps for fps in L.fingerprint_sets.values()))
+
+    def related(self, scope: str, fingerprints: set[str]) -> list[str]:
+        """The scopes a claim from ``scope`` is corrected over: its family, and any scope that saw its data."""
+        L = self._ledgers[scope]
+        out = {s for s, other in self._ledgers.items() if other.family == L.family}
+        for fp in fingerprints:
+            out.update(self.scopes_holding(fp))
+        return sorted(out)
+
+    def n_hypotheses(self, scopes: list[str]) -> int:
+        return sum(self._ledgers[s].n_hypotheses for s in scopes)

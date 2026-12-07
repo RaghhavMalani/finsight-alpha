@@ -39,12 +39,23 @@ def _claim(**kw) -> Claim:
     return Claim(claim_id=kw.pop("claim_id", "c"), produced_by=kw.pop("produced_by", "researcher"), **kw)
 
 
+def _with_data(data, key: str = "c") -> TrialLedger:
+    """A one-hypothesis ledger in which the harness fingerprinted ``data`` (and its n) for ``key``."""
+    ledger = TrialLedger("unit", family="tests")
+    ledger.record(key, data=data)
+    return ledger
+
+
 # --------------------------------------------------------------------------- power
 def test_power_pass_fail_and_missing():
     v = StatisticalPower()
-    assert v.verify(_claim(n_obs=1000, smallest_effect_of_interest=0.2)).status == S.PASS
-    assert v.verify(_claim(n_obs=50, smallest_effect_of_interest=0.2)).status == S.FAIL
-    null = v.verify(_claim(direction="null", n_obs=50, smallest_effect_of_interest=0.2))
+    big, small = _with_data(np.zeros(1000)), _with_data(np.zeros(50))
+    assert v.verify(_claim(ledger=big, n_obs=1000, smallest_effect_of_interest=0.2)).status == S.PASS
+    assert v.verify(_claim(ledger=small, n_obs=50, smallest_effect_of_interest=0.2)).status == S.FAIL
+    # A declared n above the recorded sample is refused; no ledger is not measured.
+    assert v.verify(_claim(ledger=small, n_obs=10**6, smallest_effect_of_interest=0.2)).status == S.FAIL
+    assert v.verify(_claim(n_obs=1000, smallest_effect_of_interest=0.2)).status == S.NOT_MEASURED
+    null = v.verify(_claim(ledger=small, direction="null", n_obs=50, smallest_effect_of_interest=0.2))
     assert null.status == S.FAIL and any(c.code == "null_mde" and not c.passed for c in null.checks)
     missing = v.verify(_claim(n_obs=50))
     assert missing.status == S.NOT_MEASURED and "smallest_effect_of_interest" in missing.missing
@@ -156,7 +167,7 @@ def test_a_mined_forecaster_with_only_model_losses_is_not_passed():
     winner = int(np.argmin(noise.mean(0)))
     res = MultipleTesting().verify(_claim(claim_id=keys[winner], ledger=ledger, n_hypotheses_declared=500,
                                           model_losses=noise[:, winner], baseline_losses={"naive": base}))
-    assert res.status == S.NOT_MEASURED and any("selection-aware" in m for m in res.missing)
+    assert res.status == S.NOT_MEASURED and any("significance check" in m for m in res.missing)
 
 
 def _ledger(fam: dict[str, float]) -> TrialLedger:
@@ -318,8 +329,12 @@ def test_hawkes_adapter_reuses_the_d041_box():
 # --------------------------------------------------------------------------- stationarity and breaks
 def test_stationarity():
     rng = _rng(5)
-    assert Stationarity().verify(_claim(series=rng.normal(size=500))).status == S.PASS
-    assert Stationarity().verify(_claim(series=np.cumsum(rng.normal(size=500)))).status == S.FAIL
+    x, w = rng.normal(size=500), np.cumsum(rng.normal(size=500))
+    assert Stationarity().verify(_claim(ledger=_with_data(x), series=x)).status == S.PASS
+    assert Stationarity().verify(_claim(ledger=_with_data(w), series=w)).status == S.FAIL
+    # A series the ledger never saw is refused, and none at all is not measured.
+    assert Stationarity().verify(_claim(ledger=_with_data(w), series=x)).status == S.FAIL
+    assert Stationarity().verify(_claim(series=x)).status == S.NOT_MEASURED
 
 
 def test_the_network_owns_alpha():
@@ -333,10 +348,13 @@ def test_the_network_owns_alpha():
 def test_structural_break():
     rng = _rng(7)
     stable = rng.normal(size=400)
-    assert StructuralBreak().verify(_claim(series=stable)).status == S.PASS
+    assert StructuralBreak().verify(_claim(ledger=_with_data(stable), series=stable)).status == S.PASS
     shifted = np.r_[rng.normal(0, 1, 200), rng.normal(1.0, 1, 200)]
-    res = StructuralBreak().verify(_claim(series=shifted))
+    res = StructuralBreak().verify(_claim(ledger=_with_data(shifted), series=shifted))
     assert res.status == S.FAIL and any(c.code == "qlr" and not c.passed for c in res.checks)
+    # A stricter alpha must not loosen a fail-to-reject test.
+    res = StructuralBreak().verify(_claim(ledger=_with_data(shifted), series=shifted, alpha=0.01))
+    assert res.status == S.FAIL
 
 
 # --------------------------------------------------------------------------- baselines
