@@ -130,7 +130,10 @@ const allRoutes = readdirSync(routesDir)
   .sort();
 
 /** Runs in the page: raw numeric text nodes outside provenance, plus malformed provenance. */
-function scan({ source, alone, missing, exempt, kinds, chrome }) {
+function scan({ source, alone, missing, exempt, kinds, chrome, root }) {
+  // A view may be scanned inside one root only (a converted surface on a report-only route).
+  const scope = root ? document.querySelector(root) : document.body;
+  if (!scope) throw new Error(`scan root ${root} is not on the page`);
   const TOKEN = new RegExp(source);
   const ALONE = new RegExp(alone);
   const MISSING = new RegExp(missing);
@@ -142,7 +145,7 @@ function scan({ source, alone, missing, exempt, kinds, chrome }) {
     replay = [];
   const path = (el) => {
     const parts = [];
-    for (let e = el; e && e !== document.body && parts.length < 4; e = e.parentElement)
+    for (let e = el; e && e !== scope && parts.length < 4; e = e.parentElement)
       parts.unshift(
         e.tagName.toLowerCase() +
           (e.className && typeof e.className === "string"
@@ -154,7 +157,7 @@ function scan({ source, alone, missing, exempt, kinds, chrome }) {
   const visible = (el) =>
     el.checkVisibility?.({ visibilityProperty: true, opacityProperty: false }) !== false &&
     el.getClientRects().length > 0;
-  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  const walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT);
   for (let n = walker.nextNode(); n; n = walker.nextNode()) {
     const text = n.nodeValue ?? "";
     if (!TOKEN.test(text) && !ALONE.test(text)) continue;
@@ -179,7 +182,7 @@ function scan({ source, alone, missing, exempt, kinds, chrome }) {
   }
   // A provenance element must name its origin kind; only sealed or replay origins may carry a
   // SHA-256, and when they do it is a full 64-hex digest. A live value never claims one.
-  for (const el of document.querySelectorAll("[data-num]")) {
+  for (const el of scope.querySelectorAll("[data-num]")) {
     if (!visible(el)) continue;
     const kind = el.getAttribute("data-origin-kind");
     const sha = el.getAttribute("data-sha") ?? "";
@@ -210,8 +213,8 @@ function scan({ source, alone, missing, exempt, kinds, chrome }) {
     bad,
     sealedChrome,
     replay,
-    missing: document.querySelectorAll('[data-num][data-na="true"]').length,
-    provenanced: document.querySelectorAll("[data-num]").length,
+    missing: scope.querySelectorAll('[data-num][data-na="true"]').length,
+    provenanced: scope.querySelectorAll("[data-num]").length,
   };
 }
 const scanArgs = {
@@ -221,6 +224,7 @@ const scanArgs = {
   exempt: [...EXEMPT],
   kinds: [...KINDS],
   chrome: SEALED_CHROME,
+  root: null,
 };
 
 const { chromium } = await import("playwright");
@@ -285,6 +289,18 @@ try {
   const pinStem = pinFile.replace(/\.json$/, "").replace(/[.]/g, "\\.");
   const pinUrl = new RegExp(`^/(?:[\\w-]+/)*${pinStem}(?:-[\\w-]+)?\\.json$`);
   const pinSeen = new Set();
+  // The D0.5 view export (U6 stage 3) is pinned the same way, by
+  // src/dynamics05/d05-pin.generated.ts. Its values must also point into the export itself: each
+  // pointer is resolved in the served JSON, whose bytes are hashed against the pin before PASS.
+  const d05Pin = readFileSync(
+    fileURLToPath(new URL("../src/dynamics05/d05-pin.generated.ts", import.meta.url)),
+    "utf8",
+  );
+  const d05File = /file:\s*"([^"]+)"/.exec(d05Pin)[1];
+  const d05Sha = /sha256:\s*"([0-9a-f]{64})"/.exec(d05Pin)[1];
+  const d05Stem = d05File.replace(/\.json$/, "").replace(/[.]/g, "\\.");
+  const d05Url = new RegExp(`^/(?:[\\w-]+/)*${d05Stem}(?:-[\\w-]+)?\\.json$`);
+  const d05Seen = new Set();
   const digests = new Map();
   for (const m of [manifest, riskManifest, factorManifest])
     for (const e of Object.values(m.artifacts)) if (e.url) digests.set(e.url, e.sha256);
@@ -330,7 +346,13 @@ try {
         if (!resolves(await body(x.src), x.ptr))
           r.bad.push({ ...x, why: `pointer ${x.ptr} does not resolve in ${x.src}` });
     for (const x of r.replay) {
-      if (pinUrl.test(x.src)) {
+      if (d05Url.test(x.src)) {
+        d05Seen.add(x.src);
+        if (x.sha !== d05Sha)
+          r.bad.push({ ...x, why: `replay SHA ${x.sha || "(none)"} is not the D0.5 pin's` });
+        else if (!resolves(await body(x.src), x.ptr))
+          r.bad.push({ ...x, why: `pointer ${x.ptr} does not resolve in ${x.src}` });
+      } else if (pinUrl.test(x.src)) {
         pinSeen.add(x.src);
         if (x.sha !== pinSha)
           r.bad.push({ ...x, why: `replay SHA ${x.sha || "(none)"} is not the geo pin's` });
@@ -654,6 +676,27 @@ try {
         await p.waitForTimeout(800);
       },
     })),
+    // /dynamics D0.5 (U6 stage 3): the route stays report-only (sealed FactorRegimeEvidence), but
+    // each D0.5 view is enforced inside its own root, reached by its ?view= deep link, with every
+    // data-table alternative opened. Values must name the pinned export and resolve in it.
+    ...["scoreboard", "phase", "landscape", "fokker-planck", "hawkes", "regime"].flatMap((view) =>
+      ["us_market", "in_market"].map((series) => ({
+        route: "/dynamics",
+        name: `D0.5 · ${view} · ${series}`,
+        root: "[data-d05-root]",
+        run: async (p) => {
+          await p.goto(
+            `${base}/dynamics?program=theory-tournament&milestone=d0.5&view=${view}&series=${series}`,
+            { waitUntil: "networkidle" },
+          );
+          await until(p, '[data-d05-root] [data-testid="d05-exploratory"]', 30000);
+          await until(p, `[data-d05-root] [role="tabpanel"][data-view="${view}"]`, 10000);
+          for (const s of await p.locator("[data-d05-root] details.d05-table-alt summary").all())
+            await s.click();
+          await p.waitForTimeout(800);
+        },
+      })),
+    ),
     {
       route: "/risk",
       name: "coverage",
@@ -673,7 +716,7 @@ try {
     let r;
     try {
       await v.run(p);
-      r = await judge(await p.evaluate(scan, scanArgs), v.route);
+      r = await judge(await p.evaluate(scan, { ...scanArgs, root: v.root ?? null }), v.route);
     } catch (e) {
       console.log(
         `FAIL   ${v.route} · ${v.name}: ${String(e.message).split("\n").slice(0, 3).join(" ")}`,
@@ -768,15 +811,61 @@ try {
       "sabotage: unresolved Forge pointer not flagged",
     );
     console.log("SABOTAGE an unresolved Forge pointer was flagged");
+    // A D0.5 value with a pointer outside the export, one with a swapped SHA, and a raw number
+    // inside the D0.5 root must each be flagged.
+    await page.goto(`${base}/dynamics?program=theory-tournament&milestone=d0.5&view=hawkes`, {
+      waitUntil: "networkidle",
+    });
+    await until(page, '[data-d05-root] [data-testid="d05-cascade"] [data-num]', 30000);
+    const d = await page.evaluate((args) => {
+      const root = document.querySelector("[data-d05-root]");
+      const real = root.querySelector('[data-testid="d05-cascade"] [data-num]');
+      const a = real.cloneNode(true);
+      a.setAttribute("data-ptr", "/hawkes/series/us_market/no_such_field");
+      const b = real.cloneNode(true);
+      b.setAttribute("data-sha", "c".repeat(64));
+      const c = document.createElement("span");
+      c.textContent = "cascade 5.18";
+      root.prepend(a, b, c);
+      return { ...args, root: "[data-d05-root]" };
+    }, scanArgs);
+    const dr = await judge(await page.evaluate(scan, d), "/dynamics");
+    assert(
+      dr.bad.some((x) =>
+        /pointer \/hawkes\/series\/us_market\/no_such_field does not resolve/.test(x.why),
+      ),
+      "sabotage: unresolved D0.5 pointer not flagged",
+    );
+    assert(
+      dr.bad.some((x) => /replay SHA c{64} is not the D0\.5 pin/.test(x.why)),
+      "sabotage: swapped D0.5 SHA not flagged",
+    );
+    assert(
+      dr.raw.some((x) => x.text.includes("5.18")),
+      "sabotage: raw number in the D0.5 root not flagged",
+    );
+    console.log(
+      "SABOTAGE an unresolved D0.5 pointer, a swapped D0.5 SHA and a raw D0.5 number were flagged",
+    );
   }
-  for (const src of pinSeen) {
-    const bytes = await (await context.request.get(base + src)).body();
-    const digest = createHash("sha256").update(bytes).digest("hex");
-    if (digest !== pinSha) {
-      console.log(`FAIL   geo pin ${src} hashes to ${digest}, not the pinned ${pinSha}`);
+  for (const [seen, sha, name] of [
+    [pinSeen, pinSha, "geo pin"],
+    [d05Seen, d05Sha, "D0.5 pin"],
+  ])
+    for (const src of seen) {
+      const bytes = await (await context.request.get(base + src)).body();
+      const digest = createHash("sha256").update(bytes).digest("hex");
+      if (digest !== sha) {
+        console.log(`FAIL   ${name} ${src} hashes to ${digest}, not the pinned ${sha}`);
+        failed++;
+      } else console.log(`PIN    ${src} matches the pinned SHA-256`);
+    }
+  // The D0.5 views are enforced: every one of them must have named the pinned export.
+  if (!only || only === "/dynamics")
+    if (!d05Seen.size) {
+      console.log("FAIL   D0.5 views named no value from the pinned export");
       failed++;
-    } else console.log(`PIN    ${src} matches the pinned SHA-256`);
-  }
+    }
   if (errors.length) console.log(`page errors: ${[...new Set(errors)].slice(0, 5).join(" | ")}`);
   const reportOnly = report.filter((r) => !r.enforced && r.raw);
   console.log(

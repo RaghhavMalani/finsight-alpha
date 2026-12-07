@@ -95,9 +95,9 @@ jobs:
           - shard: static
             run: |
               npm run lint
-              npx prettier --check src/dynamics/EventIdentifiabilityObservatory.tsx src/dynamics/hawkes-identifiability-contracts.ts src/dynamics/DynamicsNavigator.tsx src/dynamics/query.ts src/dynamics/BoundaryStructureMicroscope.tsx src/dynamics/hawkes-boundary-contracts.ts scripts/verify-hawkes-boundary.mjs src/dynamics/MarketRegimeLab.tsx src/dynamics/RegimeLandscape.tsx src/dynamics/market-regime-contracts.ts scripts/verify-market-regime.mjs src/dynamics/RegimeProduct.tsx src/dynamics/product-contracts.ts src/dynamics/snapshot-label.ts src/app/shell/ForgeShell.tsx scripts/verify-regime-product.mjs src/regimes scripts/verify-regimes.mjs src/factors scripts/verify-factors.mjs src/routes/factors.tsx
+              npx prettier --check src/dynamics/EventIdentifiabilityObservatory.tsx src/dynamics/hawkes-identifiability-contracts.ts src/dynamics/DynamicsNavigator.tsx src/dynamics/query.ts src/dynamics/BoundaryStructureMicroscope.tsx src/dynamics/hawkes-boundary-contracts.ts scripts/verify-hawkes-boundary.mjs src/dynamics/MarketRegimeLab.tsx src/dynamics/RegimeLandscape.tsx src/dynamics/market-regime-contracts.ts scripts/verify-market-regime.mjs src/dynamics/RegimeProduct.tsx src/dynamics/product-contracts.ts src/dynamics/snapshot-label.ts src/app/shell/ForgeShell.tsx scripts/verify-regime-product.mjs src/regimes scripts/verify-regimes.mjs src/factors scripts/verify-factors.mjs src/routes/factors.tsx src/dynamics05 scripts/verify-dynamics05.mjs
               npx tsc --noEmit
-              for v in hawkes-identifiability hawkes-boundary market-regime regime-product observatory neural globe markets shell command replay agents plugins data regimes factors research globe-graph num; do
+              for v in hawkes-identifiability hawkes-boundary market-regime regime-product observatory neural globe markets shell command replay agents plugins data regimes factors research globe-graph num dynamics05; do
                 node scripts/verify-$v.mjs
               done
               node scripts/generate-terminal-index.mjs --check
@@ -128,6 +128,8 @@ jobs:
               serve
               node scripts/verify-agents.mjs --url "$APP"
               node scripts/verify-forge2.mjs --url "$APP"
+              # U6 stage 3: the D0.5 lab against its pinned export, the initial-JS budget, sabotage.
+              node scripts/verify-dynamics05.mjs --url "$APP"
               node scripts/verify-shell.mjs --url "$APP"
               node scripts/verify-plugins.mjs --url "$APP"
               node scripts/verify-data.mjs --url "$APP"
