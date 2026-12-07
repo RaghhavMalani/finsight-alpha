@@ -29,7 +29,9 @@ from src.verifier_network import (
 from src.verifier_network.adapters import hawkes_parameters
 from src.verifiers.core import VerificationStatus as S
 
-RNG = np.random.default_rng(20261207)
+def _rng(seed: int = 20261207) -> np.random.Generator:
+    """A seeded generator per test, so results do not depend on which tests ran first."""
+    return np.random.default_rng(seed)
 
 
 def _claim(**kw) -> Claim:
@@ -48,36 +50,37 @@ def test_power_pass_fail_and_missing():
 
 
 # --------------------------------------------------------------------------- multiple testing
-def _mined(n_trials: int, t: int = 750):
-    """The best of ``n_trials`` skill-less strategies, with every trial in the ledger."""
-    rets = RNG.normal(0, 0.01, size=(t, n_trials))
+def _mined(n_trials: int, t: int = 750, seed: int = 20261207):
+    """The best of ``n_trials`` skill-less strategies, with every trial and its p in the ledger."""
+    rets = _rng(seed).normal(0, 0.01, size=(t, n_trials))
     sharpes = rets.mean(0) / rets.std(0, ddof=1)
     best = int(np.argmax(sharpes))
     ledger = TrialLedger("mined")
-    for i in range(n_trials):
-        ledger.record({"strategy": i})
+    keys = [ledger.record({"strategy": i}, p_value=float(sps.ttest_1samp(rets[:, i], 0).pvalue))
+            for i in range(n_trials)]
     p = float(sps.ttest_1samp(rets[:, best], 0).pvalue)
-    return rets[:, best], sharpes, best, ledger, p
+    return rets[:, best], sharpes, best, ledger, p, keys[best]
 
 
 def test_data_mined_winner_is_rejected():
-    r, sharpes, best, ledger, p = _mined(200)
+    r, sharpes, best, ledger, p, key = _mined(200)
     assert p < 0.05  # the winner looks significant on its own
-    res = MultipleTesting().verify(_claim(p_value=p, ledger=ledger, n_hypotheses_declared=200, sharpe=sharpes[best],
+    res = MultipleTesting().verify(_claim(claim_id=key, p_value=p, ledger=ledger, n_hypotheses_declared=200, sharpe=sharpes[best],
                                           trial_sharpes=sharpes, returns=r))
     by = {c.code: c.passed for c in res.checks}
     assert res.status == S.FAIL and by["fwer"] is False and by["deflated_sharpe"] is False
 
 
 def test_under_reported_search_is_caught():
-    _, _, _, ledger, p = _mined(50)
+    _, _, _, ledger, p, _ = _mined(50)
     res = MultipleTesting().verify(_claim(p_value=p, ledger=ledger, n_hypotheses_declared=1))
     assert any(c.code == "ledger_count" and not c.passed for c in res.checks)
 
 
 def test_planted_signal_survives_correction():
-    r = RNG.normal(0.004, 0.01, size=750)
-    sharpes = np.r_[RNG.normal(0, 0.03, 49), r.mean() / r.std(ddof=1)]
+    rng = _rng()
+    r = rng.normal(0.004, 0.01, size=750)
+    sharpes = np.r_[rng.normal(0, 0.03, 49), r.mean() / r.std(ddof=1)]
     ledger = TrialLedger("planted")
     for i in range(50):
         ledger.record({"s": i})
@@ -100,12 +103,71 @@ def test_spa_over_noise_models_fails_and_real_model_passes():
     assert ok.status == S.PASS
 
 
-def test_family_holm_and_bh():
+def _ledger(fam: dict[str, float]) -> TrialLedger:
+    ledger = TrialLedger("family")
+    for k, v in fam.items():
+        ledger.record(k, p_value=v)
+    return ledger
+
+
+def test_family_holm_and_bh_come_from_the_ledger():
     fam = {"c": 0.004, "b": 0.03, "a": 0.2}
-    res = MultipleTesting().verify(_claim(p_value=0.004, family_p_values=fam, n_hypotheses_declared=3))
-    assert res.status == S.PASS
+    res = MultipleTesting().verify(_claim(p_value=0.004, ledger=_ledger(fam), n_hypotheses_declared=3))
+    assert res.status == S.PASS and "ledger" in {c.code: c.message for c in res.checks}["fwer"]
     fam_big = fam | {f"x{i}": 0.5 for i in range(40)}
-    assert MultipleTesting().verify(_claim(p_value=0.004, family_p_values=fam_big)).status == S.FAIL
+    assert MultipleTesting().verify(_claim(p_value=0.004, ledger=_ledger(fam_big))).status == S.FAIL
+
+
+def test_padding_the_family_with_fake_small_p_values_does_not_help():
+    # Producer-supplied family, 99 fake 1e-10 p-values: Holm would give 0.04. Without a ledger
+    # holding them, the correction is Bonferroni with N = 100.
+    ledger = TrialLedger("search")
+    for i in range(100):
+        ledger.record({"model": i})
+    fam = {"c": 0.04} | {f"x{i}": 1e-10 for i in range(99)}
+    res = MultipleTesting().verify(_claim(p_value=0.04, family_p_values=fam, ledger=ledger))
+    fwer = next(c for c in res.checks if c.code == "fwer")
+    assert res.status == S.FAIL and not fwer.passed and fwer.details["adjusted_p"] == 1.0
+
+
+def test_a_claimed_p_that_differs_from_the_ledger_fails():
+    ledger = _ledger({"c": 0.9, "d": 0.5})
+    res = MultipleTesting().verify(_claim(p_value=0.001, ledger=ledger, family_p_values={"c": 0.001, "d": 0.5}))
+    failed = {c.code for c in res.checks if not c.passed}
+    assert res.status == S.FAIL and {"p_matches_ledger", "family_matches_ledger"} <= failed
+
+
+def test_rerunning_a_hypothesis_keeps_its_largest_p():
+    ledger = TrialLedger("rerun")
+    ledger.record("c", p_value=0.2)
+    ledger.record("c", p_value=0.001)
+    assert ledger.n_hypotheses == 1 and ledger.p_values == {"c": 0.2}
+    with pytest.raises(ValueError):
+        ledger.record("d", p_value=1.5)
+
+
+def test_deflated_sharpe_never_reads_missing_trials_as_zero():
+    r, sharpes, best, ledger, _, _ = _mined(100)
+    one = MultipleTesting().verify(_claim(ledger=ledger, sharpe=sharpes[best], trial_sharpes=[sharpes[best]],
+                                          returns=r))
+    assert all(c.code != "deflated_sharpe" for c in one.checks)
+    assert any("trial_sharpes for all 100" in m for m in one.missing)
+
+
+def test_an_annualised_sharpe_against_daily_returns_fails():
+    r, sharpes, best, ledger, _, _ = _mined(100)
+    res = MultipleTesting().verify(_claim(ledger=ledger, sharpe=sharpes[best] * np.sqrt(252),
+                                          trial_sharpes=sharpes, returns=r))
+    assert any(c.code == "sharpe_matches_returns" and not c.passed for c in res.checks)
+
+
+def test_spa_needs_a_loss_column_for_every_hypothesis():
+    rng = _rng(3)
+    base = rng.normal(1.0, 0.3, 300) ** 2
+    twenty = np.column_stack([base * 0.7 for _ in range(20)])
+    res = MultipleTesting(spa_reps=200).verify(_claim(n_hypotheses_declared=200, trial_losses=twenty,
+                                                      baseline_losses={"naive": base}))
+    assert res.status == S.NOT_MEASURED and "200 hypotheses" in res.missing[0]
 
 
 def test_multiple_testing_needs_a_count():
@@ -113,6 +175,17 @@ def test_multiple_testing_needs_a_count():
 
 
 # --------------------------------------------------------------------------- identifiability
+def test_non_finite_or_misaligned_profile_fails_without_crashing():
+    grid = np.linspace(0, 1, 21)
+    ll = -50 * (grid - 0.5) ** 2
+    ll[3] = np.nan
+    v = ParameterIdentifiability()
+    for bad in (Parameter("eta", 0.5, 0.0, 1.0, profile_grid=grid, profile_loglik=ll),
+                Parameter("eta", 0.5, 0.0, 1.0, profile_grid=grid[:5], profile_loglik=-(grid - 0.5) ** 2)):
+        res = v.verify(_claim(parameters=(bad,)))
+        assert res.status == S.FAIL and any(c.code == "profile:eta" and not c.passed for c in res.checks)
+
+
 def test_parameter_at_bound_and_flat_profile_fail():
     v = ParameterIdentifiability()
     grid = np.linspace(0, 1, 21)
@@ -136,23 +209,32 @@ def test_hawkes_adapter_reuses_the_d041_box():
 
 # --------------------------------------------------------------------------- stationarity and breaks
 def test_stationarity():
-    assert Stationarity().verify(_claim(series=RNG.normal(size=500))).status == S.PASS
-    assert Stationarity().verify(_claim(series=np.cumsum(RNG.normal(size=500)))).status == S.FAIL
+    rng = _rng(5)
+    assert Stationarity().verify(_claim(series=rng.normal(size=500))).status == S.PASS
+    assert Stationarity().verify(_claim(series=np.cumsum(rng.normal(size=500)))).status == S.FAIL
+
+
+def test_kpss_is_not_graded_where_its_clipped_p_cannot_pass():
+    res = Stationarity().verify(_claim(series=_rng(5).normal(size=500), alpha=0.10))
+    assert res.status == S.PASS and [c.code for c in res.checks] == ["adf"]
+    assert "clipped" in res.missing[0]
 
 
 def test_structural_break():
-    stable = RNG.normal(size=400)
+    rng = _rng(7)
+    stable = rng.normal(size=400)
     assert StructuralBreak().verify(_claim(series=stable)).status == S.PASS
-    shifted = np.r_[RNG.normal(0, 1, 200), RNG.normal(1.0, 1, 200)]
+    shifted = np.r_[rng.normal(0, 1, 200), rng.normal(1.0, 1, 200)]
     res = StructuralBreak().verify(_claim(series=shifted))
     assert res.status == S.FAIL and any(c.code == "qlr" and not c.passed for c in res.checks)
 
 
 # --------------------------------------------------------------------------- baselines
 def test_baseline_dominance():
-    base = RNG.normal(1.0, 0.3, 500) ** 2
+    rng = _rng(11)
+    base = rng.normal(1.0, 0.3, 500) ** 2
     good = base * 0.8
-    same = base + RNG.normal(0, 0.05, 500)
+    same = base + rng.normal(0, 0.05, 500)
     v = BaselineDominance()
     assert v.verify(_claim(model_losses=good, baseline_losses={"naive": base, "mean": base * 1.1})).status == S.PASS
     assert v.verify(_claim(model_losses=same, baseline_losses={"naive": base})).status == S.FAIL
@@ -191,15 +273,35 @@ def test_purged_kfold_has_no_leaks_and_unpurged_split_does():
     assert leaks(train, test, horizon=20, embargo=10)
 
 
+def test_purge_covers_labels_after_the_test_block_when_embargo_is_short():
+    # Block [0, 20) with horizon 5: origins 20-24 carry labels that share returns with the block's.
+    train, test = next(purged_kfold(100, 5, horizon=5, embargo=0))
+    assert test.max() == 19 and train.min() == 25
+    naive = np.arange(20, 100)
+    assert leaks(naive, test, horizon=5, embargo=0) == [20, 21, 22, 23, 24]
+    for h, e in ((20, 0), (20, 10), (5, 3), (0, 0)):
+        for tr, te in purged_kfold(300, 6, horizon=h, embargo=e):
+            assert leaks(tr, te, horizon=h, embargo=e) == []
+
+
 # --------------------------------------------------------------------------- the network
 def test_network_refuses_self_grading_and_combines():
     net = VerifierNetwork()
     with pytest.raises(SelfGradingError):
         net.run(_claim(produced_by="multiple_testing"))
     assert net.run(_claim()).verdict == "INCOMPLETE"
-    r, sharpes, best, ledger, p = _mined(200)
-    mined = net.run(_claim(p_value=p, ledger=ledger, n_hypotheses_declared=200, sharpe=sharpes[best],
+    r, sharpes, best, ledger, p, key = _mined(200)
+    mined = net.run(_claim(claim_id=key, p_value=p, ledger=ledger, n_hypotheses_declared=200, sharpe=sharpes[best],
                            trial_sharpes=sharpes, returns=r, n_obs=len(r), smallest_effect_of_interest=0.1,
                            series=r))
     assert mined.verdict == "REJECTED"
     assert mined.by_name()["multiple_testing"].status == S.FAIL
+
+
+def test_leaving_out_the_ledger_cannot_reach_verified_partial():
+    eq = Equation(n_terms=2, n_params=2, loglik=-100.0, n_obs=500, baseline_n_params=1, baseline_loglik=-130.0)
+    rule = PlausibilityRule("beta", 0.9, lower=-3, upper=3, reason="a market beta outside +-3 is implausible here")
+    common = dict(n_obs=1000, smallest_effect_of_interest=0.2, plausibility=(rule,), equation=eq)
+    net = VerifierNetwork()
+    assert net.run(_claim(p_value=0.001, **common)).verdict == "INCOMPLETE"
+    assert net.run(_claim(**common)).verdict == "VERIFIED_PARTIAL"  # no search statistic: nothing to correct

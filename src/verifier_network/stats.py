@@ -11,7 +11,8 @@ from scipy import stats
 
 EULER_GAMMA = 0.5772156649015329
 # Quandt likelihood-ratio (sup-F, F-form) 5% critical values, 15% trimming, by number of
-# restrictions q. Stock and Watson, Introduction to Econometrics, table 14.5 (from Andrews 2003).
+# restrictions q. Andrews (2003, Econometrica 71(1), corrigendum), as tabulated in Stock and Watson,
+# Introduction to Econometrics, 3rd edition, table 14.5 (the table number differs by edition).
 QLR_CRIT_5PCT = {1: 8.68, 2: 5.86, 3: 4.71, 4: 4.09, 5: 3.66, 6: 3.37, 7: 3.15}
 
 
@@ -39,9 +40,13 @@ def bh_qvalues(p: Mapping[str, float]) -> dict[str, float]:
 
 def expected_max_sharpe(trial_sharpes: Sequence[float], n_trials: int) -> float:
     """SR0: the expected maximum Sharpe of ``n_trials`` skill-less trials (Bailey and López de Prado 2014)."""
-    v = float(np.var(np.asarray(trial_sharpes, dtype=float), ddof=1)) if len(trial_sharpes) > 1 else 0.0
-    if n_trials < 2 or v <= 0:
-        return 0.0
+    if n_trials < 2:
+        return 0.0  # one trial: no selection, nothing to deflate
+    if len(trial_sharpes) < 2:
+        raise ValueError("SR0 needs the Sharpe of at least two trials; missing is not zero")
+    v = float(np.var(np.asarray(trial_sharpes, dtype=float), ddof=1))
+    if v <= 0:
+        return 0.0  # every trial identical: no dispersion to select from
     z1 = stats.norm.ppf(1 - 1 / n_trials)
     z2 = stats.norm.ppf(1 - 1 / (n_trials * math.e))
     return math.sqrt(v) * ((1 - EULER_GAMMA) * z1 + EULER_GAMMA * z2)
@@ -71,7 +76,13 @@ def newey_west_var(d: np.ndarray, lags: int) -> float:
 
 
 def diebold_mariano(model: np.ndarray, baseline: np.ndarray, horizon: int = 1) -> dict[str, float]:
-    """One-sided DM test that the model's mean loss is lower, with the HLN small-sample correction."""
+    """One-sided DM test that the model's mean loss is lower, with the HLN small-sample correction.
+
+    The long-run variance uses Bartlett (Newey-West) weights with max(h - 1, floor(n^(1/3))) lags,
+    which is positive by construction. Harvey, Leybourne and Newbold derived their factor for the
+    rectangular window at h - 1 lags; applying it to the Bartlett estimate is a common, slightly
+    conservative approximation, not their exact statistic.
+    """
     d = np.asarray(model, dtype=float) - np.asarray(baseline, dtype=float)
     n = len(d)
     lags = max(horizon - 1, int(math.floor(n ** (1 / 3))))

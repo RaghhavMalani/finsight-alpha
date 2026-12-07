@@ -28,9 +28,12 @@ class NetworkResult:
     missing: tuple[str, ...] = ()
 
     @classmethod
-    def of(cls, name: str, checks: list[CheckResult]) -> "NetworkResult":
+    def of(cls, name: str, checks: list[CheckResult], missing: tuple[str, ...] | list[str] = ()) -> "NetworkResult":
+        """PASS or FAIL over the checks that ran; ``missing`` names checks that could not run."""
+        if not checks:
+            return cls.not_measured(name, *missing)
         status = VerificationStatus.PASS if all(c.passed for c in checks) else VerificationStatus.FAIL
-        return cls(name, status, tuple(checks))
+        return cls(name, status, tuple(checks), tuple(missing))
 
     @classmethod
     def not_measured(cls, name: str, *missing: str) -> "NetworkResult":
@@ -87,9 +90,14 @@ class StatisticalPower:
 class MultipleTesting:
     """Reads N_hypotheses from the search ledger and grades the claim after correction.
 
-    Checks, each only when its inputs exist: the declared count is not below the ledger;
-    Holm (family) or Bonferroni (N from the ledger) p < alpha; BH q < fdr; deflated Sharpe
-    >= dsr_min; Hansen SPA / White RC over every tried model vs the baseline p < alpha.
+    Nothing the producer supplies alone can shrink a correction:
+    - the family for Holm and BH is the ledger's recorded p-values, used only when the ledger has
+      one for every hypothesis and the claim's own p matches its entry; otherwise Bonferroni with N;
+    - a producer-supplied ``family_p_values`` is only cross-checked against the ledger;
+    - the Sharpe is recomputed from ``returns`` and must match the claimed one; SR0 needs a trial
+      Sharpe for every hypothesis (missing is never read as zero dispersion);
+    - SPA / Reality Check needs a loss column for every hypothesis.
+    A check whose inputs are short is listed in ``missing``, never passed.
     """
 
     fdr: float = 0.10
@@ -106,36 +114,68 @@ class MultipleTesting:
             return NetworkResult.not_measured(self.name, "ledger or n_hypotheses_declared")
         n = max(counts)
         checks: list[CheckResult] = []
+        missing: list[str] = []
+        ledger_p = c.ledger.p_values if c.ledger is not None else {}
         if ledger_n is not None and c.n_hypotheses_declared is not None:
             checks.append(CheckResult("ledger_count", c.n_hypotheses_declared >= ledger_n,
                                       f"declared {c.n_hypotheses_declared} hypotheses; the ledger counted {ledger_n}",
                                       {"declared": c.n_hypotheses_declared, "ledger": ledger_n}))
+        if c.family_p_values is not None and ledger_p:
+            same = set(c.family_p_values) == set(ledger_p) and all(
+                math.isclose(float(c.family_p_values[k]), ledger_p[k], rel_tol=1e-9, abs_tol=1e-12) for k in ledger_p)
+            checks.append(CheckResult("family_matches_ledger", same,
+                                      "supplied family p-values " + ("match" if same else "differ from") + " the ledger",
+                                      {"supplied": len(c.family_p_values), "ledger": len(ledger_p)}))
         if c.p_value is not None:
-            if c.family_p_values and c.claim_id in c.family_p_values and len(c.family_p_values) >= n:
-                adj = stats.holm(c.family_p_values)[c.claim_id]
-                q = stats.bh_qvalues(c.family_p_values)[c.claim_id]
-                basis = "Holm across the family"
+            own = ledger_p.get(c.claim_id)
+            if own is not None:
+                checks.append(CheckResult("p_matches_ledger",
+                                          math.isclose(own, float(c.p_value), rel_tol=1e-9, abs_tol=1e-12),
+                                          f"claimed p {_f(c.p_value)}; the ledger recorded {_f(own)}",
+                                          {"claimed": c.p_value, "ledger": own}))
+            if own is not None and ledger_n is not None and len(ledger_p) == ledger_n >= n:
+                adj = stats.holm(ledger_p)[c.claim_id]
+                q = stats.bh_qvalues(ledger_p)[c.claim_id]
+                basis = f"Holm across the ledger's {ledger_n} recorded p-values"
             else:
-                adj = min(1.0, c.p_value * n)
+                adj = min(1.0, max(float(c.p_value), own or 0.0) * n)
                 q = None
-                basis = f"Bonferroni with N = {n} (family p-values not supplied)"
+                basis = f"Bonferroni with N = {n} (the ledger does not hold every hypothesis's p)"
             checks.append(CheckResult("fwer", adj < c.alpha, f"adjusted p {_f(adj)} ({basis})",
                                       {"raw_p": c.p_value, "adjusted_p": _f(adj), "n_hypotheses": n}))
             if q is not None:
                 checks.append(CheckResult("fdr", q < self.fdr, f"BH q {_f(q)} against {self.fdr}", {"q": _f(q)}))
-        if c.sharpe is not None and c.trial_sharpes is not None and c.returns is not None:
-            ds = stats.deflated_sharpe(c.sharpe, c.trial_sharpes, max(n, len(c.trial_sharpes)), c.returns)
-            checks.append(CheckResult("deflated_sharpe", ds["dsr"] >= self.dsr_min,
-                                      f"deflated Sharpe {_f(ds['dsr'])}; SR0 {_f(ds['sr0'])} per period",
-                                      {k: _f(v) for k, v in ds.items()}))
+        if c.sharpe is not None:
+            if c.returns is None or len(c.returns) < 3:
+                missing.append("returns of the selected trial (the Sharpe is recomputed from them)")
+            else:
+                r = np.asarray(c.returns, dtype=float)
+                sr = float(r.mean() / r.std(ddof=1))
+                checks.append(CheckResult("sharpe_matches_returns",
+                                          abs(sr - float(c.sharpe)) <= max(0.01 * abs(sr), 1e-6),
+                                          f"claimed per-period Sharpe {_f(c.sharpe)}; recomputed {_f(sr)}",
+                                          {"claimed": _f(c.sharpe), "recomputed": _f(sr)}))
+                k = len(c.trial_sharpes) if c.trial_sharpes is not None else 0
+                if n > 1 and k < n:
+                    missing.append(f"trial_sharpes for all {n} hypotheses (got {k})")
+                else:
+                    ds = stats.deflated_sharpe(sr, [sr] if c.trial_sharpes is None else c.trial_sharpes, max(n, k), r)
+                    checks.append(CheckResult("deflated_sharpe", ds["dsr"] >= self.dsr_min,
+                                              f"deflated Sharpe {_f(ds['dsr'])}; SR0 {_f(ds['sr0'])} per period",
+                                              {k_: _f(v) for k_, v in ds.items()}))
         if c.trial_losses is not None and c.baseline_losses:
-            base = min(c.baseline_losses.values(), key=lambda a: float(np.mean(a)))
-            p = stats.spa_pvalue(base, c.trial_losses, block=max(self.spa_block, c.loss_horizon), reps=self.spa_reps)
-            checks.append(CheckResult("spa", p < c.alpha, f"SPA p {_f(p)} over {c.trial_losses.shape[1]} tried models",
-                                      {"spa_p": _f(p), "models": int(c.trial_losses.shape[1])}))
-        if not checks:
-            return NetworkResult.not_measured(self.name, "p_value, sharpe+trial_sharpes+returns or trial_losses")
-        return NetworkResult.of(self.name, checks)
+            cols = int(np.asarray(c.trial_losses).shape[1])
+            if cols < n:
+                missing.append(f"trial_losses for all {n} hypotheses (got {cols} columns)")
+            else:
+                base = min(c.baseline_losses.values(), key=lambda a: float(np.mean(a)))
+                p = stats.spa_pvalue(base, c.trial_losses, block=max(self.spa_block, c.loss_horizon),
+                                     reps=self.spa_reps)
+                checks.append(CheckResult("spa", p < c.alpha, f"SPA p {_f(p)} over {cols} tried models",
+                                          {"spa_p": _f(p), "models": cols}))
+        if not checks and not missing:
+            missing.append("p_value, sharpe+trial_sharpes+returns or trial_losses")
+        return NetworkResult.of(self.name, checks, missing)
 
 
 # ----------------------------------------------------------------------------- identifiability
@@ -160,9 +200,14 @@ class ParameterIdentifiability:
                                    f"{p.name} SE {p.se}", {"se": p.se}))
         if p.profile_grid is not None and p.profile_loglik is not None:
             ll = np.asarray(p.profile_loglik, dtype=float)
+            grid = np.asarray(p.profile_grid, dtype=float)
+            if ll.shape != grid.shape or ll.size < 3 or not (np.isfinite(ll).all() and np.isfinite(grid).all()):
+                out.append(CheckResult(f"profile:{p.name}", False,
+                                       f"{p.name} profile is non-finite, too short or misaligned with its grid",
+                                       {"grid_points": int(grid.size), "loglik_points": int(ll.size)}))
+                return out
             admitted = np.flatnonzero(ll.max() - ll <= PROFILE_CUTOFF)
             bounded = admitted.size > 0 and admitted.min() > 0 and admitted.max() < len(ll) - 1
-            grid = np.asarray(p.profile_grid, dtype=float)
             out.append(CheckResult(f"profile:{p.name}", bool(bounded),
                                    f"profile interval [{_f(grid[admitted.min()])}, {_f(grid[admitted.max()])}] "
                                    + ("is bounded" if bounded else "reaches the grid edge"),
@@ -181,7 +226,11 @@ class ParameterIdentifiability:
 # ----------------------------------------------------------------------------- stationarity
 @dataclass(frozen=True)
 class Stationarity:
-    """ADF rejects a unit root and KPSS does not reject level stationarity."""
+    """ADF rejects a unit root and KPSS does not reject level stationarity.
+
+    statsmodels interpolates the KPSS p from a table and clips it to [0.01, 0.10]. At alpha >= 0.10
+    "p > alpha" can never hold, so the KPSS check is listed as missing there rather than failed.
+    """
 
     min_n: int = 50
     name: str = "stationarity"
@@ -193,12 +242,14 @@ class Stationarity:
         if len(x) < self.min_n:
             return NetworkResult.not_measured(self.name, f"series of at least {self.min_n} points")
         r = stats.unit_root(x)
-        return NetworkResult.of(self.name, [
-            CheckResult("adf", r["adf_p"] < c.alpha, f"ADF p {_f(r['adf_p'])} (unit root rejected below alpha)",
-                        {"adf_p": _f(r["adf_p"])}),
-            CheckResult("kpss", r["kpss_p"] > c.alpha, f"KPSS p {_f(r['kpss_p'])} (stationarity kept above alpha)",
-                        {"kpss_p": _f(r["kpss_p"])}),
-        ])
+        checks = [CheckResult("adf", r["adf_p"] < c.alpha, f"ADF p {_f(r['adf_p'])} (unit root rejected below alpha)",
+                              {"adf_p": _f(r["adf_p"])})]
+        if c.alpha >= 0.10:
+            return NetworkResult.of(self.name, checks, ["KPSS at alpha < 0.10 (its p is clipped to [0.01, 0.10])"])
+        checks.append(CheckResult("kpss", r["kpss_p"] > c.alpha,
+                                  f"KPSS p {_f(r['kpss_p'])} (stationarity kept above alpha; p clipped to [0.01, 0.10])",
+                                  {"kpss_p": _f(r["kpss_p"])}))
+        return NetworkResult.of(self.name, checks)
 
 
 # ----------------------------------------------------------------------------- structural break

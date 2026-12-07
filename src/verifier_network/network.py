@@ -1,9 +1,15 @@
 """Run every verifier on a claim and combine their grades without letting any of them be skipped.
 
 The producer of a claim may not grade it: a claim whose ``produced_by`` names a verifier in
-the network is refused. The overall verdict is VERIFIED only when every verifier that could
-measure the claim passed and at least ``min_measured`` of them could; any FAIL is REJECTED;
-otherwise INCOMPLETE, with what is missing listed.
+the network is refused. That guard is name-based: it stops a producer that labels itself as a
+verifier, and the real separation is structural (verifiers read the claim's data and never call
+the producer's code).
+
+Verdicts: any FAIL is REJECTED. VERIFIED needs every verifier measured (at least
+``min_measured``). VERIFIED_PARTIAL needs ``min_measured`` and every *mandatory* verifier
+measured: ``multiple_testing`` is mandatory whenever the claim carries a p-value, a Sharpe or
+trial losses, so leaving out the ledger cannot skip the anti-data-mining check. Otherwise
+INCOMPLETE, with what is missing listed.
 """
 
 from __future__ import annotations
@@ -54,11 +60,16 @@ class VerifierNetwork:
         results = tuple(v.verify(claim) for v in self.verifiers)
         statuses = [r.status for r in results]
         measured = sum(s != VerificationStatus.NOT_MEASURED for s in statuses)
+        by = {r.verifier: r.status for r in results}
+        mandatory = {"multiple_testing"} if (claim.p_value is not None or claim.sharpe is not None
+                                             or claim.trial_losses is not None) else set()
+        mandatory_ok = all(by.get(m, VerificationStatus.NOT_MEASURED) != VerificationStatus.NOT_MEASURED
+                           for m in mandatory)
         if VerificationStatus.FAIL in statuses:
             verdict = "REJECTED"
         elif measured >= self.min_measured and measured == len(statuses):
             verdict = "VERIFIED"
-        elif measured >= self.min_measured:
+        elif measured >= self.min_measured and mandatory_ok:
             verdict = "VERIFIED_PARTIAL"
         else:
             verdict = "INCOMPLETE"

@@ -10,25 +10,25 @@ A `Claim` carries what a producer computed (p-values, losses, Sharpe ratios, a s
 | Verifier | What fails it |
 |---|---|
 | `StatisticalPower` | Power below 0.8 at the declared smallest effect of interest (never observed-effect power), or n < 30. A null claim also fails if its 80%-power MDE exceeds the SESOI. |
-| `MultipleTesting` | Any one of:<br>• the declared hypothesis count is below the search ledger's count;<br>• the Holm (family) or Bonferroni (ledger N) p is ≥ α;<br>• the BH q is ≥ 0.10;<br>• the deflated Sharpe is < 0.95 (Bailey and López de Prado, with N = max(ledger, trials));<br>• the Hansen SPA (White RC) p over every tried model against the best naive baseline is ≥ α. |
-| `ParameterIdentifiability` | Any one of:<br>• the estimate sits on its estimator box;<br>• the SE is not finite;<br>• the profile-likelihood interval (cutoff 1.92, imported from D0.4.1) reaches the grid edge.<br>`adapters.hawkes_parameters` maps a D0.4.1 Hawkes fit onto its frozen log box, so D0.5's β = e^−2.3 fails. |
-| `Stationarity` | ADF does not reject a unit root, or KPSS rejects level stationarity. |
-| `StructuralBreak` | The QLR sup-F exceeds its 5% critical value (15% trimming; Stock and Watson table 14.5, from Andrews 2003), or the OLS-residual CUSUM rejects. |
-| `BaselineDominance` | The mean loss is not below every naive baseline, or the one-sided Diebold–Mariano p (Newey–West, HLN correction) is ≥ α. |
+| `MultipleTesting` | Any one of:<br>• the declared hypothesis count is below the search ledger's count;<br>• the claimed p, or a supplied family, differs from what the ledger recorded;<br>• the Holm p is ≥ α. The family is the ledger's recorded p-values, used only when it holds one for every hypothesis; otherwise Bonferroni with the ledger N;<br>• the BH q (same ledger family) is ≥ 0.10;<br>• the claimed Sharpe differs from the one recomputed from `returns` (catches an annualised Sharpe against daily returns);<br>• the deflated Sharpe is < 0.95 (Bailey and López de Prado). SR0 needs a trial Sharpe for every hypothesis; fewer is listed as missing, never read as zero dispersion;<br>• the Hansen SPA (White RC) p is ≥ α. It needs a loss column for every hypothesis, over every tried model against the best naive baseline. |
+| `ParameterIdentifiability` | Any one of:<br>• the estimate sits on its estimator box;<br>• the SE is not finite;<br>• the profile-likelihood interval (cutoff 1.92, imported from D0.4.1) reaches the grid edge;<br>• the profile is non-finite or misaligned with its grid.<br>`adapters.hawkes_parameters` maps a D0.4.1 Hawkes fit onto its frozen log box, so D0.5's β = e^−2.3 fails. |
+| `Stationarity` | ADF does not reject a unit root, or KPSS rejects level stationarity. statsmodels clips the KPSS p to [0.01, 0.10], so at α ≥ 0.10 KPSS is listed as missing instead of failing every series. |
+| `StructuralBreak` | The QLR sup-F exceeds its 5% critical value (15% trimming; Andrews 2003, as tabulated in Stock and Watson, 3rd edition, table 14.5), or the OLS-residual CUSUM rejects. |
+| `BaselineDominance` | The mean loss is not below every naive baseline, or the one-sided Diebold–Mariano p is ≥ α. It uses Bartlett (Newey–West) weights with max(h − 1, ⌊n^1/3⌋) lags and applies the HLN factor to them. HLN derived that factor for the rectangular window, so this is a common, slightly conservative approximation. |
 | `EconomicPlausibility` | A declared sign or magnitude rule is violated. A rule without a reason is refused at construction, and no rule is invented by the verifier. |
 | `TheoryComplexity` | More than 6 terms, or a BIC no better than the simpler baseline model. |
 
 ## Anti-data-mining
 
-- **`TrialLedger`** is append-only. It counts distinct configurations, failed fits included. Re-running a configuration does not inflate the count, and deleting a failed fit cannot deflate it.
-- **Shared splits.** `purged_kfold` and `purged_walk_forward` purge every training origin whose label window overlaps the test block, and embargo the origins just after it. `leaks()` names any origin that violates this.
-- **`VerifierNetwork`** runs every verifier and refuses a claim whose `produced_by` is one of its own verifiers: the worker never grades itself. The verdict is:
+- **`TrialLedger`** is append-only. It counts distinct configurations, failed fits included. Re-running a configuration does not inflate the count, and deleting a failed fit cannot deflate it. `record(..., p_value=)` stores each hypothesis's p. A re-run keeps its largest p, so re-fitting until a smaller p appears does not help. A claim's `claim_id` is the key `record` returned.
+- **Shared splits.** A test block [a, b) uses data in (a, b − 1 + h]. `purged_kfold` drops every training origin whose label window overlaps that span on either side: before the block, and the h origins after it, whose labels share returns with the block's last labels. It then drops an `embargo` of further origins. `purged_walk_forward` trains strictly before the block. `leaks()` applies the same rule and names any origin that violates it.
+- **`VerifierNetwork`** runs every verifier and refuses a claim whose `produced_by` names one of its own verifiers. That guard is name-based. The real separation is structural: verifiers read the claim's data and never call the producer's code. The verdict is:
   - REJECTED on any FAIL;
   - VERIFIED only if all eight measured and passed;
-  - VERIFIED_PARTIAL if at least 3 measured and none failed;
+  - VERIFIED_PARTIAL if at least 3 measured, none failed, and every mandatory verifier measured. `multiple_testing` is mandatory whenever the claim carries a p-value, a Sharpe or trial losses, so leaving out the ledger cannot skip it;
   - INCOMPLETE otherwise.
 
-## Sabotage tests (`tests/verifier_network`, 16)
+## Sabotage tests (`tests/verifier_network`, 26)
 
 Each verifier has a sound claim that passes and a sabotaged twin that must fail:
 - a too-small sample;
@@ -42,7 +42,20 @@ Each verifier has a sound claim that passes and a sabotaged twin that must fail:
 - an implausible Sharpe;
 - a 9-term equation;
 - an unpurged split, which `leaks()` must catch;
-- a self-grading producer.
+- a self-grading producer;
+- after the adversarial review:
+  - a family padded with 99 fake p-values of 1e-10;
+  - a claimed p that differs from the ledger;
+  - a re-run that keeps its largest p;
+  - one trial Sharpe against a ledger of 100;
+  - an annualised Sharpe;
+  - SPA with 20 columns for 200 hypotheses;
+  - a NaN or misaligned profile;
+  - KPSS at α = 0.10;
+  - purging with embargo < horizon;
+  - a missing ledger that cannot reach VERIFIED_PARTIAL.
+
+Each test uses its own seeded generator, so results do not depend on test order.
 
 A planted signal passes after correction, so the guards are not merely strict.
 
