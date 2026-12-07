@@ -53,52 +53,63 @@ function DiffView({ load, nodeIndex }: { load: Loaded; nodeIndex: number }) {
         Child of <Hash h={ref(forkOrigin(load, `/diffs/${j}/a`), d.a)} label="Parent world id" /> ·
         only the rows below differ; every other visible value is identical.
       </p>
-      <table className="agents-table">
-        <thead>
-          <tr>
-            <th scope="col">Dataset.column</th>
-            <th scope="col" className="agents-num">
-              Changed rows
-            </th>
-            <th scope="col" className="agents-num">
-              First changed row
-            </th>
-            <th scope="col" className="agents-num">
-              Max |Δ|
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map(({ ds, di, col, c }) => {
-            const p = `/diffs/${j}/datasets/${di}/columns/${col}`;
-            return (
-              <tr key={`${ds.name}.${col}`}>
-                <td className="agents-mono" data-num-exempt="id">
-                  {ds.name}.{col}
-                </td>
-                <td className="agents-num">
-                  <Num
-                    n={num(forkOrigin(load, `${p}/changed_rows`), c.changed_rows, "int")}
-                    label="Changed rows"
-                  />
-                </td>
-                <td className="agents-num">
-                  <Num
-                    n={num(forkOrigin(load, `${p}/first_changed_row`), c.first_changed_row, "int")}
-                    label="First changed visible row"
-                  />
-                </td>
-                <td className="agents-num">
-                  <Num
-                    n={num(forkOrigin(load, `${p}/max_abs_delta`), c.max_abs_delta, "x")}
-                    label="Max absolute change"
-                  />
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+      <div
+        className="agents-scroll"
+        role="region"
+        aria-label="Diff against the parent world"
+        tabIndex={0}
+      >
+        <table className="agents-table">
+          <thead>
+            <tr>
+              <th scope="col">Dataset.column</th>
+              <th scope="col" className="agents-num">
+                Changed rows
+              </th>
+              <th scope="col" className="agents-num">
+                First changed row
+              </th>
+              <th scope="col" className="agents-num">
+                Max |Δ|
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map(({ ds, di, col, c }) => {
+              const p = `/diffs/${j}/datasets/${di}/columns/${col}`;
+              return (
+                <tr key={`${ds.name}.${col}`}>
+                  <td className="agents-mono" data-num-exempt="id">
+                    {ds.name}.{col}
+                  </td>
+                  <td className="agents-num">
+                    <Num
+                      n={num(forkOrigin(load, `${p}/changed_rows`), c.changed_rows, "int")}
+                      label="Changed rows"
+                    />
+                  </td>
+                  <td className="agents-num">
+                    <Num
+                      n={num(
+                        forkOrigin(load, `${p}/first_changed_row`),
+                        c.first_changed_row,
+                        "int",
+                      )}
+                      label="First changed visible row"
+                    />
+                  </td>
+                  <td className="agents-num">
+                    <Num
+                      n={num(forkOrigin(load, `${p}/max_abs_delta`), c.max_abs_delta, "x")}
+                      label="Max absolute change"
+                    />
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }
@@ -244,7 +255,13 @@ export function ForkTreePanel() {
           </table>
         </div>
       </InstrumentPanel>
-      <InstrumentPanel title={`Diff · ${tree.nodes[sel]?.name ?? ""}`}>
+      <InstrumentPanel
+        title={
+          <>
+            Diff vs parent · <span data-num-exempt="id">{tree.nodes[sel]?.name ?? ""}</span>
+          </>
+        }
+      >
         <DiffView load={load} nodeIndex={sel} />
       </InstrumentPanel>
       <InstrumentPanel title="Does the thesis survive the forks?">
@@ -254,8 +271,12 @@ export function ForkTreePanel() {
               <span data-num-exempt="id">{t}: </span>
               <Src t={{ ...o(`/theses/${t}/rule`), t: s.rule }} label={`${t} rule`} />{" "}
               <StatusMark
-                status={s.survives ? "PASS" : "FAIL"}
-                label={s.survives ? "survives every fork" : `flipped in ${s.flipped.length} worlds`}
+                status="INFO"
+                label={
+                  s.survives
+                    ? `${s.root_decision} in every fork: stable under these shocks`
+                    : `root ${s.root_decision}, flipped in ${s.flipped.length} forks: fragile`
+                }
               />
             </li>
           ))}

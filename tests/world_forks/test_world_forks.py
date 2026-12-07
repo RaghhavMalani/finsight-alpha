@@ -170,3 +170,9 @@ def test_api_keeps_no_state_between_forks():
     for _ in range(3):
         c.post("/world-forks/demo/fork", json={"parent_world_id": root, "scenarios": ["oil_up_30", "fed_cut_50bp"]})
     assert len(world_forks._tree().worlds) == size
+
+
+def test_frontend_copy_matches_the_frozen_tree_and_its_pin():
+    out = subprocess.run([sys.executable, "scripts/export_world_fork_view.py", "--check"], cwd=ROOT,
+                         capture_output=True, text=True)
+    assert out.returncode == 0, out.stdout + out.stderr

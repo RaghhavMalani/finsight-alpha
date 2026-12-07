@@ -1,564 +1,609 @@
 {
-  "body_sha256": "95816fd6ff1315132591dcf0d6f7f659789d50f3d5d54d1966a21160f29d707b",
-  "diffs": [
+ "body_sha256": "95816fd6ff1315132591dcf0d6f7f659789d50f3d5d54d1966a21160f29d707b",
+ "diffs": [
+  {
+   "a": "1c173df3e201b5767a7d6941119cfd71baec3d09103dd06ae1cb7a9eb30f96a4",
+   "b": "2b6ffb33db07368460740572d5a4ac54e287fd0fdc024fd21e3f5c51cd841c6e",
+   "datasets": [
     {
-      "a": "1c173df3e201b5767a7d6941119cfd71baec3d09103dd06ae1cb7a9eb30f96a4",
-      "b": "2b6ffb33db07368460740572d5a4ac54e287fd0fdc024fd21e3f5c51cd841c6e",
-      "datasets": [
-        {
-          "columns": {},
-          "name": "commodities",
-          "status": "identical",
-          "visible_rows": [237, 237]
-        },
-        {
-          "columns": {},
-          "name": "prices",
-          "status": "identical",
-          "visible_rows": [237, 237]
-        },
-        {
-          "columns": {
-            "fed_funds": {
-              "changed_rows": 1,
-              "first_changed_row": 9,
-              "max_abs_delta": 0.5
-            }
-          },
-          "name": "rates",
-          "status": "changed",
-          "visible_rows": [10, 10]
-        }
-      ],
-      "interventions_only_in_a": [],
-      "interventions_only_in_b": [
-        {
-          "column": "fed_funds",
-          "dataset": "rates",
-          "operation": "add",
-          "scope": "last",
-          "value": -0.5
-        }
-      ],
-      "relation": "child"
+     "columns": {},
+     "name": "commodities",
+     "status": "identical",
+     "visible_rows": [
+      237,
+      237
+     ]
     },
     {
-      "a": "1c173df3e201b5767a7d6941119cfd71baec3d09103dd06ae1cb7a9eb30f96a4",
-      "b": "d4ee7d2b22bcb4a6432ca675c82c785ef4b5265972753e34ddb3bd305cb86784",
-      "datasets": [
-        {
-          "columns": {
-            "wti": {
-              "changed_rows": 1,
-              "first_changed_row": 236,
-              "max_abs_delta": 18.637500000000003
-            }
-          },
-          "name": "commodities",
-          "status": "changed",
-          "visible_rows": [237, 237]
-        },
-        {
-          "columns": {},
-          "name": "prices",
-          "status": "identical",
-          "visible_rows": [237, 237]
-        },
-        {
-          "columns": {},
-          "name": "rates",
-          "status": "identical",
-          "visible_rows": [10, 10]
-        }
-      ],
-      "interventions_only_in_a": [],
-      "interventions_only_in_b": [
-        {
-          "column": "wti",
-          "dataset": "commodities",
-          "operation": "multiply",
-          "scope": "last",
-          "value": 1.3
-        }
-      ],
-      "relation": "child"
+     "columns": {},
+     "name": "prices",
+     "status": "identical",
+     "visible_rows": [
+      237,
+      237
+     ]
     },
     {
-      "a": "1c173df3e201b5767a7d6941119cfd71baec3d09103dd06ae1cb7a9eb30f96a4",
-      "b": "7e8ba84ba71fa7f18d1935f3fa6c37c2053069dc47a82904af7a049c33b626ab",
-      "datasets": [
-        {
-          "columns": {},
-          "name": "commodities",
-          "status": "identical",
-          "visible_rows": [237, 237]
-        },
-        {
-          "columns": {
-            "NVDA": {
-              "changed_rows": 1,
-              "first_changed_row": 236,
-              "max_abs_delta": 37.5496
-            }
-          },
-          "name": "prices",
-          "status": "changed",
-          "visible_rows": [237, 237]
-        },
-        {
-          "columns": {},
-          "name": "rates",
-          "status": "identical",
-          "visible_rows": [10, 10]
-        }
-      ],
-      "interventions_only_in_a": [],
-      "interventions_only_in_b": [
-        {
-          "column": "NVDA",
-          "dataset": "prices",
-          "operation": "multiply",
-          "scope": "last",
-          "value": 0.8
-        }
-      ],
-      "relation": "child"
-    },
-    {
-      "a": "1c173df3e201b5767a7d6941119cfd71baec3d09103dd06ae1cb7a9eb30f96a4",
-      "b": "d7360c9b879bf6b13ed2f3e5e4b24dbf2d20c6d3244ffc1a77a5289ae43c9452",
-      "datasets": [
-        {
-          "columns": {},
-          "name": "commodities",
-          "status": "identical",
-          "visible_rows": [237, 237]
-        },
-        {
-          "columns": {
-            "AMD": {
-              "changed_rows": 1,
-              "first_changed_row": 236,
-              "max_abs_delta": 8.728369999999998
-            },
-            "NVDA": {
-              "changed_rows": 1,
-              "first_changed_row": 236,
-              "max_abs_delta": 18.7748
-            },
-            "TSM": {
-              "changed_rows": 1,
-              "first_changed_row": 236,
-              "max_abs_delta": 12.846419999999995
-            }
-          },
-          "name": "prices",
-          "status": "changed",
-          "visible_rows": [237, 237]
-        },
-        {
-          "columns": {},
-          "name": "rates",
-          "status": "identical",
-          "visible_rows": [10, 10]
-        }
-      ],
-      "interventions_only_in_a": [],
-      "interventions_only_in_b": [
-        {
-          "column": "AMD",
-          "dataset": "prices",
-          "operation": "multiply",
-          "scope": "last",
-          "value": 0.9
-        },
-        {
-          "column": "NVDA",
-          "dataset": "prices",
-          "operation": "multiply",
-          "scope": "last",
-          "value": 0.9
-        },
-        {
-          "column": "TSM",
-          "dataset": "prices",
-          "operation": "multiply",
-          "scope": "last",
-          "value": 0.9
-        }
-      ],
-      "relation": "child"
-    },
-    {
-      "a": "7e8ba84ba71fa7f18d1935f3fa6c37c2053069dc47a82904af7a049c33b626ab",
-      "b": "ef36e0daf76952ec3872925ac952c467ab953ca442355391ad069c8353881796",
-      "datasets": [
-        {
-          "columns": {},
-          "name": "commodities",
-          "status": "identical",
-          "visible_rows": [237, 237]
-        },
-        {
-          "columns": {},
-          "name": "prices",
-          "status": "identical",
-          "visible_rows": [237, 237]
-        },
-        {
-          "columns": {
-            "fed_funds": {
-              "changed_rows": 1,
-              "first_changed_row": 9,
-              "max_abs_delta": 0.5
-            }
-          },
-          "name": "rates",
-          "status": "changed",
-          "visible_rows": [10, 10]
-        }
-      ],
-      "interventions_only_in_a": [],
-      "interventions_only_in_b": [
-        {
-          "column": "fed_funds",
-          "dataset": "rates",
-          "operation": "add",
-          "scope": "last",
-          "value": -0.5
-        }
-      ],
-      "relation": "child"
-    }
-  ],
-  "generator": {
-    "as_of": "2025-11-28T23:59:59Z",
-    "script": "scripts/build_world_fork_demo.py",
-    "seed": 20251128
-  },
-  "label": "SYNTHETIC",
-  "nested_example": "ef36e0daf76952ec3872925ac952c467ab953ca442355391ad069c8353881796",
-  "nodes": [
-    {
-      "as_of": "2025-11-28T23:59:59Z",
-      "datasets": {
-        "commodities": "0e75fe92e97d967dabff60b2a8d21fcbcee1bcc1ea96deec166a77f0267ecdeb",
-        "prices": "f31bd1339ce620b71c251caecfdf42029ae0c61c5c2b9224ca249d2e0a51fc28",
-        "rates": "c38711fd1d3154190d45ebde7ec1f233b8fbf3728cea43bd05e5bf42f59a3ac0"
-      },
-      "depth": 0,
-      "interventions": [],
-      "name": "synthetic-base",
-      "parent_world_id": null,
-      "world_id": "1c173df3e201b5767a7d6941119cfd71baec3d09103dd06ae1cb7a9eb30f96a4"
-    },
-    {
-      "as_of": "2025-11-28T23:59:59Z",
-      "datasets": {
-        "commodities": "0e75fe92e97d967dabff60b2a8d21fcbcee1bcc1ea96deec166a77f0267ecdeb",
-        "prices": "f31bd1339ce620b71c251caecfdf42029ae0c61c5c2b9224ca249d2e0a51fc28",
-        "rates": "e7bf738f8f8f2fbcdf73b78d52a453f2d0688e6d792a7c1e2c84c079e65ef336"
-      },
-      "depth": 1,
-      "interventions": [
-        {
-          "column": "fed_funds",
-          "dataset": "rates",
-          "operation": "add",
-          "scope": "last",
-          "value": -0.5
-        }
-      ],
-      "name": "Fed funds -50 bp",
-      "parent_world_id": "1c173df3e201b5767a7d6941119cfd71baec3d09103dd06ae1cb7a9eb30f96a4",
-      "world_id": "2b6ffb33db07368460740572d5a4ac54e287fd0fdc024fd21e3f5c51cd841c6e"
-    },
-    {
-      "as_of": "2025-11-28T23:59:59Z",
-      "datasets": {
-        "commodities": "0e75fe92e97d967dabff60b2a8d21fcbcee1bcc1ea96deec166a77f0267ecdeb",
-        "prices": "0131691beb8e058265aa95dcb5ca76263e81eb804ddf78e48856afe5916de7c4",
-        "rates": "c38711fd1d3154190d45ebde7ec1f233b8fbf3728cea43bd05e5bf42f59a3ac0"
-      },
-      "depth": 1,
-      "interventions": [
-        {
-          "column": "NVDA",
-          "dataset": "prices",
-          "operation": "multiply",
-          "scope": "last",
-          "value": 0.8
-        }
-      ],
-      "name": "NVDA -20%",
-      "parent_world_id": "1c173df3e201b5767a7d6941119cfd71baec3d09103dd06ae1cb7a9eb30f96a4",
-      "world_id": "7e8ba84ba71fa7f18d1935f3fa6c37c2053069dc47a82904af7a049c33b626ab"
-    },
-    {
-      "as_of": "2025-11-28T23:59:59Z",
-      "datasets": {
-        "commodities": "0e75fe92e97d967dabff60b2a8d21fcbcee1bcc1ea96deec166a77f0267ecdeb",
-        "prices": "8a154449d677c202f4aa94cadee9ccf4c19fee4c4e63f0b5d9933adc685e52a5",
-        "rates": "c38711fd1d3154190d45ebde7ec1f233b8fbf3728cea43bd05e5bf42f59a3ac0"
-      },
-      "depth": 1,
-      "interventions": [
-        {
-          "column": "NVDA",
-          "dataset": "prices",
-          "operation": "multiply",
-          "scope": "last",
-          "value": 0.9
-        },
-        {
-          "column": "AMD",
-          "dataset": "prices",
-          "operation": "multiply",
-          "scope": "last",
-          "value": 0.9
-        },
-        {
-          "column": "TSM",
-          "dataset": "prices",
-          "operation": "multiply",
-          "scope": "last",
-          "value": 0.9
-        }
-      ],
-      "name": "NVDA, AMD and TSM -10%",
-      "parent_world_id": "1c173df3e201b5767a7d6941119cfd71baec3d09103dd06ae1cb7a9eb30f96a4",
-      "world_id": "d7360c9b879bf6b13ed2f3e5e4b24dbf2d20c6d3244ffc1a77a5289ae43c9452"
-    },
-    {
-      "as_of": "2025-11-28T23:59:59Z",
-      "datasets": {
-        "commodities": "b1afcf848f430048a78bfc29bce33a76ceee10edc10a9361ca62d1658fb48196",
-        "prices": "f31bd1339ce620b71c251caecfdf42029ae0c61c5c2b9224ca249d2e0a51fc28",
-        "rates": "c38711fd1d3154190d45ebde7ec1f233b8fbf3728cea43bd05e5bf42f59a3ac0"
-      },
-      "depth": 1,
-      "interventions": [
-        {
-          "column": "wti",
-          "dataset": "commodities",
-          "operation": "multiply",
-          "scope": "last",
-          "value": 1.3
-        }
-      ],
-      "name": "WTI +30%",
-      "parent_world_id": "1c173df3e201b5767a7d6941119cfd71baec3d09103dd06ae1cb7a9eb30f96a4",
-      "world_id": "d4ee7d2b22bcb4a6432ca675c82c785ef4b5265972753e34ddb3bd305cb86784"
-    },
-    {
-      "as_of": "2025-11-28T23:59:59Z",
-      "datasets": {
-        "commodities": "0e75fe92e97d967dabff60b2a8d21fcbcee1bcc1ea96deec166a77f0267ecdeb",
-        "prices": "0131691beb8e058265aa95dcb5ca76263e81eb804ddf78e48856afe5916de7c4",
-        "rates": "e7bf738f8f8f2fbcdf73b78d52a453f2d0688e6d792a7c1e2c84c079e65ef336"
-      },
-      "depth": 2,
-      "interventions": [
-        {
-          "column": "fed_funds",
-          "dataset": "rates",
-          "operation": "add",
-          "scope": "last",
-          "value": -0.5
-        }
-      ],
-      "name": "NVDA -20%, then Fed funds -50 bp",
-      "parent_world_id": "7e8ba84ba71fa7f18d1935f3fa6c37c2053069dc47a82904af7a049c33b626ab",
-      "world_id": "ef36e0daf76952ec3872925ac952c467ab953ca442355391ad069c8353881796"
-    }
-  ],
-  "note": "A seeded synthetic base world that demonstrates forking, diffing and thesis survival. No market data and no market claim.",
-  "root": "1c173df3e201b5767a7d6941119cfd71baec3d09103dd06ae1cb7a9eb30f96a4",
-  "scenarios": {
-    "fed_cut_50bp": {
-      "label": "Fed funds -50 bp",
-      "note": "declared scenario shock; an assumption, not a forecast",
-      "shocks": [
-        {
-          "column": "fed_funds",
-          "dataset": "rates",
-          "operation": "add",
-          "scope": "last",
-          "value": -0.5
-        }
-      ]
-    },
-    "nvda_down_20": {
-      "label": "NVDA -20%",
-      "note": "declared scenario shock; an assumption, not a forecast",
-      "shocks": [
-        {
-          "column": "NVDA",
-          "dataset": "prices",
-          "operation": "multiply",
-          "scope": "last",
-          "value": 0.8
-        }
-      ]
-    },
-    "oil_up_30": {
-      "label": "WTI +30%",
-      "note": "declared scenario shock; an assumption, not a forecast",
-      "shocks": [
-        {
-          "column": "wti",
-          "dataset": "commodities",
-          "operation": "multiply",
-          "scope": "last",
-          "value": 1.3
-        }
-      ]
-    },
-    "semis_down_10": {
-      "label": "NVDA, AMD and TSM -10%",
-      "note": "declared scenario shock; an assumption, not a forecast",
-      "shocks": [
-        {
-          "column": "NVDA",
-          "dataset": "prices",
-          "operation": "multiply",
-          "scope": "last",
-          "value": 0.9
-        },
-        {
-          "column": "AMD",
-          "dataset": "prices",
-          "operation": "multiply",
-          "scope": "last",
-          "value": 0.9
-        },
-        {
-          "column": "TSM",
-          "dataset": "prices",
-          "operation": "multiply",
-          "scope": "last",
-          "value": 0.9
-        }
-      ]
-    }
-  },
-  "schema": "world-fork-demo/1",
-  "theses": {
-    "easing_regime": {
-      "flipped": [],
-      "root_decision": "REJECT",
-      "rule": "ACCEPT when the latest visible policy rate is below 3.5% and oil is below its 60-session mean.",
-      "survives": true,
-      "worlds": {
-        "1c173df3e201b5767a7d6941119cfd71baec3d09103dd06ae1cb7a9eb30f96a4": {
-          "decision": "REJECT",
-          "metrics": {
-            "fed_funds": 3.83,
-            "wti_vs_60d_mean": 0.035137
-          },
-          "reason": "condition not met"
-        },
-        "2b6ffb33db07368460740572d5a4ac54e287fd0fdc024fd21e3f5c51cd841c6e": {
-          "decision": "REJECT",
-          "metrics": {
-            "fed_funds": 3.33,
-            "wti_vs_60d_mean": 0.035137
-          },
-          "reason": "condition not met"
-        },
-        "7e8ba84ba71fa7f18d1935f3fa6c37c2053069dc47a82904af7a049c33b626ab": {
-          "decision": "REJECT",
-          "metrics": {
-            "fed_funds": 3.83,
-            "wti_vs_60d_mean": 0.035137
-          },
-          "reason": "condition not met"
-        },
-        "d4ee7d2b22bcb4a6432ca675c82c785ef4b5265972753e34ddb3bd305cb86784": {
-          "decision": "REJECT",
-          "metrics": {
-            "fed_funds": 3.83,
-            "wti_vs_60d_mean": 0.338749
-          },
-          "reason": "condition not met"
-        },
-        "d7360c9b879bf6b13ed2f3e5e4b24dbf2d20c6d3244ffc1a77a5289ae43c9452": {
-          "decision": "REJECT",
-          "metrics": {
-            "fed_funds": 3.83,
-            "wti_vs_60d_mean": 0.035137
-          },
-          "reason": "condition not met"
-        },
-        "ef36e0daf76952ec3872925ac952c467ab953ca442355391ad069c8353881796": {
-          "decision": "REJECT",
-          "metrics": {
-            "fed_funds": 3.33,
-            "wti_vs_60d_mean": 0.035137
-          },
-          "reason": "condition not met"
-        }
+     "columns": {
+      "fed_funds": {
+       "changed_rows": 1,
+       "first_changed_row": 9,
+       "max_abs_delta": 0.5
       }
-    },
-    "semis_momentum": {
-      "flipped": [
-        "7e8ba84ba71fa7f18d1935f3fa6c37c2053069dc47a82904af7a049c33b626ab",
-        "d7360c9b879bf6b13ed2f3e5e4b24dbf2d20c6d3244ffc1a77a5289ae43c9452",
-        "ef36e0daf76952ec3872925ac952c467ab953ca442355391ad069c8353881796"
-      ],
-      "root_decision": "ACCEPT",
-      "rule": "ACCEPT when NVDA's 21-session return is positive and beats AMD's.",
-      "survives": false,
-      "worlds": {
-        "1c173df3e201b5767a7d6941119cfd71baec3d09103dd06ae1cb7a9eb30f96a4": {
-          "decision": "ACCEPT",
-          "metrics": {
-            "amd_21d": -0.112138,
-            "nvda_21d": 0.040673
-          },
-          "reason": "NVDA 21-session return positive and above AMD's"
-        },
-        "2b6ffb33db07368460740572d5a4ac54e287fd0fdc024fd21e3f5c51cd841c6e": {
-          "decision": "ACCEPT",
-          "metrics": {
-            "amd_21d": -0.112138,
-            "nvda_21d": 0.040673
-          },
-          "reason": "NVDA 21-session return positive and above AMD's"
-        },
-        "7e8ba84ba71fa7f18d1935f3fa6c37c2053069dc47a82904af7a049c33b626ab": {
-          "decision": "REJECT",
-          "metrics": {
-            "amd_21d": -0.112138,
-            "nvda_21d": -0.167462
-          },
-          "reason": "condition not met"
-        },
-        "d4ee7d2b22bcb4a6432ca675c82c785ef4b5265972753e34ddb3bd305cb86784": {
-          "decision": "ACCEPT",
-          "metrics": {
-            "amd_21d": -0.112138,
-            "nvda_21d": 0.040673
-          },
-          "reason": "NVDA 21-session return positive and above AMD's"
-        },
-        "d7360c9b879bf6b13ed2f3e5e4b24dbf2d20c6d3244ffc1a77a5289ae43c9452": {
-          "decision": "REJECT",
-          "metrics": {
-            "amd_21d": -0.200924,
-            "nvda_21d": -0.063394
-          },
-          "reason": "condition not met"
-        },
-        "ef36e0daf76952ec3872925ac952c467ab953ca442355391ad069c8353881796": {
-          "decision": "REJECT",
-          "metrics": {
-            "amd_21d": -0.112138,
-            "nvda_21d": -0.167462
-          },
-          "reason": "condition not met"
-        }
-      }
+     },
+     "name": "rates",
+     "status": "changed",
+     "visible_rows": [
+      10,
+      10
+     ]
     }
+   ],
+   "interventions_only_in_a": [],
+   "interventions_only_in_b": [
+    {
+     "column": "fed_funds",
+     "dataset": "rates",
+     "operation": "add",
+     "scope": "last",
+     "value": -0.5
+    }
+   ],
+   "relation": "child"
+  },
+  {
+   "a": "1c173df3e201b5767a7d6941119cfd71baec3d09103dd06ae1cb7a9eb30f96a4",
+   "b": "d4ee7d2b22bcb4a6432ca675c82c785ef4b5265972753e34ddb3bd305cb86784",
+   "datasets": [
+    {
+     "columns": {
+      "wti": {
+       "changed_rows": 1,
+       "first_changed_row": 236,
+       "max_abs_delta": 18.637500000000003
+      }
+     },
+     "name": "commodities",
+     "status": "changed",
+     "visible_rows": [
+      237,
+      237
+     ]
+    },
+    {
+     "columns": {},
+     "name": "prices",
+     "status": "identical",
+     "visible_rows": [
+      237,
+      237
+     ]
+    },
+    {
+     "columns": {},
+     "name": "rates",
+     "status": "identical",
+     "visible_rows": [
+      10,
+      10
+     ]
+    }
+   ],
+   "interventions_only_in_a": [],
+   "interventions_only_in_b": [
+    {
+     "column": "wti",
+     "dataset": "commodities",
+     "operation": "multiply",
+     "scope": "last",
+     "value": 1.3
+    }
+   ],
+   "relation": "child"
+  },
+  {
+   "a": "1c173df3e201b5767a7d6941119cfd71baec3d09103dd06ae1cb7a9eb30f96a4",
+   "b": "7e8ba84ba71fa7f18d1935f3fa6c37c2053069dc47a82904af7a049c33b626ab",
+   "datasets": [
+    {
+     "columns": {},
+     "name": "commodities",
+     "status": "identical",
+     "visible_rows": [
+      237,
+      237
+     ]
+    },
+    {
+     "columns": {
+      "NVDA": {
+       "changed_rows": 1,
+       "first_changed_row": 236,
+       "max_abs_delta": 37.5496
+      }
+     },
+     "name": "prices",
+     "status": "changed",
+     "visible_rows": [
+      237,
+      237
+     ]
+    },
+    {
+     "columns": {},
+     "name": "rates",
+     "status": "identical",
+     "visible_rows": [
+      10,
+      10
+     ]
+    }
+   ],
+   "interventions_only_in_a": [],
+   "interventions_only_in_b": [
+    {
+     "column": "NVDA",
+     "dataset": "prices",
+     "operation": "multiply",
+     "scope": "last",
+     "value": 0.8
+    }
+   ],
+   "relation": "child"
+  },
+  {
+   "a": "1c173df3e201b5767a7d6941119cfd71baec3d09103dd06ae1cb7a9eb30f96a4",
+   "b": "d7360c9b879bf6b13ed2f3e5e4b24dbf2d20c6d3244ffc1a77a5289ae43c9452",
+   "datasets": [
+    {
+     "columns": {},
+     "name": "commodities",
+     "status": "identical",
+     "visible_rows": [
+      237,
+      237
+     ]
+    },
+    {
+     "columns": {
+      "AMD": {
+       "changed_rows": 1,
+       "first_changed_row": 236,
+       "max_abs_delta": 8.728369999999998
+      },
+      "NVDA": {
+       "changed_rows": 1,
+       "first_changed_row": 236,
+       "max_abs_delta": 18.7748
+      },
+      "TSM": {
+       "changed_rows": 1,
+       "first_changed_row": 236,
+       "max_abs_delta": 12.846419999999995
+      }
+     },
+     "name": "prices",
+     "status": "changed",
+     "visible_rows": [
+      237,
+      237
+     ]
+    },
+    {
+     "columns": {},
+     "name": "rates",
+     "status": "identical",
+     "visible_rows": [
+      10,
+      10
+     ]
+    }
+   ],
+   "interventions_only_in_a": [],
+   "interventions_only_in_b": [
+    {
+     "column": "AMD",
+     "dataset": "prices",
+     "operation": "multiply",
+     "scope": "last",
+     "value": 0.9
+    },
+    {
+     "column": "NVDA",
+     "dataset": "prices",
+     "operation": "multiply",
+     "scope": "last",
+     "value": 0.9
+    },
+    {
+     "column": "TSM",
+     "dataset": "prices",
+     "operation": "multiply",
+     "scope": "last",
+     "value": 0.9
+    }
+   ],
+   "relation": "child"
+  },
+  {
+   "a": "7e8ba84ba71fa7f18d1935f3fa6c37c2053069dc47a82904af7a049c33b626ab",
+   "b": "ef36e0daf76952ec3872925ac952c467ab953ca442355391ad069c8353881796",
+   "datasets": [
+    {
+     "columns": {},
+     "name": "commodities",
+     "status": "identical",
+     "visible_rows": [
+      237,
+      237
+     ]
+    },
+    {
+     "columns": {},
+     "name": "prices",
+     "status": "identical",
+     "visible_rows": [
+      237,
+      237
+     ]
+    },
+    {
+     "columns": {
+      "fed_funds": {
+       "changed_rows": 1,
+       "first_changed_row": 9,
+       "max_abs_delta": 0.5
+      }
+     },
+     "name": "rates",
+     "status": "changed",
+     "visible_rows": [
+      10,
+      10
+     ]
+    }
+   ],
+   "interventions_only_in_a": [],
+   "interventions_only_in_b": [
+    {
+     "column": "fed_funds",
+     "dataset": "rates",
+     "operation": "add",
+     "scope": "last",
+     "value": -0.5
+    }
+   ],
+   "relation": "child"
   }
+ ],
+ "generator": {
+  "as_of": "2025-11-28T23:59:59Z",
+  "script": "scripts/build_world_fork_demo.py",
+  "seed": 20251128
+ },
+ "label": "SYNTHETIC",
+ "nested_example": "ef36e0daf76952ec3872925ac952c467ab953ca442355391ad069c8353881796",
+ "nodes": [
+  {
+   "as_of": "2025-11-28T23:59:59Z",
+   "datasets": {
+    "commodities": "0e75fe92e97d967dabff60b2a8d21fcbcee1bcc1ea96deec166a77f0267ecdeb",
+    "prices": "f31bd1339ce620b71c251caecfdf42029ae0c61c5c2b9224ca249d2e0a51fc28",
+    "rates": "c38711fd1d3154190d45ebde7ec1f233b8fbf3728cea43bd05e5bf42f59a3ac0"
+   },
+   "depth": 0,
+   "interventions": [],
+   "name": "synthetic-base",
+   "parent_world_id": null,
+   "world_id": "1c173df3e201b5767a7d6941119cfd71baec3d09103dd06ae1cb7a9eb30f96a4"
+  },
+  {
+   "as_of": "2025-11-28T23:59:59Z",
+   "datasets": {
+    "commodities": "0e75fe92e97d967dabff60b2a8d21fcbcee1bcc1ea96deec166a77f0267ecdeb",
+    "prices": "f31bd1339ce620b71c251caecfdf42029ae0c61c5c2b9224ca249d2e0a51fc28",
+    "rates": "e7bf738f8f8f2fbcdf73b78d52a453f2d0688e6d792a7c1e2c84c079e65ef336"
+   },
+   "depth": 1,
+   "interventions": [
+    {
+     "column": "fed_funds",
+     "dataset": "rates",
+     "operation": "add",
+     "scope": "last",
+     "value": -0.5
+    }
+   ],
+   "name": "Fed funds -50 bp",
+   "parent_world_id": "1c173df3e201b5767a7d6941119cfd71baec3d09103dd06ae1cb7a9eb30f96a4",
+   "world_id": "2b6ffb33db07368460740572d5a4ac54e287fd0fdc024fd21e3f5c51cd841c6e"
+  },
+  {
+   "as_of": "2025-11-28T23:59:59Z",
+   "datasets": {
+    "commodities": "0e75fe92e97d967dabff60b2a8d21fcbcee1bcc1ea96deec166a77f0267ecdeb",
+    "prices": "0131691beb8e058265aa95dcb5ca76263e81eb804ddf78e48856afe5916de7c4",
+    "rates": "c38711fd1d3154190d45ebde7ec1f233b8fbf3728cea43bd05e5bf42f59a3ac0"
+   },
+   "depth": 1,
+   "interventions": [
+    {
+     "column": "NVDA",
+     "dataset": "prices",
+     "operation": "multiply",
+     "scope": "last",
+     "value": 0.8
+    }
+   ],
+   "name": "NVDA -20%",
+   "parent_world_id": "1c173df3e201b5767a7d6941119cfd71baec3d09103dd06ae1cb7a9eb30f96a4",
+   "world_id": "7e8ba84ba71fa7f18d1935f3fa6c37c2053069dc47a82904af7a049c33b626ab"
+  },
+  {
+   "as_of": "2025-11-28T23:59:59Z",
+   "datasets": {
+    "commodities": "0e75fe92e97d967dabff60b2a8d21fcbcee1bcc1ea96deec166a77f0267ecdeb",
+    "prices": "8a154449d677c202f4aa94cadee9ccf4c19fee4c4e63f0b5d9933adc685e52a5",
+    "rates": "c38711fd1d3154190d45ebde7ec1f233b8fbf3728cea43bd05e5bf42f59a3ac0"
+   },
+   "depth": 1,
+   "interventions": [
+    {
+     "column": "NVDA",
+     "dataset": "prices",
+     "operation": "multiply",
+     "scope": "last",
+     "value": 0.9
+    },
+    {
+     "column": "AMD",
+     "dataset": "prices",
+     "operation": "multiply",
+     "scope": "last",
+     "value": 0.9
+    },
+    {
+     "column": "TSM",
+     "dataset": "prices",
+     "operation": "multiply",
+     "scope": "last",
+     "value": 0.9
+    }
+   ],
+   "name": "NVDA, AMD and TSM -10%",
+   "parent_world_id": "1c173df3e201b5767a7d6941119cfd71baec3d09103dd06ae1cb7a9eb30f96a4",
+   "world_id": "d7360c9b879bf6b13ed2f3e5e4b24dbf2d20c6d3244ffc1a77a5289ae43c9452"
+  },
+  {
+   "as_of": "2025-11-28T23:59:59Z",
+   "datasets": {
+    "commodities": "b1afcf848f430048a78bfc29bce33a76ceee10edc10a9361ca62d1658fb48196",
+    "prices": "f31bd1339ce620b71c251caecfdf42029ae0c61c5c2b9224ca249d2e0a51fc28",
+    "rates": "c38711fd1d3154190d45ebde7ec1f233b8fbf3728cea43bd05e5bf42f59a3ac0"
+   },
+   "depth": 1,
+   "interventions": [
+    {
+     "column": "wti",
+     "dataset": "commodities",
+     "operation": "multiply",
+     "scope": "last",
+     "value": 1.3
+    }
+   ],
+   "name": "WTI +30%",
+   "parent_world_id": "1c173df3e201b5767a7d6941119cfd71baec3d09103dd06ae1cb7a9eb30f96a4",
+   "world_id": "d4ee7d2b22bcb4a6432ca675c82c785ef4b5265972753e34ddb3bd305cb86784"
+  },
+  {
+   "as_of": "2025-11-28T23:59:59Z",
+   "datasets": {
+    "commodities": "0e75fe92e97d967dabff60b2a8d21fcbcee1bcc1ea96deec166a77f0267ecdeb",
+    "prices": "0131691beb8e058265aa95dcb5ca76263e81eb804ddf78e48856afe5916de7c4",
+    "rates": "e7bf738f8f8f2fbcdf73b78d52a453f2d0688e6d792a7c1e2c84c079e65ef336"
+   },
+   "depth": 2,
+   "interventions": [
+    {
+     "column": "fed_funds",
+     "dataset": "rates",
+     "operation": "add",
+     "scope": "last",
+     "value": -0.5
+    }
+   ],
+   "name": "NVDA -20%, then Fed funds -50 bp",
+   "parent_world_id": "7e8ba84ba71fa7f18d1935f3fa6c37c2053069dc47a82904af7a049c33b626ab",
+   "world_id": "ef36e0daf76952ec3872925ac952c467ab953ca442355391ad069c8353881796"
+  }
+ ],
+ "note": "A seeded synthetic base world that demonstrates forking, diffing and thesis survival. No market data and no market claim.",
+ "root": "1c173df3e201b5767a7d6941119cfd71baec3d09103dd06ae1cb7a9eb30f96a4",
+ "scenarios": {
+  "fed_cut_50bp": {
+   "label": "Fed funds -50 bp",
+   "note": "declared scenario shock; an assumption, not a forecast",
+   "shocks": [
+    {
+     "column": "fed_funds",
+     "dataset": "rates",
+     "operation": "add",
+     "scope": "last",
+     "value": -0.5
+    }
+   ]
+  },
+  "nvda_down_20": {
+   "label": "NVDA -20%",
+   "note": "declared scenario shock; an assumption, not a forecast",
+   "shocks": [
+    {
+     "column": "NVDA",
+     "dataset": "prices",
+     "operation": "multiply",
+     "scope": "last",
+     "value": 0.8
+    }
+   ]
+  },
+  "oil_up_30": {
+   "label": "WTI +30%",
+   "note": "declared scenario shock; an assumption, not a forecast",
+   "shocks": [
+    {
+     "column": "wti",
+     "dataset": "commodities",
+     "operation": "multiply",
+     "scope": "last",
+     "value": 1.3
+    }
+   ]
+  },
+  "semis_down_10": {
+   "label": "NVDA, AMD and TSM -10%",
+   "note": "declared scenario shock; an assumption, not a forecast",
+   "shocks": [
+    {
+     "column": "NVDA",
+     "dataset": "prices",
+     "operation": "multiply",
+     "scope": "last",
+     "value": 0.9
+    },
+    {
+     "column": "AMD",
+     "dataset": "prices",
+     "operation": "multiply",
+     "scope": "last",
+     "value": 0.9
+    },
+    {
+     "column": "TSM",
+     "dataset": "prices",
+     "operation": "multiply",
+     "scope": "last",
+     "value": 0.9
+    }
+   ]
+  }
+ },
+ "schema": "world-fork-demo/1",
+ "theses": {
+  "easing_regime": {
+   "flipped": [],
+   "root_decision": "REJECT",
+   "rule": "ACCEPT when the latest visible policy rate is below 3.5% and oil is below its 60-session mean.",
+   "survives": true,
+   "worlds": {
+    "1c173df3e201b5767a7d6941119cfd71baec3d09103dd06ae1cb7a9eb30f96a4": {
+     "decision": "REJECT",
+     "metrics": {
+      "fed_funds": 3.83,
+      "wti_vs_60d_mean": 0.035137
+     },
+     "reason": "condition not met"
+    },
+    "2b6ffb33db07368460740572d5a4ac54e287fd0fdc024fd21e3f5c51cd841c6e": {
+     "decision": "REJECT",
+     "metrics": {
+      "fed_funds": 3.33,
+      "wti_vs_60d_mean": 0.035137
+     },
+     "reason": "condition not met"
+    },
+    "7e8ba84ba71fa7f18d1935f3fa6c37c2053069dc47a82904af7a049c33b626ab": {
+     "decision": "REJECT",
+     "metrics": {
+      "fed_funds": 3.83,
+      "wti_vs_60d_mean": 0.035137
+     },
+     "reason": "condition not met"
+    },
+    "d4ee7d2b22bcb4a6432ca675c82c785ef4b5265972753e34ddb3bd305cb86784": {
+     "decision": "REJECT",
+     "metrics": {
+      "fed_funds": 3.83,
+      "wti_vs_60d_mean": 0.338749
+     },
+     "reason": "condition not met"
+    },
+    "d7360c9b879bf6b13ed2f3e5e4b24dbf2d20c6d3244ffc1a77a5289ae43c9452": {
+     "decision": "REJECT",
+     "metrics": {
+      "fed_funds": 3.83,
+      "wti_vs_60d_mean": 0.035137
+     },
+     "reason": "condition not met"
+    },
+    "ef36e0daf76952ec3872925ac952c467ab953ca442355391ad069c8353881796": {
+     "decision": "REJECT",
+     "metrics": {
+      "fed_funds": 3.33,
+      "wti_vs_60d_mean": 0.035137
+     },
+     "reason": "condition not met"
+    }
+   }
+  },
+  "semis_momentum": {
+   "flipped": [
+    "7e8ba84ba71fa7f18d1935f3fa6c37c2053069dc47a82904af7a049c33b626ab",
+    "d7360c9b879bf6b13ed2f3e5e4b24dbf2d20c6d3244ffc1a77a5289ae43c9452",
+    "ef36e0daf76952ec3872925ac952c467ab953ca442355391ad069c8353881796"
+   ],
+   "root_decision": "ACCEPT",
+   "rule": "ACCEPT when NVDA's 21-session return is positive and beats AMD's.",
+   "survives": false,
+   "worlds": {
+    "1c173df3e201b5767a7d6941119cfd71baec3d09103dd06ae1cb7a9eb30f96a4": {
+     "decision": "ACCEPT",
+     "metrics": {
+      "amd_21d": -0.112138,
+      "nvda_21d": 0.040673
+     },
+     "reason": "NVDA 21-session return positive and above AMD's"
+    },
+    "2b6ffb33db07368460740572d5a4ac54e287fd0fdc024fd21e3f5c51cd841c6e": {
+     "decision": "ACCEPT",
+     "metrics": {
+      "amd_21d": -0.112138,
+      "nvda_21d": 0.040673
+     },
+     "reason": "NVDA 21-session return positive and above AMD's"
+    },
+    "7e8ba84ba71fa7f18d1935f3fa6c37c2053069dc47a82904af7a049c33b626ab": {
+     "decision": "REJECT",
+     "metrics": {
+      "amd_21d": -0.112138,
+      "nvda_21d": -0.167462
+     },
+     "reason": "condition not met"
+    },
+    "d4ee7d2b22bcb4a6432ca675c82c785ef4b5265972753e34ddb3bd305cb86784": {
+     "decision": "ACCEPT",
+     "metrics": {
+      "amd_21d": -0.112138,
+      "nvda_21d": 0.040673
+     },
+     "reason": "NVDA 21-session return positive and above AMD's"
+    },
+    "d7360c9b879bf6b13ed2f3e5e4b24dbf2d20c6d3244ffc1a77a5289ae43c9452": {
+     "decision": "REJECT",
+     "metrics": {
+      "amd_21d": -0.200924,
+      "nvda_21d": -0.063394
+     },
+     "reason": "condition not met"
+    },
+    "ef36e0daf76952ec3872925ac952c467ab953ca442355391ad069c8353881796": {
+     "decision": "REJECT",
+     "metrics": {
+      "amd_21d": -0.112138,
+      "nvda_21d": -0.167462
+     },
+     "reason": "condition not met"
+    }
+   }
+  }
+ }
 }
