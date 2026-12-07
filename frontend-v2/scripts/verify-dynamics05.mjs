@@ -255,6 +255,11 @@ function staticProblems(V) {
           `${sid}: Holm multiplier ${nt.holm_multiplier} != ${mult}`,
         );
         want(near(nt.spa_p_holm, sb.spa_p_holm) && near(nt.alpha, alpha), `${sid}: NT p/alpha`);
+        // The Holm SE is mult x SE(raw p) only when this series sets its own Holm value.
+        want(
+          near(sb.spa_p_holm, Math.round(Math.min(1, mult * sb.spa_p) * 1e4) / 1e4, 0, 1e-9),
+          `${sid}: Holm p ${sb.spa_p_holm} is not its own step-down product; the SE would be mislabelled`,
+        );
         want(near(nt.margin, margin, 1e-8, 1e-12), `${sid}: NT margin ${nt.margin} != ${margin}`);
         want(near(nt.mc_se_holm, mult * se), `${sid}: NT Holm SE ${nt.mc_se_holm} != ${mult * se}`);
         want(nt.count === Math.round(sb.spa_p * reps), `${sid}: NT count ${nt.count}`);

@@ -3,6 +3,9 @@ import { SERIES_SHORT } from "./contracts";
 import { Panel, T, V } from "./shared";
 import { fixed } from "./format";
 
+/** Header copy bound to the exported spec value, so a spec change cannot leave a stale label. */
+const pctLabel = (x: number) => `${Math.round(x * 100)}%`;
+
 /** Holdout scoreboard for one published series, read from the frozen holdout files via the export. */
 export function Scoreboard({ load, sid }: { load: D05Load; sid: SeriesId }) {
   const { view } = load;
@@ -165,10 +168,13 @@ export function Scoreboard({ load, sid }: { load: D05Load; sid: SeriesId }) {
                 <th scope="col">QLIKE</th>
                 <th scope="col">Dev QLIKE</th>
                 <th scope="col">RMSE (vol)</th>
-                <th scope="col">80% coverage [90% CI]</th>
+                <th scope="col">
+                  {pctLabel(view.scoreboard.nominal_coverage)} coverage [
+                  {pctLabel(view.scoreboard.coverage_ci)} CI]
+                </th>
                 <th scope="col">Calibration</th>
                 <th scope="col">MCS p</th>
-                <th scope="col">In 90% MCS</th>
+                <th scope="col">In {pctLabel(1 - view.scoreboard.mcs_alpha)} MCS</th>
                 <th scope="col">Stability</th>
               </tr>
             </thead>

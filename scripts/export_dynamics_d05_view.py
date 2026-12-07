@@ -166,8 +166,11 @@ def near_threshold(verdicts: dict[str, Any]) -> dict[str, Any]:
     for rank, sid in enumerate(order):
         mult = m - rank
         p, p_holm = raw[sid], float(verdicts[sid]["spa_p_holm"])
-        if p_holm < round(min(1.0, mult * p), 4) - 1e-12:
-            raise ExportError(sid + ": Holm SPA p below its own step-down product")
+        own = round(min(1.0, mult * p), 4)
+        if abs(p_holm - own) > 1e-12:
+            # The SE below is mult x SE(own raw p); it is only valid when this series sets its own
+            # Holm value. If the running max came from another series, refuse rather than mislabel.
+            raise ExportError(f"{sid}: Holm SPA p {p_holm} is not its own step-down product {own}")
         se = math.sqrt(p * (1.0 - p) / reps)
         margin = alpha - p_holm
         near = abs(margin) <= 2.0 * mult * se

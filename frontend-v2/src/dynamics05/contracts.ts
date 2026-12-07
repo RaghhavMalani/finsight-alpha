@@ -198,6 +198,8 @@ export type D05View = {
     mcs_alpha: number;
     spa_alpha: number;
     reps: number;
+    nominal_coverage: number;
+    coverage_ci: number;
     series: Record<SeriesId, SeriesScore>;
   };
   near_threshold: {
@@ -263,6 +265,11 @@ export function parseD05View(value: unknown): D05View {
   if (!v.claim_flags || Object.values(v.claim_flags).some((f) => f !== false))
     fail("a claim flag is not false");
   if (JSON.stringify(v.series_order) !== JSON.stringify(SERIES)) fail("unexpected series");
+  for (const k of ["mcs_alpha", "spa_alpha", "nominal_coverage", "coverage_ci"] as const) {
+    const x = v.scoreboard?.[k];
+    if (typeof x !== "number" || !(x > 0 && x < 1))
+      fail(`scoreboard ${k} missing or out of (0, 1)`);
+  }
   for (const sid of SERIES) {
     if (!v.scoreboard?.series?.[sid]?.rows?.length) fail(`no scoreboard for ${sid}`);
     if (typeof v.near_threshold?.series?.[sid]?.near !== "boolean")
