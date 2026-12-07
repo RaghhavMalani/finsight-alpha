@@ -11,6 +11,7 @@ import pytest
 from scripts import freeze_dynamics_d0_5_1 as freeze_mod
 from scripts import verify_dynamics_d0_5_1 as verify
 from src.dynamics_d05.data import data_root
+from src.dynamics_d05.preregistration import normalized_sha256
 from src.licensing.registry import ADDITIONAL_PUBLIC_RESEARCH_SOURCES, publication_license
 from src.data.license_policy import PUBLIC_RESEARCH_SOURCES, derived_publication_license
 
@@ -29,10 +30,20 @@ def _copy(tmp: Path) -> Path:
 
 
 def _edit(root: Path, rel: str, fn) -> None:
+    """Edit a JSON file the way a careful tamperer would: re-hash it in freeze.json too.
+
+    The anchored freeze sha is bypassed in these tests (expected_freeze=None), so the hash check
+    cannot catch the edit and only the specific guard under test can.
+    """
     path = root / rel
     obj = json.loads(path.read_text(encoding="utf-8"))
     fn(obj)
     path.write_text(json.dumps(obj, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    fz = root / "eval/dynamics_d051/freeze.json"
+    freeze = json.loads(fz.read_text(encoding="utf-8"))
+    if rel in freeze["files"]:
+        freeze["files"][rel] = normalized_sha256(path)
+        fz.write_text(json.dumps(freeze, indent=1, sort_keys=True) + "\n", encoding="utf-8")
 
 
 def test_committed_artifact_verifies():
@@ -63,31 +74,54 @@ def test_registry_never_shadows_the_sealed_policy():
 
 SABOTAGE = [
     ("eval/dynamics_d051/series-us_small.json", lambda o: o["verdict"].__setitem__("label", "BEATS_PERSISTENCE"),
-     "label"),
-    ("eval/dynamics_d051/series-us_small.json", lambda o: o["verdict"].__setitem__("spa_p_holm", 0.017), "Holm"),
-    ("eval/dynamics_d051/series-us_small.json", lambda o: o["near_threshold"].__setitem__("near", False), "near"),
+     "label does not follow"),
+    ("eval/dynamics_d051/series-us_small.json", lambda o: o["verdict"].__setitem__("spa_p_holm", 0.017),
+     "own step-down product"),
+    ("eval/dynamics_d051/series-us_small.json", lambda o: o["near_threshold"].__setitem__("near", False),
+     "near-threshold flag"),
     ("eval/dynamics_d051/series-us_hitec.json", lambda o: o["claim_flags"].__setitem__("predictive_validity", True),
-     "claim"),
+     "a claim flag is true"),
+    ("eval/dynamics_d051/series-us_hitec.json", lambda o: o["licence"].__setitem__("basis", "anything goes"),
+     "licence entry differs"),
     ("eval/dynamics_d051/report.json",
-     lambda o: o["sensitivity_families"]["french_pair"].__setitem__("decisive", True), "decisive"),
-    ("eval/dynamics_d051/report.json", lambda o: o["status"].__setitem__("label", "CONFIRMATORY"), "EXPLORATORY"),
-    ("eval/dynamics_d05/freeze.json", lambda o: o.__setitem__("general", "NONE"), "D0.5 freeze"),
+     lambda o: o["sensitivity_families"]["french_pair"].__setitem__("decisive", True), "marked decisive"),
+    ("eval/dynamics_d051/report.json", lambda o: o["status"].__setitem__("label", "CONFIRMATORY"),
+     "must be labelled EXPLORATORY"),
+    ("eval/dynamics_d05/freeze.json", lambda o: o.__setitem__("general", "NONE"), "D0.5 freeze changed"),
 ]
 
 
 @pytest.mark.parametrize("rel,fn,expect", SABOTAGE, ids=[s[2] for s in SABOTAGE])
-def test_sabotage_is_caught(tmp_path, rel, fn, expect):
+def test_sabotage_is_caught_by_its_own_guard(tmp_path, rel, fn, expect):
+    root = _copy(tmp_path)
+    assert verify.problems(root, expected_freeze=None) == []
+    _edit(root, rel, fn)
+    bad = verify.problems(root, expected_freeze=None)
+    assert not any("frozen file changed" in b for b in bad), bad  # the re-hash defeated the hash check
+    assert any(expect in b for b in bad), bad
+
+
+def test_rehashed_freeze_is_caught_by_the_anchor(tmp_path):
     root = _copy(tmp_path)
     assert verify.problems(root) == []
-    _edit(root, rel, fn)
-    bad = verify.problems(root)
-    assert bad and any(expect.lower() in b.lower() or "changed" in b for b in bad), bad
+    _edit(root, "eval/dynamics_d051/series-us_small.json", lambda o: o["verdict"].__setitem__("label", "X"))
+    assert any("anchored freeze" in b for b in verify.problems(root))
 
 
 def test_raw_series_key_is_caught(tmp_path):
     root = _copy(tmp_path)
     _edit(root, "eval/dynamics_d051/series-us_small.json", lambda o: o.__setitem__("returns", [0.01]))
-    assert any("raw" in b for b in verify.problems(root))
+    assert any("raw series keys" in b for b in verify.problems(root, expected_freeze=None))
+
+
+@pytest.mark.parametrize("status", ["NOT_GRANTED", "REVOKED", "EXPIRED"])
+def test_a_sealed_or_org_denial_stands(monkeypatch, status):
+    from src.licensing import registry
+
+    key = "ken-french:industry10-daily"
+    monkeypatch.setattr(registry, "derived_publication_license",
+                        lambda k, org=None: {"status": status, "permitted_uses": [], "dataset_key": k})
+    assert registry.publication_license(key, 7)["status"] == status
 
 
 @pytest.mark.skipif(not (data_root() / "local-only-results" / "holdout-report.json").is_file(),

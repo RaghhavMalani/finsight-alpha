@@ -2,15 +2,22 @@
 
 The sealed policy is byte-frozen by the factor and Risk Manager freezes, so new registrations
 live here and are consulted only after it. A key may be registered in one place, never both:
-``publication_license`` refuses a key that the sealed policy already resolves, so an entry here
-can never weaken or shadow a sealed decision.
+``publication_license`` answers from here only when the sealed policy has *no* decision for the key
+(UNVERIFIED or NOT_REGISTERED). Any sealed decision, including an organisation's NOT_GRANTED,
+revoked or expired grant, stands, so an entry here can never weaken or shadow a sealed decision.
 """
 
 from __future__ import annotations
 
 from typing import Any
 
-from src.data.license_policy import ACTIVE, PUBLIC_RESEARCH_SOURCES, derived_publication_license
+from src.data.license_policy import (
+    ACTIVE,
+    NOT_REGISTERED,
+    PUBLIC_RESEARCH_SOURCES,
+    UNVERIFIED,
+    derived_publication_license,
+)
 
 FRENCH_LIBRARY = "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html"
 
@@ -42,10 +49,13 @@ if _overlap:  # pragma: no cover - import-time guard
     raise RuntimeError("keys registered twice: " + ", ".join(sorted(_overlap)))
 
 
+_NO_DECISION = frozenset({UNVERIFIED, NOT_REGISTERED})
+
+
 def publication_license(dataset_key: str, organization_id: int | None = None) -> dict[str, Any]:
     """The sealed policy's answer, or this registry's for keys the sealed policy does not know."""
     sealed = derived_publication_license(dataset_key, organization_id)
-    if sealed.get("status") == ACTIVE and "publish_derived" in sealed.get("permitted_uses", []):
+    if sealed.get("status") not in _NO_DECISION:  # ACTIVE, or a sealed/org denial: it stands
         return sealed
     if dataset_key in ADDITIONAL_PUBLIC_RESEARCH_SOURCES:
         return {"status": ACTIVE, "permitted_uses": ["publish_derived"], "dataset_key": dataset_key,

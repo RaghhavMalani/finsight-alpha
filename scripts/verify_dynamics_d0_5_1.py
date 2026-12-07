@@ -1,8 +1,8 @@
 """Verify the frozen ``dynamics-d0.5.1`` artifact from the committed files alone (no local data).
 
-Checks: every frozen file against freeze.json; the parent D0.5 freeze is byte-identical to the
+Checks: freeze.json against its anchored sha; every frozen file against freeze.json; the parent D0.5 freeze is byte-identical to the
 one D0.5.1 names; each licence key resolves ACTIVE with publish_derived; each decisive label
-follows the frozen D0.5 rule from its Holm p-values; each Holm p is at least its step-down product;
+follows the frozen D0.5 rule from its Holm p-values; each Holm p equals its own step-down product;
 the near-threshold note and both sensitivity families recompute; nothing is decisive that was
 chosen after the results; every claim flag is false; no raw prices or returns are published.
 Exit 1 with the list of problems on any failure.
@@ -23,6 +23,9 @@ from src.dynamics_d05 import spec  # noqa: E402
 from src.dynamics_d05.metrics import holm  # noqa: E402
 from src.dynamics_d05.preregistration import normalized_sha256  # noqa: E402
 from src.licensing.registry import publication_license  # noqa: E402
+
+# Anchors freeze.json itself, so a series edit plus a re-hashed freeze.json is still caught.
+EXPECTED_FREEZE_SHA256 = "f9c9f84aa4d67971ead3667fc6e9db126a52430e15b8691b6291dbee64e10cf8"
 
 EVAL_REL = "eval/dynamics_d051"
 PARENT_FREEZE = "eval/dynamics_d05/freeze.json"
@@ -45,12 +48,15 @@ def _keys(obj: Any) -> set[str]:
     return set()
 
 
-def problems(root: Path = ROOT) -> list[str]:
+def problems(root: Path = ROOT, *, expected_freeze: str | None = EXPECTED_FREEZE_SHA256) -> list[str]:
     root = Path(root)
     out: list[str] = []
     want = lambda ok, msg: ok or out.append(msg)  # noqa: E731
     base = root / EVAL_REL
     freeze = json.loads((base / "freeze.json").read_text(encoding="utf-8"))
+    if expected_freeze is not None:
+        want(normalized_sha256(base / "freeze.json") == expected_freeze,
+             "freeze.json is not the anchored freeze (EXPECTED_FREEZE_SHA256)")
     for name, digest in freeze["files"].items():
         path = root / name
         want(path.is_file() and normalized_sha256(path) == digest, f"frozen file changed or missing: {name}")
@@ -70,6 +76,8 @@ def problems(root: Path = ROOT) -> list[str]:
         lic = publication_license(s["licence"]["dataset_key"])
         want(lic["status"] == "ACTIVE" and "publish_derived" in lic["permitted_uses"], f"{sid}: licence not active")
         want(s["licence"]["status"] == lic["status"], f"{sid}: recorded licence status differs")
+        want(all(s["licence"].get(k) == lic.get(k) for k in ("attribution", "terms_url", "basis")),
+             f"{sid}: recorded licence entry differs from the registry")
         want(not (_keys(s) & RAW_KEYS), f"{sid}: raw series keys published")
         want(all(v is False for v in s["claim_flags"].values()), f"{sid}: a claim flag is true")
         want("yahoo" not in json.dumps(s).lower() and "yfinance" not in json.dumps(s).lower(), f"{sid}: yfinance")
@@ -77,7 +85,9 @@ def problems(root: Path = ROOT) -> list[str]:
         want(v["decisive"] is True and v["family"].startswith("local-only scope"), f"{sid}: decisive family")
         mult = v["spa_holm_multiplier"]
         want(1 <= mult <= len(spec.LOCAL_ONLY_SERIES), f"{sid}: Holm multiplier out of range")
-        want(v["spa_p_holm"] >= round(min(1.0, mult * v["spa_p"]), 4) - 1e-9, f"{sid}: Holm p below its product")
+        # Equality, not >=: the near-threshold SE is mult x SE(own p), valid only if this series sets its Holm p.
+        want(abs(v["spa_p_holm"] - round(min(1.0, mult * v["spa_p"]), 4)) < 1e-9,
+             f"{sid}: Holm p is not its own step-down product")
         want(v["label"] == _label(v["spa_p_holm"], v["benchmark_mcs_p_holm"]), f"{sid}: label does not follow")
         want(report["verdicts"][sid]["label"] == v["label"] == freeze["verdicts"][sid], f"{sid}: verdict restated")
         nt = s["near_threshold"]

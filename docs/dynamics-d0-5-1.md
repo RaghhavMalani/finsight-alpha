@@ -9,7 +9,8 @@ Each is a labelled research proxy, never the ETF. `dynamics-d0.5` is untouched; 
 ## What changed
 
 - **Licence.** `ken-french:size-portfolios-daily` and `ken-french:industry10-daily` are registered in `src/licensing/registry.py` on the owner's decision of 2026-12-07. They use the same terms as `ken-french:daily-factors`: attributed derived publication only, no raw CRSP redistribution.
-  - `src/data/license_policy.py` is byte-sealed by the factor and Risk Manager freezes, so the registry lives beside it. It is consulted only for keys the sealed policy does not resolve, and it refuses a key registered in both places.
+  - `src/data/license_policy.py` is byte-sealed by the factor and Risk Manager freezes, so the registry lives beside it. It answers only when the sealed policy has no decision for a key (UNVERIFIED or NOT_REGISTERED). Any sealed decision stands, including an organisation's NOT_GRANTED, revoked or expired grant. It refuses a key registered in both places.
+  - The freeze does not hash the registry, so registering a later key cannot break it. Each series file carries its licence entry, and the verifier checks that entry against the registry.
 - **Nothing was re-scored.** The numbers are the 2026-12-01 local-only run's own result files. Their SHA-256, and those of the input captures, are recorded. The run binds the D0.5 seal and spec. The raw bytes stay in the user data dir.
 
 ## Decisive labels: the family fixed before the run
@@ -51,4 +52,5 @@ All claim flags are false. The tests were already counted in the D0.5 ledger (lo
   - the near-threshold note;
   - both sensitivity families;
   - that every claim flag is false and no raw series is published.
-- `tests/test_dynamics_d051.py` adds sabotage cases. Each one must be caught: a flipped label, a family marked decisive, a tampered p, a claim flag set true, and a changed D0.5 freeze.
+- `scripts/verify_dynamics_d0_5_1.py` anchors `freeze.json` by its sha (`EXPECTED_FREEZE_SHA256`), as D0.5 does. A series edit followed by a re-hashed `freeze.json` is still caught.
+- `tests/test_dynamics_d051.py` adds sabotage cases. Each tamper also re-hashes `freeze.json` and the anchor is bypassed, so each case must be caught by its own guard: a flipped label, a family marked decisive, a Holm p that is not its own step-down product, the near flag, a claim flag set true, a changed licence entry, the EXPLORATORY status and a changed D0.5 freeze. A separate test checks that the anchor catches a re-hashed freeze, and that an organisation's licence denial stands.

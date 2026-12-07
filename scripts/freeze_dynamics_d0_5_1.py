@@ -45,8 +45,10 @@ PARENT_REPORT = "eval/dynamics_d05/holdout-report.json"
 FREEZE_NAME = "freeze.json"
 SERIES = {"us_hitec": "local:fr_hitec", "us_small": "local:fr_small"}
 LOCKED_FAMILY = "local-only scope of dynamics-d0.5: Holm across its six series, fixed before the run"
-CODE = ("src/licensing/__init__.py", "src/licensing/registry.py", "scripts/freeze_dynamics_d0_5_1.py",
-        "scripts/verify_dynamics_d0_5_1.py", "docs/dynamics-d0-5-1.md")
+# Only the generator is hashed. The licence registry is not: a later key registration must not break
+# this freeze (each series file carries its licence entry, which the verifier checks against the
+# registry). The verifier is not: it anchors this freeze's own sha, which would be circular.
+CODE = ("scripts/freeze_dynamics_d0_5_1.py",)
 CLAIM_FLAGS = {"causal_identification": False, "economic_utility": False, "etf_level_claim": False,
                "predictive_validity": False}
 NEAR_RULE = ("NEAR_THRESHOLD when |alpha - Holm SPA p| <= 2 Monte Carlo SEs of the Holm p. "
