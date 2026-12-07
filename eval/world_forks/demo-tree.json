@@ -1,5 +1,5 @@
 {
- "body_sha256": "964df77267fbd095ea8fab54ff75ff6baf0de80373d5d1dc12a8d25d7ac173ce",
+ "body_sha256": "95816fd6ff1315132591dcf0d6f7f659789d50f3d5d54d1966a21160f29d707b",
  "diffs": [
   {
    "a": "1c173df3e201b5767a7d6941119cfd71baec3d09103dd06ae1cb7a9eb30f96a4",
@@ -41,7 +41,13 @@
    ],
    "interventions_only_in_a": [],
    "interventions_only_in_b": [
-    "[('column', 'fed_funds'), ('dataset', 'rates'), ('operation', 'add'), ('scope', 'last'), ('value', -0.5)]"
+    {
+     "column": "fed_funds",
+     "dataset": "rates",
+     "operation": "add",
+     "scope": "last",
+     "value": -0.5
+    }
    ],
    "relation": "child"
   },
@@ -85,7 +91,13 @@
    ],
    "interventions_only_in_a": [],
    "interventions_only_in_b": [
-    "[('column', 'wti'), ('dataset', 'commodities'), ('operation', 'multiply'), ('scope', 'last'), ('value', 1.3)]"
+    {
+     "column": "wti",
+     "dataset": "commodities",
+     "operation": "multiply",
+     "scope": "last",
+     "value": 1.3
+    }
    ],
    "relation": "child"
   },
@@ -129,7 +141,13 @@
    ],
    "interventions_only_in_a": [],
    "interventions_only_in_b": [
-    "[('column', 'NVDA'), ('dataset', 'prices'), ('operation', 'multiply'), ('scope', 'last'), ('value', 0.8)]"
+    {
+     "column": "NVDA",
+     "dataset": "prices",
+     "operation": "multiply",
+     "scope": "last",
+     "value": 0.8
+    }
    ],
    "relation": "child"
   },
@@ -183,9 +201,27 @@
    ],
    "interventions_only_in_a": [],
    "interventions_only_in_b": [
-    "[('column', 'AMD'), ('dataset', 'prices'), ('operation', 'multiply'), ('scope', 'last'), ('value', 0.9)]",
-    "[('column', 'NVDA'), ('dataset', 'prices'), ('operation', 'multiply'), ('scope', 'last'), ('value', 0.9)]",
-    "[('column', 'TSM'), ('dataset', 'prices'), ('operation', 'multiply'), ('scope', 'last'), ('value', 0.9)]"
+    {
+     "column": "AMD",
+     "dataset": "prices",
+     "operation": "multiply",
+     "scope": "last",
+     "value": 0.9
+    },
+    {
+     "column": "NVDA",
+     "dataset": "prices",
+     "operation": "multiply",
+     "scope": "last",
+     "value": 0.9
+    },
+    {
+     "column": "TSM",
+     "dataset": "prices",
+     "operation": "multiply",
+     "scope": "last",
+     "value": 0.9
+    }
    ],
    "relation": "child"
   },
@@ -229,7 +265,13 @@
    ],
    "interventions_only_in_a": [],
    "interventions_only_in_b": [
-    "[('column', 'fed_funds'), ('dataset', 'rates'), ('operation', 'add'), ('scope', 'last'), ('value', -0.5)]"
+    {
+     "column": "fed_funds",
+     "dataset": "rates",
+     "operation": "add",
+     "scope": "last",
+     "value": -0.5
+    }
    ],
    "relation": "child"
   }

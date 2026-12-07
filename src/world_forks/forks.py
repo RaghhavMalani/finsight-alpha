@@ -160,8 +160,8 @@ def diff_worlds(a: MarketWorld, b: MarketWorld, tree: WorldTree | None = None) -
     With a tree, interventions are compared cumulatively along each lineage, so a fork-of-fork
     shows every assumption that separates it from the other world, not just its last edge.
     """
-    ia = {_key(i) for i in cumulative_interventions(a, tree)}
-    ib = {_key(i) for i in cumulative_interventions(b, tree)}
+    ia = {_key(i): i.to_dict() for i in cumulative_interventions(a, tree)}
+    ib = {_key(i): i.to_dict() for i in cumulative_interventions(b, tree)}
     datasets = []
     for name in sorted(set(a.datasets) | set(b.datasets)):
         if name not in a.datasets or name not in b.datasets:
@@ -189,7 +189,8 @@ def diff_worlds(a: MarketWorld, b: MarketWorld, tree: WorldTree | None = None) -
         row["status"] = "changed" if row["columns"] else "identical"
         datasets.append(row)
     return {"a": a.world_id, "b": b.world_id, "relation": _relation(tree, a, b),
-            "interventions_only_in_a": sorted(ia - ib), "interventions_only_in_b": sorted(ib - ia),
+            "interventions_only_in_a": [ia[k] for k in sorted(set(ia) - set(ib))],
+            "interventions_only_in_b": [ib[k] for k in sorted(set(ib) - set(ia))],
             "datasets": datasets}
 
 
