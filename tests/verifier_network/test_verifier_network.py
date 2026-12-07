@@ -51,64 +51,109 @@ def test_power_pass_fail_and_missing():
 
 # --------------------------------------------------------------------------- multiple testing
 def _mined(n_trials: int, t: int = 750, seed: int = 20261207):
-    """The best of ``n_trials`` skill-less strategies, with every trial and its p in the ledger."""
+    """The best of ``n_trials`` skill-less strategies. The harness records every trial's p, Sharpe
+    and returns fingerprint in the ledger as it evaluates it."""
     rets = _rng(seed).normal(0, 0.01, size=(t, n_trials))
     sharpes = rets.mean(0) / rets.std(0, ddof=1)
     best = int(np.argmax(sharpes))
     ledger = TrialLedger("mined")
     keys = [ledger.record({"strategy": i}, p_value=float(sps.ttest_1samp(rets[:, i], 0).pvalue),
-                          sharpe=float(sharpes[i])) for i in range(n_trials)]
+                          sharpe=float(sharpes[i]), data=rets[:, i]) for i in range(n_trials)]
     p = float(sps.ttest_1samp(rets[:, best], 0).pvalue)
     return rets[:, best], sharpes, best, ledger, p, keys[best]
+
+
+def _losses(n_models: int, *, seed: int = 1, real: bool = False, t: int = 600):
+    """Per-origin losses for ``n_models`` tried forecasters; with ``real`` the last one is genuinely better."""
+    rng = _rng(seed)
+    base = rng.normal(1.0, 0.3, t) ** 2
+    cols = [base + rng.normal(0, 0.1, t) for _ in range(n_models - int(real))]
+    if real:
+        cols.append(base * 0.7)
+    trials = np.column_stack(cols)
+    ledger = TrialLedger("forecasters")
+    keys = [ledger.record({"m": j}, data=trials[:, j]) for j in range(n_models)]
+    return base, trials, ledger, keys
 
 
 def test_data_mined_winner_is_rejected():
     r, sharpes, best, ledger, p, key = _mined(200)
     assert p < 0.05  # the winner looks significant on its own
-    res = MultipleTesting().verify(_claim(claim_id=key, p_value=p, ledger=ledger, n_hypotheses_declared=200, sharpe=sharpes[best],
-                                          trial_sharpes=sharpes, returns=r))
+    res = MultipleTesting().verify(_claim(claim_id=key, p_value=p, ledger=ledger, n_hypotheses_declared=200,
+                                          sharpe=sharpes[best], trial_sharpes=sharpes, returns=r))
     by = {c.code: c.passed for c in res.checks}
     assert res.status == S.FAIL and by["fwer"] is False and by["deflated_sharpe"] is False
 
 
 def test_under_reported_search_is_caught():
-    _, _, _, ledger, p, _ = _mined(50)
-    res = MultipleTesting().verify(_claim(p_value=p, ledger=ledger, n_hypotheses_declared=1))
+    _, _, _, ledger, p, key = _mined(50)
+    res = MultipleTesting().verify(_claim(claim_id=key, p_value=p, ledger=ledger, n_hypotheses_declared=1))
     assert any(c.code == "ledger_count" and not c.passed for c in res.checks)
 
 
 def test_planted_signal_survives_correction():
     rng = _rng()
+    noise = rng.normal(0, 0.01, size=(750, 49))
     r = rng.normal(0.004, 0.01, size=750)
-    sharpes = np.r_[rng.normal(0, 0.03, 49), r.mean() / r.std(ddof=1)]
     ledger = TrialLedger("planted")
-    keys = [ledger.record({"s": i}, sharpe=float(sharpes[i])) for i in range(50)]
+    for i in range(49):
+        ledger.record({"s": i}, p_value=float(sps.ttest_1samp(noise[:, i], 0).pvalue),
+                      sharpe=float(noise[:, i].mean() / noise[:, i].std(ddof=1)), data=noise[:, i])
     p = float(sps.ttest_1samp(r, 0).pvalue)
-    res = MultipleTesting().verify(_claim(claim_id=keys[-1], p_value=p, ledger=ledger, n_hypotheses_declared=50, sharpe=sharpes[-1],
-                                          trial_sharpes=sharpes, returns=r))
+    key = ledger.record("signal", p_value=p, sharpe=float(r.mean() / r.std(ddof=1)), data=r)
+    res = MultipleTesting().verify(_claim(claim_id=key, p_value=p, ledger=ledger, n_hypotheses_declared=50,
+                                          sharpe=float(r.mean() / r.std(ddof=1)), returns=r))
     assert res.status == S.PASS, res.to_dict()
 
 
-def _ledger_upto(full: TrialLedger, n: int) -> TrialLedger:
-    out = TrialLedger(full.scope)
-    for e in full.entries[:n]:
-        out.record(e["config"])
-    return out
+def test_one_preregistered_test_passes_with_a_one_entry_ledger():
+    r = _rng(9).normal(0.004, 0.01, size=500)
+    p = float(sps.ttest_1samp(r, 0).pvalue)
+    ledger = TrialLedger("prereg")
+    key = ledger.record("the one test", p_value=p, sharpe=float(r.mean() / r.std(ddof=1)), data=r)
+    res = MultipleTesting().verify(_claim(claim_id=key, p_value=p, ledger=ledger, sharpe=float(r.mean() / r.std(ddof=1)),
+                                          returns=r))
+    assert res.status == S.PASS, res.to_dict()
 
 
 def test_spa_over_noise_models_fails_and_real_model_passes():
-    rng = np.random.default_rng(1)  # own stream: SPA at alpha 0.05 is itself a 5% test
-    base = rng.normal(1.0, 0.3, 600) ** 2
-    noise = np.column_stack([base + rng.normal(0, 0.1, 600) for _ in range(20)])
-    ledger = TrialLedger("spa")
-    keys = [ledger.record({"m": i}) for i in range(21)]
-    res = MultipleTesting(spa_reps=500).verify(_claim(claim_id=keys[0], ledger=_ledger_upto(ledger, 20),
-                                                      trial_losses=noise, baseline_losses={"naive": base}))
+    base, noise, ledger, keys = _losses(20)
+    res = MultipleTesting(spa_reps=500).verify(_claim(claim_id=keys[0], ledger=ledger, trial_losses=noise,
+                                                      baseline_losses={"naive": base}))
     assert res.status == S.FAIL
-    better = np.column_stack([noise, base * 0.7])
+    base, better, ledger, keys = _losses(21, real=True)
     ok = MultipleTesting(spa_reps=500).verify(_claim(claim_id=keys[-1], ledger=ledger, trial_losses=better,
-                                                     baseline_losses={"naive": base}))
-    assert ok.status == S.PASS
+                                                     model_losses=better[:, -1], baseline_losses={"naive": base}))
+    assert ok.status == S.PASS, ok.to_dict()
+
+
+def test_spa_columns_must_be_the_ledgers_trials():
+    base, noise, ledger, keys = _losses(50, seed=4)
+    winner = int(np.argmin(noise.mean(0)))
+    junk = np.column_stack([noise[:, winner]] + [base * 2.0] * 49)  # the winner plus easy-to-beat junk
+    res = MultipleTesting(spa_reps=300).verify(_claim(claim_id=keys[winner], ledger=ledger, trial_losses=junk,
+                                                      baseline_losses={"naive": base}))
+    assert res.status == S.FAIL and any(c.code == "loss_columns_match_ledger" and not c.passed for c in res.checks)
+    assert all(c.code != "spa" for c in res.checks)
+
+
+def test_spa_needs_a_loss_fingerprint_for_every_hypothesis_and_a_baseline():
+    base, noise, ledger, keys = _losses(20, seed=3)
+    for i in range(180):
+        ledger.record({"untracked": i})  # evaluated, but its losses were never fingerprinted
+    res = MultipleTesting(spa_reps=200).verify(_claim(claim_id=keys[0], ledger=ledger, trial_losses=noise,
+                                                      baseline_losses={"naive": base}))
+    assert res.status == S.NOT_MEASURED and any("loss fingerprint for every evaluated" in m for m in res.missing)
+    res = MultipleTesting().verify(_claim(claim_id=keys[0], ledger=ledger, trial_losses=noise))
+    assert res.status != S.PASS and any("baseline_losses" in m for m in res.missing)
+
+
+def test_a_mined_forecaster_with_only_model_losses_is_not_passed():
+    base, noise, ledger, keys = _losses(500, seed=5)
+    winner = int(np.argmin(noise.mean(0)))
+    res = MultipleTesting().verify(_claim(claim_id=keys[winner], ledger=ledger, n_hypotheses_declared=500,
+                                          model_losses=noise[:, winner], baseline_losses={"naive": base}))
+    assert res.status == S.NOT_MEASURED and any("selection-aware" in m for m in res.missing)
 
 
 def _ledger(fam: dict[str, float]) -> TrialLedger:
@@ -123,27 +168,42 @@ def test_family_holm_and_bh_come_from_the_ledger():
     res = MultipleTesting().verify(_claim(claim_id="c", p_value=0.004, ledger=_ledger(fam), n_hypotheses_declared=3))
     assert res.status == S.PASS and "ledger" in {c.code: c.message for c in res.checks}["fwer"]
     fam_big = fam | {f"x{i}": 0.5 for i in range(40)}
-    assert MultipleTesting().verify(_claim(p_value=0.004, ledger=_ledger(fam_big))).status == S.FAIL
+    assert MultipleTesting().verify(_claim(claim_id="c", p_value=0.004, ledger=_ledger(fam_big))).status == S.FAIL
 
 
 def test_padding_the_family_with_fake_small_p_values_does_not_help():
-    # Producer-supplied family, 99 fake 1e-10 p-values: Holm would give 0.04. Without a ledger
-    # holding them, the correction is Bonferroni with N = 100.
+    # A producer-supplied family padded with 99 fake 1e-10 p-values. The ledger holds only the
+    # claim's own p, so the correction is Bonferroni with N = 100 and the supplied family is refuted.
     ledger = TrialLedger("search")
-    ledger.record("c")
+    ledger.record("c", p_value=0.04)
     for i in range(99):
         ledger.record({"model": i})
     fam = {"c": 0.04} | {f"x{i}": 1e-10 for i in range(99)}
-    res = MultipleTesting().verify(_claim(p_value=0.04, family_p_values=fam, ledger=ledger))
+    res = MultipleTesting().verify(_claim(claim_id="c", p_value=0.04, family_p_values=fam, ledger=ledger))
     fwer = next(c for c in res.checks if c.code == "fwer")
     assert res.status == S.FAIL and not fwer.passed and fwer.details["adjusted_p"] == 1.0
 
 
 def test_a_claimed_p_that_differs_from_the_ledger_fails():
     ledger = _ledger({"c": 0.9, "d": 0.5})
-    res = MultipleTesting().verify(_claim(p_value=0.001, ledger=ledger, family_p_values={"c": 0.001, "d": 0.5}))
+    res = MultipleTesting().verify(_claim(claim_id="c", p_value=0.001, ledger=ledger,
+                                          family_p_values={"c": 0.001, "d": 0.5}))
     failed = {c.code for c in res.checks if not c.passed}
     assert res.status == S.FAIL and {"p_matches_ledger", "family_matches_ledger"} <= failed
+
+
+def test_a_claimed_p_the_ledger_never_recorded_is_not_graded():
+    ledger = TrialLedger("no p")
+    for i in range(100):
+        ledger.record({"m": i})
+    res = MultipleTesting().verify(_claim(claim_id=json_key({"m": 0}), p_value=1e-9, ledger=ledger))
+    assert res.status == S.NOT_MEASURED and all(c.code != "fwer" for c in res.checks)
+
+
+def json_key(config: dict) -> str:
+    import json
+
+    return json.dumps(config, sort_keys=True, default=str)
 
 
 def test_rerunning_a_hypothesis_keeps_its_largest_p():
@@ -163,7 +223,15 @@ def test_deflated_sharpe_never_reads_missing_trials_as_zero():
     one = MultipleTesting().verify(_claim(claim_id=key, ledger=bare, sharpe=sharpes[best],
                                           trial_sharpes=[sharpes[best]], returns=r))
     assert one.status == S.NOT_MEASURED and all(c.code != "deflated_sharpe" for c in one.checks)
-    assert any("recorded in the ledger for all 100" in m for m in one.missing)
+    assert any("recorded Sharpe for every evaluated" in m for m in one.missing)
+
+
+def test_failed_fits_do_not_block_a_sharpe_claim():
+    r, sharpes, best, ledger, _, key = _mined(100)
+    ledger.record({"strategy": "crashed"}, outcome="failed")  # no statistics, still counted in N
+    res = MultipleTesting().verify(_claim(claim_id=key, ledger=ledger, sharpe=sharpes[best], returns=r))
+    ds = next(c for c in res.checks if c.code == "deflated_sharpe")
+    assert "N = 101" in ds.message
 
 
 def test_fake_trial_sharpes_cannot_remove_the_deflation():
@@ -173,9 +241,16 @@ def test_fake_trial_sharpes_cannot_remove_the_deflation():
     failed = {c.code for c in res.checks if not c.passed}
     assert res.status == S.FAIL and {"trial_sharpes_match_ledger", "deflated_sharpe"} <= failed
     flat = TrialLedger("flat")
-    keys = [flat.record({"s": i}, sharpe=0.0) for i in range(199)] + [flat.record("w", sharpe=0.0)]
-    res = MultipleTesting().verify(_claim(claim_id=keys[-1], ledger=flat, sharpe=0.0, returns=np.r_[1.0, -1.0, 1.0, -1.0]))
+    x = np.r_[1.0, -1.0, 1.0, -1.0]
+    keys = [flat.record({"s": i}, sharpe=0.0, data=x) for i in range(199)] + [flat.record("w", sharpe=0.0, data=x)]
+    res = MultipleTesting().verify(_claim(claim_id=keys[-1], ledger=flat, sharpe=0.0, returns=x))
     assert res.status != S.PASS and any("dispersion" in m for m in res.missing)
+
+
+def test_tiled_returns_cannot_inflate_the_sample():
+    r, sharpes, best, ledger, _, key = _mined(200)
+    res = MultipleTesting().verify(_claim(claim_id=key, ledger=ledger, sharpe=sharpes[best], returns=np.tile(r, 40)))
+    assert res.status == S.FAIL and any(c.code == "returns_match_ledger" and not c.passed for c in res.checks)
 
 
 def test_partial_checks_are_never_a_pass():
@@ -184,7 +259,7 @@ def test_partial_checks_are_never_a_pass():
     for e in ledger.entries:
         bare.record(e["config"], p_value=e.get("p_value"))
     res = MultipleTesting().verify(_claim(claim_id=key, ledger=bare, sharpe=sharpes[best], returns=r))
-    assert res.status == S.NOT_MEASURED and res.missing
+    assert res.status != S.PASS and res.missing
 
 
 def test_a_claim_missing_from_the_ledger_fails():
@@ -198,17 +273,6 @@ def test_an_annualised_sharpe_against_daily_returns_fails():
     res = MultipleTesting().verify(_claim(claim_id=key, ledger=ledger, sharpe=sharpes[best] * np.sqrt(252),
                                           trial_sharpes=sharpes, returns=r))
     assert any(c.code == "sharpe_matches_returns" and not c.passed for c in res.checks)
-
-
-def test_spa_needs_a_loss_column_for_every_hypothesis():
-    rng = _rng(3)
-    base = rng.normal(1.0, 0.3, 300) ** 2
-    twenty = np.column_stack([base * 0.7 for _ in range(20)])
-    ledger = TrialLedger("big")
-    keys = [ledger.record({"m": i}) for i in range(200)]
-    res = MultipleTesting(spa_reps=200).verify(_claim(claim_id=keys[0], ledger=ledger, trial_losses=twenty,
-                                                      baseline_losses={"naive": base}))
-    assert res.status == S.NOT_MEASURED and any("200 hypotheses" in m for m in res.missing)
 
 
 def test_multiple_testing_needs_a_count():
@@ -347,4 +411,19 @@ def test_leaving_out_the_ledger_cannot_reach_verified_partial():
     assert net.run(_claim(p_value=0.001, **common)).verdict == "INCOMPLETE"
     # A declared count is not a ledger.
     assert net.run(_claim(p_value=0.001, n_hypotheses_declared=1, **common)).verdict == "INCOMPLETE"
-    assert net.run(_claim(**common)).verdict == "VERIFIED_PARTIAL"  # no search statistic: nothing to correct
+    # An equation is a search result too: without a ledger it cannot pass.
+    assert net.run(_claim(**common)).verdict == "INCOMPLETE"
+    one = TrialLedger("one equation")
+    one.record("eq")
+    assert net.run(_claim(claim_id="eq", ledger=one, **common)).verdict == "VERIFIED_PARTIAL"
+    # No search statistic at all: nothing to correct.
+    plain = dict(n_obs=1000, smallest_effect_of_interest=0.2, plausibility=(rule,), series=_rng(5).normal(size=500))
+    assert net.run(_claim(**plain)).verdict == "VERIFIED_PARTIAL"
+
+
+def test_a_mined_forecaster_cannot_reach_verified():
+    base, noise, ledger, keys = _losses(500, seed=5)
+    winner = int(np.argmin(noise.mean(0)))
+    claim = _claim(claim_id=keys[winner], ledger=ledger, n_hypotheses_declared=500, model_losses=noise[:, winner],
+                   baseline_losses={"naive": base})
+    assert VerifierNetwork().run(claim).verdict in {"INCOMPLETE", "REJECTED"}

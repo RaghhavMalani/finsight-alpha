@@ -18,6 +18,7 @@ from src.verifiers.core import CheckResult, VerificationStatus
 
 from . import stats
 from .claim import Claim, Parameter
+from .ledger import fingerprint
 
 
 @dataclass(frozen=True)
@@ -114,7 +115,8 @@ class MultipleTesting:
     name: str = "multiple_testing"
 
     def verify(self, c: Claim) -> NetworkResult:
-        ledger_n = c.ledger.n_hypotheses if c.ledger is not None else None
+        L = c.ledger
+        ledger_n = L.n_hypotheses if L is not None else None
         counts = [x for x in (ledger_n, c.n_hypotheses_declared,
                               len(c.family_p_values) if c.family_p_values else None) if x is not None]
         if not counts:
@@ -122,13 +124,15 @@ class MultipleTesting:
         n = max(counts)
         checks: list[CheckResult] = []
         missing: list[str] = []
-        ledger_p = c.ledger.p_values if c.ledger is not None else {}
-        ledger_sr = c.ledger.sharpes if c.ledger is not None else {}
-        searched = c.p_value is not None or c.sharpe is not None or c.trial_losses is not None
-        if c.ledger is None and searched:
+        ledger_p = L.p_values if L is not None else {}
+        ledger_sr = L.sharpes if L is not None else {}
+        ledger_fp = L.fingerprints if L is not None else {}
+        evaluated = L.evaluated if L is not None else set()
+        searched = any(x is not None for x in (c.p_value, c.sharpe, c.trial_losses, c.model_losses, c.equation))
+        if L is None and searched:
             missing.append("a search ledger (a declared count alone cannot be checked)")
-        if c.ledger is not None and searched:
-            known = {e["config"] for e in c.ledger.entries}
+        if L is not None and searched:
+            known = {e["config"] for e in L.entries}
             checks.append(CheckResult("claim_in_ledger", c.claim_id in known,
                                       f"claim {c.claim_id[:40]!r} " + ("is" if c.claim_id in known else "is not")
                                       + " a recorded hypothesis", {"ledger": ledger_n}))
@@ -136,31 +140,45 @@ class MultipleTesting:
             checks.append(CheckResult("ledger_count", c.n_hypotheses_declared >= ledger_n,
                                       f"declared {c.n_hypotheses_declared} hypotheses; the ledger counted {ledger_n}",
                                       {"declared": c.n_hypotheses_declared, "ledger": ledger_n}))
+
+        def matches_ledger(code: str, what: str, data: Any) -> None:
+            """The claim's own data must be the data the harness fingerprinted for it."""
+            want = ledger_fp.get(c.claim_id)
+            if L is None:
+                return
+            if want is None:
+                missing.append(f"the ledger's fingerprint of the claim's {what}")
+                return
+            got = fingerprint(data)
+            checks.append(CheckResult(code, got == want, f"the claim's {what} " + ("match" if got == want else
+                                      "differ from") + " the data the ledger fingerprinted", {"ledger": want[:16]}))
+
         if c.family_p_values is not None and ledger_p:
             same = set(c.family_p_values) == set(ledger_p) and all(
                 math.isclose(float(c.family_p_values[k]), ledger_p[k], rel_tol=1e-9, abs_tol=1e-12) for k in ledger_p)
             checks.append(CheckResult("family_matches_ledger", same,
                                       "supplied family p-values " + ("match" if same else "differ from") + " the ledger",
                                       {"supplied": len(c.family_p_values), "ledger": len(ledger_p)}))
-        if c.p_value is not None:
+        if c.p_value is not None and L is not None:
             own = ledger_p.get(c.claim_id)
-            if own is not None:
+            if own is None:
+                missing.append("the ledger's p-value for this claim (a producer's p alone is not graded)")
+            else:
                 checks.append(CheckResult("p_matches_ledger",
                                           math.isclose(own, float(c.p_value), rel_tol=1e-9, abs_tol=1e-12),
                                           f"claimed p {_f(c.p_value)}; the ledger recorded {_f(own)}",
                                           {"claimed": c.p_value, "ledger": own}))
-            if own is not None and ledger_n is not None and len(ledger_p) == ledger_n >= n:
-                adj = stats.holm(ledger_p)[c.claim_id]
-                q = stats.bh_qvalues(ledger_p)[c.claim_id]
-                basis = f"Holm across the ledger's {ledger_n} recorded p-values"
-            else:
-                adj = min(1.0, max(float(c.p_value), own or 0.0) * n)
-                q = None
-                basis = f"Bonferroni with N = {n} (the ledger does not hold every hypothesis's p)"
-            checks.append(CheckResult("fwer", adj < c.alpha, f"adjusted p {_f(adj)} ({basis})",
-                                      {"raw_p": c.p_value, "adjusted_p": _f(adj), "n_hypotheses": n}))
-            if q is not None:
-                checks.append(CheckResult("fdr", q < self.fdr, f"BH q {_f(q)} against {self.fdr}", {"q": _f(q)}))
+                if evaluated <= set(ledger_p) and len(ledger_p) >= n:
+                    adj = stats.holm(ledger_p)[c.claim_id]
+                    q = stats.bh_qvalues(ledger_p)[c.claim_id]
+                    basis = f"Holm across the ledger's {len(ledger_p)} recorded p-values"
+                else:
+                    adj, q = min(1.0, own * n), None
+                    basis = f"Bonferroni with N = {n} (the ledger does not hold every hypothesis's p)"
+                checks.append(CheckResult("fwer", adj < c.alpha, f"adjusted p {_f(adj)} ({basis})",
+                                          {"raw_p": c.p_value, "adjusted_p": _f(adj), "n_hypotheses": n}))
+                if q is not None:
+                    checks.append(CheckResult("fdr", q < self.fdr, f"BH q {_f(q)} against {self.fdr}", {"q": _f(q)}))
         if c.sharpe is not None:
             if c.returns is None or len(c.returns) < 3:
                 missing.append("returns of the selected trial (the Sharpe is recomputed from them)")
@@ -171,6 +189,7 @@ class MultipleTesting:
                                           abs(sr - float(c.sharpe)) <= max(0.01 * abs(sr), 1e-6),
                                           f"claimed per-period Sharpe {_f(c.sharpe)}; recomputed {_f(sr)}",
                                           {"claimed": _f(c.sharpe), "recomputed": _f(sr)}))
+                matches_ledger("returns_match_ledger", "returns", r)  # catches tiled or trimmed returns
                 own = ledger_sr.get(c.claim_id)
                 if own is not None:
                     checks.append(CheckResult("sharpe_matches_ledger", abs(own - sr) <= max(0.01 * abs(sr), 1e-6),
@@ -183,29 +202,52 @@ class MultipleTesting:
                     checks.append(CheckResult("trial_sharpes_match_ledger", same,
                                               "supplied trial Sharpes " + ("match" if same else "differ from") + " the ledger",
                                               {"supplied": len(supplied), "ledger": len(ledger_sr)}))
-                trials = list(ledger_sr.values())
-                k = len(trials)
-                if n > 1 and k < n:
-                    missing.append(f"trial Sharpes recorded in the ledger for all {n} hypotheses (got {k})")
+                trials = [ledger_sr[k] for k in sorted(evaluated) if k in ledger_sr]
+                lacking = sorted(evaluated - set(ledger_sr))
+                if L is None:
+                    pass  # already missing: a ledger
+                elif lacking:
+                    missing.append(f"a recorded Sharpe for every evaluated hypothesis ({len(lacking)} lack one)")
+                elif n > 1 and len(trials) < 2:
+                    missing.append("at least two recorded trial Sharpes for a search of N > 1")
                 elif n > 1 and float(np.var(trials, ddof=1)) <= 0:
                     missing.append("dispersion of the trial Sharpes (all identical across N > 1 trials)")
                 else:
-                    ds = stats.deflated_sharpe(sr, trials or [sr], max(n, k), r)
+                    # Variance from every evaluated trial; N counts failed fits too (conservative).
+                    ds = stats.deflated_sharpe(sr, trials or [sr], n, r)
                     checks.append(CheckResult("deflated_sharpe", ds["dsr"] >= self.dsr_min,
-                                              f"deflated Sharpe {_f(ds['dsr'])}; SR0 {_f(ds['sr0'])} per period",
-                                              {k_: _f(v) for k_, v in ds.items()}))
-        if c.trial_losses is not None and c.baseline_losses:
-            cols = int(np.asarray(c.trial_losses).shape[1])
-            if cols < n:
-                missing.append(f"trial_losses for all {n} hypotheses (got {cols} columns)")
-            else:
-                base = min(c.baseline_losses.values(), key=lambda a: float(np.mean(a)))
-                p = stats.spa_pvalue(base, c.trial_losses, block=max(self.spa_block, c.loss_horizon),
-                                     reps=self.spa_reps)
-                checks.append(CheckResult("spa", p < c.alpha, f"SPA p {_f(p)} over {cols} tried models",
-                                          {"spa_p": _f(p), "models": cols}))
+                                              f"deflated Sharpe {_f(ds['dsr'])}; SR0 {_f(ds['sr0'])} per period "
+                                              f"over N = {n}", {k_: _f(v) for k_, v in ds.items()}))
+        if c.model_losses is not None:
+            matches_ledger("losses_match_ledger", "per-origin losses", c.model_losses)
+        if c.trial_losses is not None:
+            if not c.baseline_losses:
+                missing.append("baseline_losses (SPA compares every tried model with the best naive baseline)")
+            elif L is not None:
+                cols = np.asarray(c.trial_losses, dtype=float)
+                lacking = sorted(evaluated - set(ledger_fp))
+                if lacking:
+                    missing.append(f"a loss fingerprint for every evaluated hypothesis ({len(lacking)} lack one)")
+                else:
+                    got = sorted(fingerprint(cols[:, j]) for j in range(cols.shape[1]))
+                    want = sorted(ledger_fp[k] for k in evaluated)
+                    same = got == want
+                    checks.append(CheckResult("loss_columns_match_ledger", same,
+                                              f"{cols.shape[1]} loss columns " + ("are" if same else "are not")
+                                              + f" exactly the {len(want)} evaluated trials in the ledger",
+                                              {"columns": int(cols.shape[1]), "evaluated": len(want)}))
+                    if same:
+                        base = min(c.baseline_losses.values(), key=lambda a: float(np.mean(a)))
+                        p = stats.spa_pvalue(base, cols, block=max(self.spa_block, c.loss_horizon),
+                                             reps=self.spa_reps)
+                        checks.append(CheckResult("spa", p < c.alpha, f"SPA p {_f(p)} over {cols.shape[1]} tried models",
+                                                  {"spa_p": _f(p), "models": int(cols.shape[1])}))
+        selection_aware = {"fwer", "deflated_sharpe", "spa"}
+        if searched and n > 1 and not selection_aware & {k.code for k in checks}:
+            missing.append(f"a selection-aware check (ledger p with Holm/Bonferroni, deflated Sharpe or SPA) "
+                           f"for a search of N = {n}")
         if not checks and not missing:
-            missing.append("p_value, sharpe+trial_sharpes+returns or trial_losses")
+            missing.append("p_value, sharpe+returns, trial_losses or model_losses")
         return NetworkResult.of(self.name, checks, missing)
 
 

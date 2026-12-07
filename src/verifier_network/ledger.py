@@ -7,6 +7,14 @@ from hashlib import sha256
 import json
 from typing import Any
 
+import numpy as np
+
+
+def fingerprint(data: Any) -> str:
+    """sha256 of a trial's data (returns or per-origin losses) as float64 bytes, with its length."""
+    a = np.ascontiguousarray(np.asarray(data, dtype=np.float64))
+    return sha256(str(a.shape).encode() + a.tobytes()).hexdigest()
+
 
 @dataclass
 class TrialLedger:
@@ -21,7 +29,7 @@ class TrialLedger:
     _entries: list[dict[str, Any]] = field(default_factory=list)
 
     def record(self, config: dict[str, Any] | str, outcome: str = "evaluated", *,
-               p_value: float | None = None, sharpe: float | None = None) -> str:
+               p_value: float | None = None, sharpe: float | None = None, data: Any = None) -> str:
         """Append one evaluation. The returned key is the hypothesis id a claim must use as claim_id.
 
         The search harness writes the ledger as it evaluates each configuration, not the producer
@@ -35,6 +43,9 @@ class TrialLedger:
             entry["p_value"] = float(p_value)
         if sharpe is not None:
             entry["sharpe"] = float(sharpe)
+        if data is not None:  # the trial's returns or losses, fingerprinted so they cannot be swapped later
+            entry["fingerprint"] = fingerprint(data)
+            entry["n_obs"] = int(np.asarray(data).shape[0])
         self._entries.append(entry)
         return key
 
@@ -59,6 +70,20 @@ class TrialLedger:
         for e in self._entries:
             if "sharpe" in e:
                 out[e["config"]] = min(out.get(e["config"], float("inf")), e["sharpe"])
+        return out
+
+    @property
+    def evaluated(self) -> set[str]:
+        """Hypotheses with at least one completed evaluation (a failed fit has no statistics)."""
+        return {e["config"] for e in self._entries if e["outcome"] == "evaluated"}
+
+    @property
+    def fingerprints(self) -> dict[str, str]:
+        """The first recorded data fingerprint per hypothesis."""
+        out: dict[str, str] = {}
+        for e in self._entries:
+            if "fingerprint" in e:
+                out.setdefault(e["config"], e["fingerprint"])
         return out
 
     @property

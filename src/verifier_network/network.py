@@ -7,8 +7,8 @@ the producer's code).
 
 Verdicts: any FAIL is REJECTED. VERIFIED needs every verifier measured (at least
 ``min_measured``). VERIFIED_PARTIAL needs ``min_measured`` and every *mandatory* verifier
-measured: ``multiple_testing`` is mandatory whenever the claim carries a p-value, a Sharpe or
-trial losses, and it then needs a search ledger, so leaving out the ledger cannot skip the
+measured: ``multiple_testing`` is mandatory whenever the claim carries a p-value, a Sharpe,
+trial or model losses, or an equation, and it then needs a search ledger, so leaving out the ledger cannot skip the
 anti-data-mining check. A verifier with any missing check is NOT_MEASURED, never a pass. Otherwise
 INCOMPLETE, with what is missing listed.
 """
@@ -62,8 +62,9 @@ class VerifierNetwork:
         statuses = [r.status for r in results]
         measured = sum(s != VerificationStatus.NOT_MEASURED for s in statuses)
         by = {r.verifier: r.status for r in results}
-        mandatory = {"multiple_testing"} if (claim.p_value is not None or claim.sharpe is not None
-                                             or claim.trial_losses is not None) else set()
+        searched = any(x is not None for x in (claim.p_value, claim.sharpe, claim.trial_losses,
+                                                claim.model_losses, claim.equation))
+        mandatory = {"multiple_testing"} if searched else set()
         mandatory_ok = claim.ledger is not None or not mandatory  # a declared count alone is not a ledger
         mandatory_ok = mandatory_ok and all(
             by.get(m, VerificationStatus.NOT_MEASURED) != VerificationStatus.NOT_MEASURED for m in mandatory)
