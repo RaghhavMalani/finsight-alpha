@@ -1,0 +1,26 @@
+{
+ "claim_flags": {
+  "causal_identification": false,
+  "economic_utility": false,
+  "etf_level_claim": false,
+  "predictive_validity": false
+ },
+ "files": {
+  "docs/dynamics-d0-5-1.md": "f32000fe2bc9ec505539897536d9868a7a00f7ac5f23712d1399cfa71a788169",
+  "eval/dynamics_d051/report.json": "c196382e0e8de86e30b3a27a28d36f708e0569319f46e7f4a0438efc8c7c84ca",
+  "eval/dynamics_d051/series-us_hitec.json": "bbc52d8a60bd41607dc79684038225baaceb7667962e38e28c5cedfc2e6debb3",
+  "eval/dynamics_d051/series-us_small.json": "62ec17473852f05f17d9149cac7098730c4912b8637b54e8e209225c90456295",
+  "scripts/freeze_dynamics_d0_5_1.py": "0550d0cb774a7c19e66fff02555fd527af7698114ad280345b8806f18b2ae3ed",
+  "scripts/verify_dynamics_d0_5_1.py": "f76e642569f62f055844181b351a92e8848a78d3b2a8d92ec208e00d3c69838c",
+  "src/licensing/__init__.py": "050132574414982370904fa42bd88df47eddb88420c06a27751a8a0f2c9e4d52",
+  "src/licensing/registry.py": "01a143ca8d29c86b8810458af969269070f2449a87bec2c3983265f710c353be"
+ },
+ "hash_rule": "sha256 of the file bytes after CRLF -> LF normalization",
+ "parent_freeze_sha256": "a8e9908ee7717fd2fee40d50e2a630c3555798ef54516149aebc617b369f2850",
+ "schema": "dynamics-d051/1-freeze",
+ "verdicts": {
+  "us_hitec": "NO_EVIDENCE_BEYOND_PERSISTENCE",
+  "us_small": "NO_EVIDENCE_BEYOND_PERSISTENCE"
+ },
+ "version": "dynamics-d0.5.1"
+}
