@@ -57,6 +57,22 @@ def _f(x: float) -> float:
     return float(f"{x:.6g}")
 
 
+def _baselines_match(c: Claim) -> tuple[list[CheckResult], list[str]]:
+    """The claim's baselines must be exactly the baselines the harness fingerprinted in the ledger:
+    the same names (none left out, none added) and the same per-origin losses."""
+    L = c.ledger
+    if L is None:
+        return [], ["a ledger that recorded the baselines"]
+    want = L.baselines
+    if not want:
+        return [], ["baseline losses recorded in the ledger (a producer's baselines alone are not graded)"]
+    got = {k: fingerprint(v) for k, v in (c.baseline_losses or {}).items()}
+    same = got == want
+    return [CheckResult("baselines_match_ledger", same,
+                        f"{len(got)} baselines " + ("match" if same else "differ from")
+                        + f" the {len(want)} the ledger recorded", {"supplied": sorted(got), "ledger": sorted(want)})], []
+
+
 # ----------------------------------------------------------------------------- power
 @dataclass(frozen=True)
 class StatisticalPower:
@@ -236,7 +252,21 @@ class MultipleTesting:
                                               f"{cols.shape[1]} loss columns " + ("are" if same else "are not")
                                               + f" exactly the {len(want)} evaluated trials in the ledger",
                                               {"columns": int(cols.shape[1]), "evaluated": len(want)}))
-                    if same:
+                    b_checks, b_missing = _baselines_match(c)
+                    checks += b_checks
+                    missing += b_missing
+                    own_fp = ledger_fp.get(c.claim_id)
+                    if own_fp is None:
+                        missing.append("the ledger's loss fingerprint for the claimed model")
+                    else:
+                        best = int(np.argmin(cols.mean(axis=0)))
+                        is_best = fingerprint(cols[:, best]) == own_fp
+                        # SPA tests the family's best model; it approves the claim only if that is the claim.
+                        checks.append(CheckResult("claim_is_best_tried", is_best,
+                                                  "the claimed model " + ("is" if is_best else "is not")
+                                                  + " the lowest-loss model tried (SPA tests that one)",
+                                                  {"best_column": best}))
+                    if same and b_checks and all(k.passed for k in b_checks):
                         base = min(c.baseline_losses.values(), key=lambda a: float(np.mean(a)))
                         p = stats.spa_pvalue(base, cols, block=max(self.spa_block, c.loss_horizon),
                                              reps=self.spa_reps)
@@ -301,8 +331,8 @@ class ParameterIdentifiability:
 class Stationarity:
     """ADF rejects a unit root and KPSS does not reject level stationarity.
 
-    statsmodels interpolates the KPSS p from a table and clips it to [0.01, 0.10]. At alpha >= 0.10
-    "p > alpha" can never hold, so the KPSS check is listed as missing there rather than failed.
+    statsmodels interpolates the KPSS p from a table and clips it to [0.01, 0.10]. The policy alpha
+    (at most 0.05) keeps "p > alpha" reachable.
     """
 
     min_n: int = 50
@@ -317,8 +347,6 @@ class Stationarity:
         r = stats.unit_root(x)
         checks = [CheckResult("adf", r["adf_p"] < c.alpha, f"ADF p {_f(r['adf_p'])} (unit root rejected below alpha)",
                               {"adf_p": _f(r["adf_p"])})]
-        if c.alpha >= 0.10:
-            return NetworkResult.of(self.name, checks, ["KPSS at alpha < 0.10 (its p is clipped to [0.01, 0.10])"])
         checks.append(CheckResult("kpss", r["kpss_p"] > c.alpha,
                                   f"KPSS p {_f(r['kpss_p'])} (stationarity kept above alpha; p clipped to [0.01, 0.10])",
                                   {"kpss_p": _f(r["kpss_p"])}))
@@ -356,15 +384,28 @@ class StructuralBreak:
 # ----------------------------------------------------------------------------- baselines
 @dataclass(frozen=True)
 class BaselineDominance:
-    """Lower mean loss than every naive baseline, significant by Diebold–Mariano (HAC, HLN)."""
+    """Lower mean loss than every naive baseline, significant by Diebold–Mariano (HAC, HLN).
+
+    The model's losses and every baseline's must be the ones the harness fingerprinted in the
+    ledger, so a weakened baseline (or a dropped strong one) cannot be swapped in.
+    """
 
     name: str = "baseline_dominance"
 
     def verify(self, c: Claim) -> NetworkResult:
         if c.model_losses is None or not c.baseline_losses:
             return NetworkResult.not_measured(self.name, "model_losses and baseline_losses")
-        checks = []
+        checks, missing = _baselines_match(c)
         m = np.asarray(c.model_losses, dtype=float)
+        own = c.ledger.fingerprints.get(c.claim_id) if c.ledger is not None else None
+        if c.ledger is not None and own is None:
+            missing.append("the ledger's fingerprint of the model's losses")
+        elif own is not None:
+            ok = fingerprint(m) == own
+            checks.append(CheckResult("model_losses_match_ledger", ok, "the model's losses "
+                                      + ("match" if ok else "differ from") + " the ledger's fingerprint", {}))
+        if missing or not all(k.passed for k in checks):
+            return NetworkResult.of(self.name, checks, missing)
         for name, base in sorted(c.baseline_losses.items()):
             b = np.asarray(base, dtype=float)
             if b.shape != m.shape:
@@ -373,7 +414,7 @@ class BaselineDominance:
             ok = dm["mean_diff"] < 0 and math.isfinite(dm["p"]) and dm["p"] < c.alpha
             checks.append(CheckResult(f"beats:{name}", ok, f"mean loss diff {_f(dm['mean_diff'])}, DM p {_f(dm['p'])}",
                                       {k: _f(v) for k, v in dm.items()}))
-        return NetworkResult.of(self.name, checks)
+        return NetworkResult.of(self.name, checks, missing)
 
 
 # ----------------------------------------------------------------------------- plausibility

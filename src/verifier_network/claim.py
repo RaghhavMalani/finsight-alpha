@@ -13,6 +13,9 @@ import numpy as np
 
 from .ledger import TrialLedger
 
+# The network owns the significance level. A claim may test at a stricter alpha, never a looser one.
+POLICY_ALPHA = 0.05
+
 
 @dataclass(frozen=True)
 class Parameter:
@@ -68,7 +71,7 @@ class Claim:
     p_value: float | None = None
     family_p_values: Mapping[str, float] | None = None  # includes this claim under claim_id
     n_hypotheses_declared: int | None = None
-    ledger: TrialLedger | None = None
+    ledger: TrialLedger | None = None  # set by the network from its registry; never the producer's own
     # Power
     n_obs: int | None = None
     smallest_effect_of_interest: float | None = None  # standardised (Cohen's d) for a mean test
@@ -89,3 +92,8 @@ class Claim:
     plausibility: tuple[PlausibilityRule, ...] = ()
     equation: Equation | None = None
     extra: Mapping[str, object] = field(default_factory=dict)
+    scope: str | None = None  # the search scope whose ledger (in the harness registry) holds this claim
+
+    def __post_init__(self) -> None:
+        if not 0.0 < float(self.alpha) <= POLICY_ALPHA:
+            raise ValueError(f"alpha {self.alpha} is looser than the network's policy alpha {POLICY_ALPHA}")

@@ -27,6 +27,22 @@ class TrialLedger:
 
     scope: str
     _entries: list[dict[str, Any]] = field(default_factory=list)
+    _baselines: dict[str, dict[str, Any]] = field(default_factory=dict)
+
+    def record_baseline(self, name: str, losses: Any) -> str:
+        """Fingerprint a naive baseline's per-origin losses. Baselines are not hypotheses: they do
+        not count towards N. A name is written once; re-recording it with other data is refused."""
+        fp = fingerprint(losses)
+        old = self._baselines.get(name)
+        if old is not None and old["fingerprint"] != fp:
+            raise ValueError(f"baseline {name!r} is already recorded with other data")
+        self._baselines.setdefault(name, {"fingerprint": fp, "n_obs": int(np.asarray(losses).shape[0])})
+        return fp
+
+    @property
+    def baselines(self) -> dict[str, str]:
+        """Baseline name to the fingerprint of its losses, as the harness recorded them."""
+        return {k: v["fingerprint"] for k, v in self._baselines.items()}
 
     def record(self, config: dict[str, Any] | str, outcome: str = "evaluated", *,
                p_value: float | None = None, sharpe: float | None = None, data: Any = None) -> str:
@@ -91,4 +107,33 @@ class TrialLedger:
         return tuple(dict(e) for e in self._entries)
 
     def digest(self) -> str:
-        return sha256(json.dumps(self._entries, sort_keys=True).encode()).hexdigest()
+        return sha256(json.dumps({"entries": self._entries, "baselines": self._baselines},
+                                 sort_keys=True).encode()).hexdigest()
+
+
+class LedgerRegistry:
+    """The harness's ledgers, one per search scope. The network looks a claim's ledger up here by
+    its scope; a ledger a claim carries itself is never trusted.
+
+    A scope is registered once, so a search cannot be re-opened as a fresh, smaller ledger under
+    the same name. ``scopes_holding`` finds every scope whose ledger fingerprinted the same data,
+    so a mined winner re-run alone under a new scope is traced back to the search that found it.
+    """
+
+    def __init__(self) -> None:
+        self._ledgers: dict[str, TrialLedger] = {}
+
+    def register(self, ledger: TrialLedger) -> TrialLedger:
+        if ledger.scope in self._ledgers:
+            raise ValueError(f"scope {ledger.scope!r} already has a ledger")
+        self._ledgers[ledger.scope] = ledger
+        return ledger
+
+    def open(self, scope: str) -> TrialLedger:
+        return self.register(TrialLedger(scope))
+
+    def get(self, scope: str | None) -> TrialLedger | None:
+        return self._ledgers.get(scope) if scope is not None else None
+
+    def scopes_holding(self, fp: str) -> list[str]:
+        return sorted(s for s, L in self._ledgers.items() if fp in L.fingerprints.values())

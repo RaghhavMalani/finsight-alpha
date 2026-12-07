@@ -4,9 +4,9 @@ It sits beside the sealed ``src/verifiers`` (Forge finding verifiers) and reuses
 contracts. See docs/u7-verifier-network.md.
 """
 
-from .claim import Claim, Equation, Parameter, PlausibilityRule
+from .claim import POLICY_ALPHA, Claim, Equation, Parameter, PlausibilityRule
 from .cv import leaks, purged_kfold, purged_walk_forward
-from .ledger import TrialLedger
+from .ledger import LedgerRegistry, TrialLedger
 from .network import NetworkReport, SelfGradingError, VerifierNetwork
 from .verifiers import (
     BaselineDominance,
@@ -21,7 +21,7 @@ from .verifiers import (
 )
 
 __all__ = [
-    "BaselineDominance", "Claim", "EconomicPlausibility", "Equation", "MultipleTesting", "NetworkReport",
+    "POLICY_ALPHA", "BaselineDominance", "Claim", "LedgerRegistry", "EconomicPlausibility", "Equation", "MultipleTesting", "NetworkReport",
     "NetworkResult", "Parameter", "ParameterIdentifiability", "PlausibilityRule", "SelfGradingError",
     "StatisticalPower", "Stationarity", "StructuralBreak", "TheoryComplexity", "TrialLedger",
     "VerifierNetwork", "leaks", "purged_kfold", "purged_walk_forward",
