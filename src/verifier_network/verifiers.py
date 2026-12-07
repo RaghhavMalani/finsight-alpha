@@ -29,11 +29,16 @@ class NetworkResult:
 
     @classmethod
     def of(cls, name: str, checks: list[CheckResult], missing: tuple[str, ...] | list[str] = ()) -> "NetworkResult":
-        """PASS or FAIL over the checks that ran; ``missing`` names checks that could not run."""
-        if not checks:
-            return cls.not_measured(name, *missing)
-        status = VerificationStatus.PASS if all(c.passed for c in checks) else VerificationStatus.FAIL
-        return cls(name, status, tuple(checks), tuple(missing))
+        """FAIL if any check that ran failed; PASS only if every check ran and passed.
+
+        A verifier with a missing check is NOT_MEASURED even when the checks that ran passed:
+        a partial pass must never count as a pass (the checks that ran are still reported).
+        """
+        if any(not c.passed for c in checks):
+            return cls(name, VerificationStatus.FAIL, tuple(checks), tuple(missing))
+        if missing or not checks:
+            return cls(name, VerificationStatus.NOT_MEASURED, tuple(checks), tuple(missing) or ("checks",))
+        return cls(name, VerificationStatus.PASS, tuple(checks))
 
     @classmethod
     def not_measured(cls, name: str, *missing: str) -> "NetworkResult":
@@ -94,8 +99,10 @@ class MultipleTesting:
     - the family for Holm and BH is the ledger's recorded p-values, used only when the ledger has
       one for every hypothesis and the claim's own p matches its entry; otherwise Bonferroni with N;
     - a producer-supplied ``family_p_values`` is only cross-checked against the ledger;
-    - the Sharpe is recomputed from ``returns`` and must match the claimed one; SR0 needs a trial
-      Sharpe for every hypothesis (missing is never read as zero dispersion);
+    - a ledger is required whenever a search statistic is graded, and a claim missing from it fails;
+    - the Sharpe is recomputed from ``returns`` and must match the claimed one and the ledger's;
+      SR0 uses the ledger's recorded trial Sharpes, one per hypothesis. Fewer, or zero dispersion
+      across N > 1 trials, is missing, never read as SR0 = 0;
     - SPA / Reality Check needs a loss column for every hypothesis.
     A check whose inputs are short is listed in ``missing``, never passed.
     """
@@ -116,6 +123,15 @@ class MultipleTesting:
         checks: list[CheckResult] = []
         missing: list[str] = []
         ledger_p = c.ledger.p_values if c.ledger is not None else {}
+        ledger_sr = c.ledger.sharpes if c.ledger is not None else {}
+        searched = c.p_value is not None or c.sharpe is not None or c.trial_losses is not None
+        if c.ledger is None and searched:
+            missing.append("a search ledger (a declared count alone cannot be checked)")
+        if c.ledger is not None and searched:
+            known = {e["config"] for e in c.ledger.entries}
+            checks.append(CheckResult("claim_in_ledger", c.claim_id in known,
+                                      f"claim {c.claim_id[:40]!r} " + ("is" if c.claim_id in known else "is not")
+                                      + " a recorded hypothesis", {"ledger": ledger_n}))
         if ledger_n is not None and c.n_hypotheses_declared is not None:
             checks.append(CheckResult("ledger_count", c.n_hypotheses_declared >= ledger_n,
                                       f"declared {c.n_hypotheses_declared} hypotheses; the ledger counted {ledger_n}",
@@ -155,11 +171,26 @@ class MultipleTesting:
                                           abs(sr - float(c.sharpe)) <= max(0.01 * abs(sr), 1e-6),
                                           f"claimed per-period Sharpe {_f(c.sharpe)}; recomputed {_f(sr)}",
                                           {"claimed": _f(c.sharpe), "recomputed": _f(sr)}))
-                k = len(c.trial_sharpes) if c.trial_sharpes is not None else 0
+                own = ledger_sr.get(c.claim_id)
+                if own is not None:
+                    checks.append(CheckResult("sharpe_matches_ledger", abs(own - sr) <= max(0.01 * abs(sr), 1e-6),
+                                              f"recomputed Sharpe {_f(sr)}; the ledger recorded {_f(own)}",
+                                              {"ledger": _f(own), "recomputed": _f(sr)}))
+                if c.trial_sharpes is not None and ledger_sr:
+                    supplied = sorted(float(x) for x in c.trial_sharpes)
+                    same = len(supplied) == len(ledger_sr) and all(
+                        math.isclose(a, b, rel_tol=1e-9, abs_tol=1e-12) for a, b in zip(supplied, sorted(ledger_sr.values())))
+                    checks.append(CheckResult("trial_sharpes_match_ledger", same,
+                                              "supplied trial Sharpes " + ("match" if same else "differ from") + " the ledger",
+                                              {"supplied": len(supplied), "ledger": len(ledger_sr)}))
+                trials = list(ledger_sr.values())
+                k = len(trials)
                 if n > 1 and k < n:
-                    missing.append(f"trial_sharpes for all {n} hypotheses (got {k})")
+                    missing.append(f"trial Sharpes recorded in the ledger for all {n} hypotheses (got {k})")
+                elif n > 1 and float(np.var(trials, ddof=1)) <= 0:
+                    missing.append("dispersion of the trial Sharpes (all identical across N > 1 trials)")
                 else:
-                    ds = stats.deflated_sharpe(sr, [sr] if c.trial_sharpes is None else c.trial_sharpes, max(n, k), r)
+                    ds = stats.deflated_sharpe(sr, trials or [sr], max(n, k), r)
                     checks.append(CheckResult("deflated_sharpe", ds["dsr"] >= self.dsr_min,
                                               f"deflated Sharpe {_f(ds['dsr'])}; SR0 {_f(ds['sr0'])} per period",
                                               {k_: _f(v) for k_, v in ds.items()}))

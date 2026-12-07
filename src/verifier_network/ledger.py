@@ -21,14 +21,20 @@ class TrialLedger:
     _entries: list[dict[str, Any]] = field(default_factory=list)
 
     def record(self, config: dict[str, Any] | str, outcome: str = "evaluated", *,
-               p_value: float | None = None) -> str:
-        """Append one evaluation. The returned key is the hypothesis id a claim must use as claim_id."""
+               p_value: float | None = None, sharpe: float | None = None) -> str:
+        """Append one evaluation. The returned key is the hypothesis id a claim must use as claim_id.
+
+        The search harness writes the ledger as it evaluates each configuration, not the producer
+        after the fact: the verifiers believe what is recorded here (see docs/u7-verifier-network.md).
+        """
         key = config if isinstance(config, str) else json.dumps(config, sort_keys=True, default=str)
         entry: dict[str, Any] = {"config": key, "outcome": outcome}
         if p_value is not None:
             if not 0.0 <= float(p_value) <= 1.0:
                 raise ValueError("p_value must lie in [0, 1]")
             entry["p_value"] = float(p_value)
+        if sharpe is not None:
+            entry["sharpe"] = float(sharpe)
         self._entries.append(entry)
         return key
 
@@ -44,6 +50,15 @@ class TrialLedger:
         for e in self._entries:
             if "p_value" in e:
                 out[e["config"]] = max(out.get(e["config"], 0.0), e["p_value"])
+        return out
+
+    @property
+    def sharpes(self) -> dict[str, float]:
+        """Per-period Sharpe per hypothesis. A re-run keeps its *smallest* Sharpe (the conservative one)."""
+        out: dict[str, float] = {}
+        for e in self._entries:
+            if "sharpe" in e:
+                out[e["config"]] = min(out.get(e["config"], float("inf")), e["sharpe"])
         return out
 
     @property
