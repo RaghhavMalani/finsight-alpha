@@ -47,7 +47,7 @@ jobs:
               python scripts/verify_inference_calibration_v011.py
               python scripts/run_inference_calibration_v011.py canary
               python scripts/verify_forge_baseline_bytes.py
-              for v in d0_2_1 d0_3 d0_3_1 d0_3_2 d0_3_2_1 d0_3_3 d0_3_3_1 d0_3_3_2 d0_3_4 d0_4 d0_4_1 d0_4_1_1 d0_4_2 d0_5; do
+              for v in d0_2_1 d0_3 d0_3_1 d0_3_2 d0_3_2_1 d0_3_3 d0_3_3_1 d0_3_3_2 d0_3_4 d0_4 d0_4_1 d0_4_1_1 d0_4_2 d0_5 d0_5_1; do
                 python scripts/verify_dynamics_$v.py
               done
               git config --local user.name "Raghhav Malani"
