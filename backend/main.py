@@ -212,6 +212,8 @@ from backend.routes import truth as truth_routes
 app.include_router(truth_routes.router)
 from backend.routes import geo_graph
 app.include_router(geo_graph.router)
+from backend.routes import world_forks
+app.include_router(world_forks.router)
 
 
 # The NEW front-end (frontend-v2 / FinSight Terminal) is the primary UI.
