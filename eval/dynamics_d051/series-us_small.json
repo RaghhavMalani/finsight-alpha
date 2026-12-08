@@ -1,0 +1,284 @@
+{
+ "benchmark": "naive[window=20]",
+ "claim_flags": {
+  "causal_identification": false,
+  "economic_utility": false,
+  "etf_level_claim": false,
+  "predictive_validity": false
+ },
+ "description": "US small-cap portfolio (French ME Lo 30, VW), IWM proxy",
+ "finalists": {
+  "garch": "garch[dist=t]",
+  "har": "har[scale=level]",
+  "hawkes": "hawkes[quantile=0.95]",
+  "heston": "heston[proxy=ewma94]",
+  "lightgbm": "lightgbm[n_estimators=200,num_leaves=7]",
+  "naive": "naive[window=20]",
+  "ou": "ou[transform=level]",
+  "sindy": "sindy[degree=2,threshold=0.005]"
+ },
+ "input": {
+  "bytes": 1568032,
+  "capture_sha256": "ec992e0687117877a617e5900ad21ff212a846276fe0e67ddcbe23197d3d1202",
+  "captured_at": "2026-11-29T08:45:37Z",
+  "raw_bytes": "NOT_COMMITTED: user data dir only",
+  "source_url": "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/Portfolios_Formed_on_ME_daily_CSV.zip"
+ },
+ "labels": {
+  "stability_note": "STABLE uses the same development folds that selected the finalist",
+  "theory_vs_har": "UNSEPARATED"
+ },
+ "licence": {
+  "attribution": "Kenneth R. French Data Library; Portfolios Formed on Size (ME), daily.",
+  "basis": "Public research-return library, same terms as ken-french:daily-factors; attributed derived research publication only. No raw CRSP redistribution. Registered 2026-12-07 on the owner's decision (U6 decision 2).",
+  "dataset_key": "ken-french:size-portfolios-daily",
+  "permitted_uses": [
+   "publish_derived"
+  ],
+  "registry": "src/licensing/registry.py",
+  "status": "ACTIVE",
+  "terms_url": "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html"
+ },
+ "near_threshold": {
+  "alpha": 0.05,
+  "count": 85,
+  "count_cut": 83,
+  "holm_multiplier": 6,
+  "margin": -0.001,
+  "mc_se_holm": 0.005508166664,
+  "near": true,
+  "reps": 10000,
+  "rule": "NEAR_THRESHOLD when |alpha - Holm SPA p| <= 2 Monte Carlo SEs of the Holm p. A display note about bootstrap noise only; no label is changed.",
+  "spa_p": 0.0085,
+  "spa_p_holm": 0.051
+ },
+ "not": "a labelled research proxy; never the ETF or the index",
+ "proxy_for": "IWM",
+ "replaces_local_id": "local:fr_small",
+ "rows": [
+  {
+   "beats_benchmark_folds": 7,
+   "calibration": "CALIBRATED",
+   "config": "ou[transform=level]",
+   "coverage": 0.7936507937,
+   "coverage_ci": [
+    0.7083333333,
+    0.873015873
+   ],
+   "dev_qlike": 0.2732223208,
+   "family": "ou",
+   "folds": 8,
+   "in_mcs": true,
+   "mcs_p": 1.0,
+   "n": 504,
+   "qlike": 0.1575443051,
+   "rmse_vol": 0.06922790388,
+   "roles": [
+    "finalist:ou"
+   ],
+   "stability": "STABLE"
+  },
+  {
+   "beats_benchmark_folds": 7,
+   "calibration": "CALIBRATED",
+   "config": "har[scale=level]",
+   "coverage": 0.7857142857,
+   "coverage_ci": [
+    0.7123015873,
+    0.8591269841
+   ],
+   "dev_qlike": 0.2616490862,
+   "family": "har",
+   "folds": 8,
+   "in_mcs": true,
+   "mcs_p": 0.8521,
+   "n": 504,
+   "qlike": 0.160548573,
+   "rmse_vol": 0.06991988422,
+   "roles": [
+    "finalist:har"
+   ],
+   "stability": "STABLE"
+  },
+  {
+   "beats_benchmark_folds": 7,
+   "calibration": "CALIBRATED",
+   "config": "heston[proxy=ewma94]",
+   "coverage": 0.7976190476,
+   "coverage_ci": [
+    0.7142857143,
+    0.871031746
+   ],
+   "dev_qlike": 0.2724773337,
+   "family": "heston",
+   "folds": 8,
+   "in_mcs": true,
+   "mcs_p": 0.8521,
+   "n": 504,
+   "qlike": 0.1647639026,
+   "rmse_vol": 0.07084327521,
+   "roles": [
+    "finalist:heston"
+   ],
+   "stability": "STABLE"
+  },
+  {
+   "beats_benchmark_folds": 6,
+   "calibration": "CALIBRATED",
+   "config": "lightgbm[n_estimators=200,num_leaves=7]",
+   "coverage": 0.8373015873,
+   "coverage_ci": [
+    0.748015873,
+    0.9166666667
+   ],
+   "dev_qlike": 0.358679514,
+   "family": "lightgbm",
+   "folds": 8,
+   "in_mcs": true,
+   "mcs_p": 0.8521,
+   "n": 504,
+   "qlike": 0.1650769725,
+   "rmse_vol": 0.07593282471,
+   "roles": [
+    "finalist:lightgbm"
+   ],
+   "stability": "STABLE"
+  },
+  {
+   "beats_benchmark_folds": 7,
+   "calibration": "CALIBRATED",
+   "config": "sindy[degree=2,threshold=0.005]",
+   "coverage": 0.7678571429,
+   "coverage_ci": [
+    0.6765873016,
+    0.8511904762
+   ],
+   "dev_qlike": 0.2763291586,
+   "family": "sindy",
+   "folds": 8,
+   "in_mcs": true,
+   "mcs_p": 0.2938,
+   "n": 504,
+   "qlike": 0.1687902999,
+   "rmse_vol": 0.0730836984,
+   "roles": [
+    "finalist:sindy"
+   ],
+   "stability": "STABLE"
+  },
+  {
+   "beats_benchmark_folds": 7,
+   "calibration": "CALIBRATED",
+   "config": "garch[dist=t]",
+   "coverage": 0.7698412698,
+   "coverage_ci": [
+    0.6944444444,
+    0.8432539683
+   ],
+   "dev_qlike": 0.2518006386,
+   "family": "garch",
+   "folds": 8,
+   "in_mcs": true,
+   "mcs_p": 0.5346,
+   "n": 504,
+   "qlike": 0.1724791304,
+   "rmse_vol": 0.0724071221,
+   "roles": [
+    "finalist:garch"
+   ],
+   "stability": "STABLE"
+  },
+  {
+   "beats_benchmark_folds": 7,
+   "calibration": "MISCALIBRATED",
+   "config": "hawkes[quantile=0.95]",
+   "coverage": 0.7142857143,
+   "coverage_ci": [
+    0.6468253968,
+    0.7817460317
+   ],
+   "dev_qlike": 0.3121478231,
+   "family": "hawkes",
+   "folds": 8,
+   "in_mcs": false,
+   "mcs_p": 0.0064,
+   "n": 504,
+   "qlike": 0.2078818878,
+   "rmse_vol": 0.07798175755,
+   "roles": [
+    "finalist:hawkes"
+   ],
+   "stability": "STABLE"
+  },
+  {
+   "beats_benchmark_folds": 0,
+   "calibration": "CALIBRATED",
+   "config": "naive[window=20]",
+   "coverage": 0.755952381,
+   "coverage_ci": [
+    0.6646825397,
+    0.8392857143
+   ],
+   "dev_qlike": 0.3268360001,
+   "family": "naive",
+   "folds": 8,
+   "in_mcs": false,
+   "mcs_p": 0.0132,
+   "n": 504,
+   "qlike": 0.2263428639,
+   "rmse_vol": 0.08197417189,
+   "roles": [
+    "finalist:naive",
+    "benchmark"
+   ],
+   "stability": "UNSTABLE"
+  }
+ ],
+ "schema": "dynamics-d051/1",
+ "sensitivity": {
+  "120": {
+   "benchmark_mcs_p": 0.0042,
+   "decisive": false,
+   "mcs_excluded": [
+    "hawkes[quantile=0.95]",
+    "naive[window=20]"
+   ],
+   "spa_p": 0.0034
+  },
+  "20": {
+   "benchmark_mcs_p": 0.0412,
+   "decisive": false,
+   "mcs_excluded": [
+    "hawkes[quantile=0.95]",
+    "naive[window=20]"
+   ],
+   "spa_p": 0.0196
+  },
+  "60": {
+   "benchmark_mcs_p": 0.0132,
+   "decisive": true,
+   "mcs_excluded": [
+    "hawkes[quantile=0.95]",
+    "naive[window=20]"
+   ],
+   "spa_p": 0.0085
+  }
+ },
+ "series_id": "us_small",
+ "source_results": {
+  "cleared": "after_published_holdout",
+  "development_sha256": "97543f0fb3823a32b91e00898f3d8d09d2d4ea57485e077b1f28e6dccc94f42f",
+  "holdout_sha256": "5672393e2ef87ce6d55ce0d08293ca4ee7df6a887927feb74863783bb5e2d356"
+ },
+ "verdict": {
+  "benchmark_mcs_p": 0.0132,
+  "benchmark_mcs_p_holm": 0.0618,
+  "decisive": true,
+  "family": "local-only scope of dynamics-d0.5: Holm across its six series, fixed before the run",
+  "label": "NO_EVIDENCE_BEYOND_PERSISTENCE",
+  "spa_holm_multiplier": 6,
+  "spa_p": 0.0085,
+  "spa_p_holm": 0.051
+ },
+ "version": "dynamics-d0.5.1"
+}
