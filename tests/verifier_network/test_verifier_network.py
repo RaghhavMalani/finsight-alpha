@@ -68,7 +68,7 @@ def _mined(n_trials: int, t: int = 750, seed: int = 20261207):
     rets = _rng(seed).normal(0, 0.01, size=(t, n_trials))
     sharpes = rets.mean(0) / rets.std(0, ddof=1)
     best = int(np.argmax(sharpes))
-    ledger = TrialLedger("mined")
+    ledger = TrialLedger("mined", family="miner")
     keys = [ledger.record({"strategy": i}, p_value=float(sps.ttest_1samp(rets[:, i], 0).pvalue),
                           sharpe=float(sharpes[i]), data=rets[:, i]) for i in range(n_trials)]
     p = float(sps.ttest_1samp(rets[:, best], 0).pvalue)
@@ -83,7 +83,7 @@ def _losses(n_models: int, *, seed: int = 1, real: bool = False, t: int = 600):
     if real:
         cols.append(base * 0.7)
     trials = np.column_stack(cols)
-    ledger = TrialLedger("forecasters")
+    ledger = TrialLedger("forecasters", family="forecaster")
     keys = [ledger.record({"m": j}, data=trials[:, j]) for j in range(n_models)]
     ledger.record_baseline("naive", base)
     return base, trials, ledger, keys
@@ -373,8 +373,9 @@ def test_baseline_dominance():
     both = {"naive": base, "mean": base * 1.1}
     assert v.verify(_claim(claim_id="good", ledger=ledger, model_losses=good, baseline_losses=both)).status == S.PASS
     assert v.verify(_claim(claim_id="same", ledger=ledger, model_losses=same, baseline_losses=both)).status == S.FAIL
-    with pytest.raises(ValueError):
-        v.verify(_claim(claim_id="short", ledger=ledger, model_losses=good[:10], baseline_losses=both))
+    # A misaligned baseline is a failed check, not a crash that would abort the whole network run.
+    short = v.verify(_claim(claim_id="short", ledger=ledger, model_losses=good[:10], baseline_losses=both))
+    assert short.status == S.FAIL and all(not c.passed for c in short.checks if c.code.startswith("beats:"))
     # No ledger: the baselines cannot be checked, so nothing is graded.
     assert v.verify(_claim(model_losses=good, baseline_losses=both)).status == S.NOT_MEASURED
 
@@ -405,7 +406,10 @@ def test_spa_approves_only_the_best_tried_model():
     res = MultipleTesting(spa_reps=300).verify(_claim(claim_id=keys[noise_pick], ledger=ledger, trial_losses=better,
                                                       model_losses=better[:, noise_pick],
                                                       baseline_losses={"naive": base}))
-    assert res.status == S.FAIL and any(c.code == "claim_is_best_tried" and not c.passed for c in res.checks)
+    # SPA tests only the family's best model, so it can neither approve nor reject another one:
+    # not measured (and the network then cannot verify the claim), never a pass.
+    assert res.status == S.NOT_MEASURED and all(c.code != "spa" for c in res.checks)
+    assert any("not the lowest-loss model tried" in m for m in res.missing)
 
 
 # --------------------------------------------------------------------------- plausibility and complexity
@@ -451,6 +455,25 @@ def test_purge_covers_labels_after_the_test_block_when_embargo_is_short():
 
 
 # --------------------------------------------------------------------------- the network
+def _prereg(seed: int = 22, n: int = 750, effect: float = 0.15):
+    """One preregistered test with a real effect: the harness records its p, Sharpe and returns.
+    (Seed 22 draws a sample with no chance mean shift; QLR, CUSUM and KPSS each reject ~5% of iid draws.)"""
+    r = _rng(seed).normal(effect, 1.0, n)
+    p = float(sps.ttest_1samp(r, 0).pvalue)
+    reg = LedgerRegistry()
+    ledger = reg.open("prereg", "study-1")
+    key = ledger.record("h1", p_value=p, sharpe=float(r.mean() / r.std(ddof=1)), data=r)
+    return reg, ledger, key, r, p
+
+
+def test_a_sound_preregistered_claim_reaches_verified_partial():
+    reg, ledger, key, r, p = _prereg()
+    rep = VerifierNetwork(registry=reg).run(_claim(claim_id=key, scope="prereg", p_value=p, n_obs=len(r),
+                                                   smallest_effect_of_interest=0.15, series=r))
+    assert rep.verdict == "VERIFIED_PARTIAL", rep.to_dict()
+    assert rep.by_name()["multiple_testing"].status == S.PASS
+
+
 def test_network_refuses_self_grading_and_combines():
     reg = LedgerRegistry()
     net = VerifierNetwork(registry=reg)
@@ -468,25 +491,42 @@ def test_network_refuses_self_grading_and_combines():
     assert mined.by_name()["multiple_testing"].status == S.FAIL
 
 
-def test_leaving_out_the_ledger_cannot_reach_verified_partial():
+def test_the_network_rechecks_alpha_and_the_claim_type():
+    reg, ledger, key, r, p = _prereg()
+    net = VerifierNetwork(registry=reg)
+    # np.float32(0.05) is 0.0500000007: accepted and graded, not mistaken for a looser alpha.
+    claim = _claim(claim_id=key, scope="prereg", p_value=p, alpha=np.float32(0.05), n_obs=len(r),
+                   smallest_effect_of_interest=0.15, series=r)
+    assert net.run(claim).verdict == "VERIFIED_PARTIAL"
+
+    class Loose(Claim):
+        def __post_init__(self) -> None:  # skips the alpha cap
+            pass
+
+    with pytest.raises(TypeError):
+        net.run(Loose(claim_id=key, produced_by="researcher", scope="prereg", p_value=p, alpha=0.9))
+
+
+def test_leaving_out_the_ledger_or_the_test_cannot_reach_verified_partial():
     eq = Equation(n_terms=2, n_params=2, loglik=-100.0, n_obs=500, baseline_n_params=1, baseline_loglik=-130.0)
     rule = PlausibilityRule("beta", 0.9, lower=-3, upper=3, reason="a market beta outside +-3 is implausible here")
-    common = dict(n_obs=1000, smallest_effect_of_interest=0.2, plausibility=(rule,), equation=eq)
+    common = dict(n_obs=500, smallest_effect_of_interest=0.2, plausibility=(rule,), equation=eq)
     reg = LedgerRegistry()
     net = VerifierNetwork(registry=reg)
     assert net.run(_claim(p_value=0.001, **common)).verdict == "INCOMPLETE"
     # A declared count is not a ledger.
     assert net.run(_claim(p_value=0.001, n_hypotheses_declared=1, **common)).verdict == "INCOMPLETE"
-    # An equation is a search result too: without a ledger it cannot pass.
-    assert net.run(_claim(**common)).verdict == "INCOMPLETE"
-    one = reg.open("one equation")
-    one.record("eq", data=_rng(9).normal(size=500))  # the harness fingerprints the fit's residuals
-    assert net.run(_claim(claim_id="eq", scope="one equation", **common)).verdict == "VERIFIED_PARTIAL"
+    one = reg.open("one equation", "eq-study")
+    resid = _rng(9).normal(size=500)
+    one.record("eq", data=resid)  # the harness fingerprints the fit's residuals, but records no test
+    # An equation with no recorded significance test: bookkeeping alone never passes.
+    rep = net.run(_claim(claim_id="eq", scope="one equation", **common))
+    assert rep.verdict == "INCOMPLETE" and rep.by_name()["multiple_testing"].status == S.NOT_MEASURED
+    # Once the harness records the fit's likelihood-ratio p, the claim is graded.
+    one.record("eq", p_value=1e-6, data=resid)
+    assert net.run(_claim(claim_id="eq", scope="one equation", p_value=1e-6, **common)).verdict == "VERIFIED_PARTIAL"
     # Without a registry, the same claim carrying its own ledger is not trusted.
-    assert VerifierNetwork().run(_claim(claim_id="eq", ledger=one, **common)).verdict == "INCOMPLETE"
-    # Nothing tested at all: multiple testing is mandatory for every claim, so it cannot pass.
-    plain = dict(n_obs=1000, smallest_effect_of_interest=0.2, plausibility=(rule,), series=_rng(5).normal(size=500))
-    assert net.run(_claim(claim_id="eq", scope="one equation", **plain)).verdict == "INCOMPLETE"
+    assert VerifierNetwork().run(_claim(claim_id="eq", ledger=one, p_value=1e-6, **common)).verdict == "INCOMPLETE"
 
 
 def test_a_mined_forecaster_cannot_reach_verified():
@@ -499,34 +539,95 @@ def test_a_mined_forecaster_cannot_reach_verified():
     assert VerifierNetwork(registry=reg).run(claim).verdict in {"INCOMPLETE", "REJECTED"}
 
 
+def test_the_loss_horizon_comes_from_the_ledger_and_is_bounded():
+    """A producer cannot pick the horizon, and an absurd one (HAC and SPA degenerate) is not graded."""
+    with pytest.raises(TypeError):
+        _claim(loss_horizon=100_000)
+    base, noise, _, _ = _losses(50, seed=6)
+    ledger = TrialLedger("long", family="forecaster", loss_horizon=100_000)
+    keys = [ledger.record({"m": j}, data=noise[:, j]) for j in range(noise.shape[1])]
+    ledger.record_baseline("naive", base)
+    winner = int(np.argmin(noise.mean(0)))
+    claim = dict(claim_id=keys[winner], ledger=ledger, baseline_losses={"naive": base})
+    spa = MultipleTesting(spa_reps=200).verify(_claim(trial_losses=noise, **claim))
+    assert spa.status == S.NOT_MEASURED and all(c.code != "spa" for c in spa.checks)
+    dm = BaselineDominance().verify(_claim(model_losses=noise[:, winner], **claim))
+    assert dm.status == S.NOT_MEASURED and any("loss horizon" in m for m in dm.missing)
+    for bad in (0, -5, 1.5, True):
+        with pytest.raises(ValueError):
+            TrialLedger("x", family="f", loss_horizon=bad)
+
+
+def test_a_search_spread_over_one_entry_scopes_is_corrected_as_one_family():
+    rets = _rng(31).normal(0, 0.01, size=(750, 200))
+    reg = LedgerRegistry()
+    keys, ps = [], []
+    for i in range(200):
+        L = reg.open(f"study-{i}", "producer-A")
+        p = float(sps.ttest_1samp(rets[:, i], 0).pvalue)
+        keys.append(L.record({"strategy": i}, p_value=p, data=rets[:, i]))
+        ps.append(p)
+    best = int(np.argmin(ps))
+    assert ps[best] < 0.05  # the raw p looks significant
+    rep = VerifierNetwork(registry=reg).run(_claim(claim_id=keys[best], scope=f"study-{best}", p_value=ps[best]))
+    assert rep.verdict == "REJECTED"
+    assert rep.by_name()["ledger_provenance"].checks[-1].details["n_hypotheses"] == 200
+    fwer = next(c for c in rep.by_name()["multiple_testing"].checks if c.code == "fwer")
+    assert not fwer.passed and fwer.details["n_hypotheses"] == 200
+
+
 def test_a_claim_cannot_bring_or_re_open_its_own_ledger():
     r, sharpes, best, ledger, p, key = _mined(50)
     reg = LedgerRegistry()
     reg.register(ledger)
     with pytest.raises(ValueError):
-        reg.open("mined")  # a scope is registered once
+        reg.open("mined", "miner")  # a scope is registered once
+    with pytest.raises(ValueError):
+        reg.register(TrialLedger("anonymous"))  # every ledger names its family
     net = VerifierNetwork(registry=reg)
-    # (a) The mined winner re-run alone into a fresh one-entry ledger under a new scope.
-    fresh = reg.open("fresh")
+    # (a) The mined winner re-run alone into a fresh one-entry ledger, by another family: the
+    # shared data links it to the search, so it is corrected over all 51 hypotheses.
+    fresh = reg.open("fresh", "someone-else")
     k = fresh.record({"strategy": "winner"}, p_value=p, sharpe=float(sharpes[best]), data=r)
-    rep = net.run(_claim(claim_id=k, scope="fresh", p_value=p, sharpe=float(sharpes[best]), returns=r,
-                         n_obs=len(r), smallest_effect_of_interest=0.2, series=r))
-    prov = rep.by_name()["ledger_provenance"]
-    assert rep.verdict == "REJECTED" and any(c.code == "not_searched_elsewhere" and not c.passed for c in prov.checks)
+    rep = net.run(_claim(claim_id=k, scope="fresh", p_value=p))
+    assert rep.by_name()["ledger_provenance"].checks[-1].details["n_hypotheses"] == 51
+    assert rep.verdict == "REJECTED" and rep.by_name()["multiple_testing"].status == S.FAIL
     # (b) A claim carrying a ledger that is not the registry's is refused, and the registry's is used.
-    mine = TrialLedger("mined")
+    mine = TrialLedger("mined", family="miner")
     k2 = mine.record({"strategy": "winner"}, p_value=p, data=r)
     rep = net.run(_claim(claim_id=k2, scope="mined", ledger=mine, p_value=p))
     assert rep.verdict == "REJECTED"
     assert any(c.code == "ledger_is_registered" and not c.passed for c in rep.by_name()["ledger_provenance"].checks)
-    # The original search now also sees its winner re-run elsewhere, so it is flagged there too.
-    assert net.run(_claim(claim_id=key, scope="mined", p_value=p)).verdict == "REJECTED"
-    # (c) A mined winner offered with no search statistics cannot skip multiple testing.
-    reg = LedgerRegistry()
-    reg.register(ledger)
-    net = VerifierNetwork(registry=reg)
-    rule = PlausibilityRule("annual_sharpe", float(sharpes[best]) * np.sqrt(252), lower=-3, upper=3,
-                            reason="an annual Sharpe above 3 is implausible for this strategy class")
-    rep = net.run(_claim(claim_id=key, scope="mined", plausibility=(rule,), series=r,
+    # (c) A mined winner offered with no search statistic, even with a declared count, cannot pass.
+    rule = PlausibilityRule("annual_sharpe", float(sharpes[best]) * np.sqrt(252), lower=-10, upper=10,
+                            reason="an annual Sharpe above 10 is implausible for this strategy class")
+    rep = net.run(_claim(claim_id=key, scope="mined", plausibility=(rule,), series=r, n_hypotheses_declared=200,
                          parameters=(Parameter("w", 0.5, 0.0, 1.0, se=0.1),)))
     assert rep.verdict == "INCOMPLETE" and rep.by_name()["multiple_testing"].status == S.NOT_MEASURED
+
+
+def test_a_candidate_shared_by_two_honest_searches_is_graded_over_both():
+    """Sharing data across scopes is not a FAIL: the claim is corrected over the union, so a real
+    effect still passes and the shared candidate is not permanently blocked."""
+    reg, ledger, key, r, p = _prereg(effect=0.25)
+    other = reg.open("replication", "study-2")
+    other.record("h1-again", p_value=p, data=r)
+    for i in range(9):
+        other.record({"control": i}, p_value=0.5, data=_rng(40 + i).normal(size=750))
+    rep = VerifierNetwork(registry=reg).run(_claim(claim_id=key, scope="prereg", p_value=p, n_obs=len(r),
+                                                   smallest_effect_of_interest=0.15, series=r))
+    assert rep.by_name()["ledger_provenance"].checks[-1].details["n_hypotheses"] == 11
+    assert rep.verdict == "VERIFIED_PARTIAL", rep.to_dict()
+
+
+def test_a_sharpe_and_a_loss_claim_on_one_hypothesis_both_match():
+    """Each data kind the harness fingerprinted is accepted; the first one does not shadow the rest."""
+    r = _rng(50).normal(0.1, 1.0, 600)
+    losses = _rng(51).normal(1.0, 0.3, 600) ** 2
+    L = TrialLedger("both", family="f")
+    L.record("h", data=r)
+    L.record("h", data=losses)
+    for code, what, data in (("returns_match_ledger", "returns", r), ("losses_match_ledger", "losses", losses)):
+        ch = [c for c in MultipleTesting().verify(_claim(claim_id="h", ledger=L, model_losses=losses, sharpe=float(
+            r.mean() / r.std(ddof=1)), returns=r)).checks if c.code == code]
+        assert ch and ch[0].passed, (what, ch)
