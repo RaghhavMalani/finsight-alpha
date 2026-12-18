@@ -56,8 +56,13 @@ SCENARIOS: dict[str, Scenario] = {
 }
 
 
-def fork_world(parent: MarketWorld, name: str, shocks: Iterable[ColumnShock]) -> MarketWorld:
-    """Fork ``parent``: apply each shock to the visible rows in its scope; nothing else changes."""
+def fork_world(parent: MarketWorld, name: str, shocks: Iterable[ColumnShock], *,
+               parent_id: str | None = None) -> MarketWorld:
+    """Fork ``parent``: apply each shock to the visible rows in its scope; nothing else changes.
+
+    ``parent_id`` is the parent's own world id when the caller already holds it: computing it hashes
+    every dataset, which dominates the cost of a search over many forks.
+    """
     shocks = tuple(shocks)
     if not shocks:
         raise MarketWorldError("a counterfactual fork requires at least one intervention")
@@ -95,7 +100,7 @@ def fork_world(parent: MarketWorld, name: str, shocks: Iterable[ColumnShock]) ->
             name=binding.name, frame=frame, observed_at=binding.observed_at,
             available_from=binding.available_from, snapshot_id=None)
     return MarketWorld(as_of=parent.as_of, seed=parent.seed, information_policy=parent.information_policy,
-                       name=name, _bindings=bindings, parent_world_id=parent.world_id, interventions=shocks)
+                       name=name, _bindings=bindings, parent_world_id=parent_id or parent.world_id, interventions=shocks)
 
 
 @dataclass
@@ -117,7 +122,7 @@ class WorldTree:
         if parent_id not in self.worlds:
             raise MarketWorldError(f"unknown parent world {parent_id[:12]}")
         declared = [sh for key in scenarios for sh in SCENARIOS[key].shocks] + list(shocks)
-        child = fork_world(self.worlds[parent_id], name, declared)
+        child = fork_world(self.worlds[parent_id], name, declared, parent_id=parent_id)
         self.worlds.setdefault(child.world_id, child)
         return child.world_id
 
