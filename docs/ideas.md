@@ -1,0 +1,30 @@
+# Ideas: what could make FinSight unusual
+
+Ranked by how much each one adds over what is already here, and how soon it can be built honestly with data we hold. I did one quick web search, not a survey, so "rare" below is a judgement and not a finding. None of these needs a paid model call.
+
+| # | Idea | Why it matters here | Builds on | Status |
+|---|---|---|---|---|
+| 1 | **Breaking point**: the smallest declared shock that flips a thesis | "Fragile" becomes a number: "this thesis breaks when NVDA falls x%". It also gives a map of which assumption breaks it first. | U8 forks | Next to build |
+| 2 | **Look-any-time evidence** (e-values) | D0.5 waits until 2028 for one look at p ≈ 0.05. An e-process can be checked every day and still keeps its error rate. | U9 ledger, U7 verifiers | Next to build |
+| 3 | **Claim linter**: paste any paragraph, and every number in it is traced to an artifact or marked untraced | Most AI finance text cannot be checked. This works on text from any model, with no model in the loop. | U2 provenance, U11 MCP | Planned with U11 |
+| 4 | **Lookahead fuzzer**: scramble everything after the as-of time and require the same answer | It catches leaks by experiment, not by review. It works on any thesis, factor or feature function. | MarketWorld | Planned with idea 1 |
+| 5 | **Null twin**: beside each result, the same pipeline run on data with the signal destroyed | A reader sees how good a result looks when nothing is there. | U7, D0.5 | Not started |
+| 6 | **Lifetime alpha account**: every test the project has ever run spends from one error budget | U7 corrects within a family. Nothing yet corrects across months of research. | U7 registry | Not started |
+| 7 | **Graveyard**: a public page of rejected hypotheses with the reason each one died | Research tools show winners. The rejected list is the better evidence of care. | U7, U9 | Not started |
+| 8 | **Claim certificate**: one file that lets a stranger re-check a claim offline | Holds the hashes, ledger head, code version and a short check script. Trust stops depending on this site. | U2, U9 | Not started |
+| 9 | **Disagreement map**: where the models disagree most, and whether disagreement predicted error | It uses model spread as information instead of averaging it away. | D0.5, U9 | Needs per-origin losses |
+
+## Notes on the top four
+
+**1. Breaking point.** Reverse stress testing is well known in bank risk: start from the loss and search for the scenario. Here it is applied to a research claim. For one shock the search is over a single number. For two shocks it traces the boundary between "holds" and "breaks". Two rules keep it honest: the answer is a property of the thesis rule, not a probability, and a thesis that can flip more than once along the search is reported as such rather than given one number.
+
+**2. Look-any-time evidence.** A p-value is valid for one planned look. An e-process is a running bet against the null: if the null is true its expected value never exceeds 1, so reaching 20 is evidence at the 5% level whenever you look. It has less power than one fixed look, so it complements the registered 2028 test and does not replace it. It must never be used to reclassify D0.5.
+
+**3. Claim linter.** It finds each number in a text, looks for it in the pinned artifacts, and returns the file, pointer and hash, or "untraced". Rounding is allowed and shown. A match says the number exists in the evidence. It does not say the sentence around it is true, and the tool has to say so.
+
+**4. Lookahead fuzzer.** Replace every row after the as-of time with noise, then run the function again. A changed answer proves a leak. An unchanged answer does not prove there is none, so the result is "no leak found in N trials".
+
+## Parked
+
+- Live paper-trading of any signal: no claim flag supports it.
+- Language-model agents debating a thesis: waits for a spend cap (U10).
