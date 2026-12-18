@@ -13,6 +13,10 @@ from src.world.market_world import MarketWorld
 
 from .forks import ThesisResult
 
+
+def _finite(*xs: float) -> bool:
+    return all(np.isfinite(x) for x in xs)
+
 AS_OF = "2025-11-28T23:59:59Z"
 SEED = 20251128
 
@@ -44,6 +48,8 @@ def semis_momentum(world: MarketWorld) -> ThesisResult:
         return ThesisResult("ABSTAIN", {}, "fewer than 22 visible sessions")
     nvda = float(p["NVDA"].iloc[-1] / p["NVDA"].iloc[-22] - 1)
     amd = float(p["AMD"].iloc[-1] / p["AMD"].iloc[-22] - 1)
+    if not _finite(nvda, amd):
+        return ThesisResult("ABSTAIN", {}, "a needed NVDA or AMD price is missing")
     ok = nvda > 0 and nvda > amd
     return ThesisResult("ACCEPT" if ok else "REJECT", {"nvda_21d": round(nvda, 6), "amd_21d": round(amd, 6)},
                         "NVDA 21-session return positive and above AMD's" if ok else "condition not met")
@@ -51,9 +57,13 @@ def semis_momentum(world: MarketWorld) -> ThesisResult:
 
 def easing_regime(world: MarketWorld) -> ThesisResult:
     """ACCEPT when the latest visible policy rate is below 3.5% and oil is below its 60-session mean."""
-    rate = float(world.data("rates")["fed_funds"].iloc[-1])
-    wti = world.data("commodities")["wti"]
-    oil_rel = float(wti.iloc[-1] / wti.iloc[-60:].mean() - 1)
+    rates, wti = world.data("rates")["fed_funds"], world.data("commodities")["wti"]
+    if len(rates) < 1 or len(wti) < 60:
+        return ThesisResult("ABSTAIN", {}, "no visible policy rate, or fewer than 60 visible oil sessions")
+    rate = float(rates.iloc[-1])
+    oil_rel = float(wti.iloc[-1] / wti.iloc[-60:].mean(skipna=False) - 1)
+    if not _finite(rate, oil_rel):
+        return ThesisResult("ABSTAIN", {}, "a needed policy rate or oil price is missing")
     ok = rate < 3.5 and oil_rel < 0
     return ThesisResult("ACCEPT" if ok else "REJECT", {"fed_funds": round(rate, 6), "wti_vs_60d_mean": round(oil_rel, 6)},
                         "rate below 3.5% and oil below its 60-session mean" if ok else "condition not met")

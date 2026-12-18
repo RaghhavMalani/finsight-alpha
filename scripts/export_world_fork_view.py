@@ -51,7 +51,9 @@ def main() -> int:
     args = ap.parse_args()
     files = build()
     if args.check:
-        bad = [p for p, b in files.items() if not p.is_file() or p.read_bytes().replace(b"\r\n", b"\n") != b]
+        # The browser hashes raw bytes, so the data copy must match exactly; only the .ts pin may be CRLF.
+        bad = [p for p, b in files.items() if not p.is_file()
+               or (p.read_bytes() if p != PIN else p.read_bytes().replace(b"\r\n", b"\n")) != b]
         stale = [p for p in DATA.glob("demo-tree.*.json") if p not in files]
         for p in bad + stale:
             print(f"differs or stale: {p.relative_to(ROOT)}")

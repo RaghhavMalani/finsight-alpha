@@ -39,6 +39,16 @@ function Interventions({ load, i }: { load: Loaded; i: number }) {
   );
 }
 
+/** A world's declared name, with its source (names hold numbers such as "-50 bp"). */
+function WorldName({ load, i }: { load: Loaded; i: number }) {
+  return (
+    <Src
+      t={{ ...forkOrigin(load, `/nodes/${i}/name`), t: load.tree.nodes[i].name }}
+      label="World"
+    />
+  );
+}
+
 function DiffView({ load, nodeIndex }: { load: Loaded; nodeIndex: number }) {
   const node = load.tree.nodes[nodeIndex];
   const j = load.tree.diffs.findIndex((d) => d.b === node.world_id);
@@ -70,6 +80,9 @@ function DiffView({ load, nodeIndex }: { load: Loaded; nodeIndex: number }) {
                 First changed row
               </th>
               <th scope="col" className="agents-num">
+                Missing ↔ present
+              </th>
+              <th scope="col" className="agents-num">
                 Max |Δ|
               </th>
             </tr>
@@ -96,6 +109,12 @@ function DiffView({ load, nodeIndex }: { load: Loaded; nodeIndex: number }) {
                         "int",
                       )}
                       label="First changed visible row"
+                    />
+                  </td>
+                  <td className="agents-num">
+                    <Num
+                      n={num(forkOrigin(load, `${p}/missing_flips`), c.missing_flips, "int")}
+                      label="Rows that went missing or appeared"
                     />
                   </td>
                   <td className="agents-num">
@@ -131,14 +150,10 @@ function Survival({ load }: { load: Loaded }) {
           </tr>
         </thead>
         <tbody>
-          {tree.nodes.map((n) => (
+          {tree.nodes.map((n, i) => (
             <tr key={n.world_id} data-world={n.world_id}>
-              <th
-                scope="row"
-                style={{ paddingLeft: `${0.75 + n.depth * 1.25}rem` }}
-                data-num-exempt="id"
-              >
-                {n.name}
+              <th scope="row" style={{ paddingLeft: `${0.75 + n.depth * 1.25}rem` }}>
+                <WorldName load={load} i={i} />
               </th>
               {names.map((t) => {
                 const w = tree.theses[t].worlds[n.world_id];
@@ -218,13 +233,9 @@ export function ForkTreePanel() {
             <tbody>
               {tree.nodes.map((n, i) => (
                 <tr key={n.world_id} data-world={n.world_id} data-depth={n.depth}>
-                  <th
-                    scope="row"
-                    style={{ paddingLeft: `${0.75 + n.depth * 1.25}rem` }}
-                    data-num-exempt="id"
-                  >
+                  <th scope="row" style={{ paddingLeft: `${0.75 + n.depth * 1.25}rem` }}>
                     {n.depth > 0 ? "└ " : ""}
-                    {n.name}
+                    <WorldName load={load} i={i} />
                   </th>
                   <td>
                     <Hash
@@ -258,7 +269,7 @@ export function ForkTreePanel() {
       <InstrumentPanel
         title={
           <>
-            Diff vs parent · <span data-num-exempt="id">{tree.nodes[sel]?.name ?? ""}</span>
+            Diff vs parent · <WorldName load={load} i={sel} />
           </>
         }
       >
@@ -275,9 +286,15 @@ export function ForkTreePanel() {
                 label={
                   s.survives
                     ? `${s.root_decision} in every fork: stable under these shocks`
-                    : `root ${s.root_decision}, flipped in ${s.flipped.length} forks: fragile`
+                    : `root ${s.root_decision}: fragile`
                 }
-              />
+              />{" "}
+              · flipped in{" "}
+              <Num
+                n={num(o(`/theses/${t}/n_flipped`), s.n_flipped, "int")}
+                label="Forks that flip"
+              />{" "}
+              of <Num n={num(o("/n_forks"), tree.n_forks, "int")} label="Forks in the tree" /> forks
             </li>
           ))}
         </ul>

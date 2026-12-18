@@ -43,6 +43,7 @@ def build() -> bytes:
         "scenarios": {k: {"label": s.label, "note": s.note, "shocks": [x.to_dict() for x in s.shocks]}
                       for k, s in SCENARIOS.items()},
         "root": root,
+        "n_forks": len(tree.worlds) - 1,
         "nested_example": nested,
         "nodes": tree.nodes(),
         "diffs": diffs,

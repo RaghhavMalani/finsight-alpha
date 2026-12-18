@@ -3,6 +3,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import pytest
 
@@ -41,7 +42,7 @@ def test_rows_after_as_of_are_never_shocked():
     assert raw["NVDA"].tolist()[5:] == [105, 106, 107]
 
 
-def test_all_scope_matches_the_sealed_fork_world_id():
+def test_all_scope_changes_the_same_values_as_the_sealed_fork():
     base = world()
     ours = fork_world(base, "x2", [ScopedShock("prices", "NVDA", "multiply", 2.0, scope="all")])
     sealed = base.fork("x2", [ColumnShock("prices", "NVDA", "multiply", 2.0)])
@@ -72,6 +73,102 @@ def test_lineage_and_cumulative_diff_for_fork_of_fork():
     assert {n["depth"] for n in tree.nodes()} == {0, 1, 2}
 
 
+def test_a_repeated_or_reordered_shock_stays_in_the_diff():
+    """The separation is read from the lineage, so equal shocks on both sides never cancel out."""
+    tree = WorldTree()
+    root = tree.add_root(world())
+    one = tree.fork(root, "once", scenarios=["nvda_down_20"])
+    two = tree.fork(one, "twice", scenarios=["nvda_down_20"])
+    d = diff_worlds(tree.worlds[one], tree.worlds[two], tree)
+    assert [i["value"] for i in d["interventions_only_in_b"]] == [0.8] and d["relation"] == "child"
+    d = diff_worlds(tree.worlds[root], tree.worlds[two], tree)
+    assert [i["value"] for i in d["interventions_only_in_b"]] == [0.8, 0.8]
+    both = tree.fork(root, "double", scenarios=["nvda_down_20", "nvda_down_20"])
+    assert len(diff_worlds(tree.worlds[root], tree.worlds[both], tree)["interventions_only_in_b"]) == 2
+    add, half = ScopedShock("prices", "NVDA", "add", 10.0), ScopedShock("prices", "NVDA", "multiply", 0.5)
+    x, y = tree.fork(root, "x", shocks=[add, half]), tree.fork(root, "y", shocks=[half, add])
+    d = diff_worlds(tree.worlds[x], tree.worlds[y], tree)
+    assert d["relation"] == "related"
+    assert [i["operation"] for i in d["interventions_only_in_a"]] == ["add", "multiply"]
+    assert [i["operation"] for i in d["interventions_only_in_b"]] == ["multiply", "add"]
+    # Two branches from one fork: the shared edge is not listed, each side's own edge is.
+    b1, b2 = tree.fork(one, "b1", scenarios=["fed_cut_50bp"]), tree.fork(one, "b2", shocks=[add])
+    d = diff_worlds(tree.worlds[b1], tree.worlds[b2], tree)
+    assert [i["dataset"] for i in d["interventions_only_in_a"]] == ["rates"]
+    assert [i["operation"] for i in d["interventions_only_in_b"]] == ["add"]
+
+
+def with_prices(**columns) -> MarketWorld:
+    base = world().data("prices")
+    return MarketWorld(as_of=AS_OF, name="other").with_dataset("prices", base.assign(**columns))
+
+
+def test_missing_values_and_one_sided_columns_are_differences():
+    base = with_prices()
+    gone = with_prices(NVDA=[100.0, 101, 102, 103, np.nan])
+    for a, b in ((base, gone), (gone, base)):
+        col = diff_worlds(a, b)["datasets"][0]["columns"]["NVDA"]
+        assert (col["changed_rows"], col["missing_flips"], col["first_changed_row"]) == (1, 1, 4)
+        assert col["max_abs_delta"] is None  # no value on one side: no delta, never 0
+    moved = with_prices(NVDA=[100.0, 101, 105, 103, np.nan])
+    col = diff_worlds(base, moved)["datasets"][0]["columns"]["NVDA"]
+    assert (col["changed_rows"], col["missing_flips"], col["max_abs_delta"]) == (2, 1, 3.0)
+    assert diff_worlds(gone, with_prices(NVDA=[100.0, 101, 102, 103, np.nan]))["datasets"][0]["status"] == "identical"
+    extra = with_prices(TSM=1.0, venue="x")
+    for a, b, side in ((extra, base, "only_in_a"), (base, extra, "only_in_b")):
+        ds = diff_worlds(a, b)["datasets"][0]
+        assert ds["status"] == "changed"
+        assert ds["columns"] == {"TSM": {"status": side}, "venue": {"status": side}}
+    text = diff_worlds(with_prices(venue=["x"] * 5), with_prices(venue=["x", "y", "x", "x", "x"]))
+    assert text["datasets"][0]["columns"]["venue"]["changed_rows"] == 1
+
+
+def test_relations_do_not_guess():
+    tree = WorldTree()
+    root = tree.add_root(world())
+    two = tree.fork(tree.fork(root, "one", scenarios=["nvda_down_20"]), "two", scenarios=["fed_cut_50bp"])
+    a, b = tree.worlds[root], tree.worlds[two]
+    assert diff_worlds(a, a, tree)["relation"] == "self"
+    assert diff_worlds(b, a, tree)["relation"] == "ancestor"
+    assert diff_worlds(a, b)["relation"] == "unknown"  # no tree, so the ancestry is not known
+
+
+def test_a_fork_shares_no_frame_with_its_parent():
+    parent = world()
+    child = fork_world(parent, "n", [ScopedShock("prices", "NVDA", "multiply", 0.8)])
+    before = parent.world_id
+    child._bindings["rates"].frame.loc[0, "fed_funds"] = 99.0  # noqa: SLF001
+    assert parent.data("rates")["fed_funds"].tolist() == [4.33] and parent.world_id == before
+
+
+def test_last_scope_shocks_every_row_at_the_latest_timestamp():
+    stamp = ["2025-01-06T21:00:00Z"] * 2 + ["2025-01-07T21:00:00Z"] * 2
+    long = pd.DataFrame({"observed_at": stamp, "available_from": stamp, "ticker": list("ABAB"), "px": [10, 20, 11, 21]})
+    w = MarketWorld(as_of=AS_OF, name="long").with_dataset("px", long)
+    child = fork_world(w, "half", [ScopedShock("px", "px", "multiply", 0.5)])
+    assert child.data("px")["px"].tolist() == [10, 20, 5.5, 10.5]
+    with pytest.raises(MarketWorldError, match="numeric"):
+        fork_world(w, "bad", [ScopedShock("px", "ticker", "multiply", 0.5)])
+
+
+def test_theses_abstain_on_missing_inputs():
+    from src.world_forks.demo import base_world, easing_regime, semis_momentum
+
+    base = base_world()
+    prices, rates, oil = (base.data(k) for k in ("prices", "rates", "commodities"))
+    prices.loc[len(prices) - 1, "NVDA"] = np.nan
+
+    def build(p, r, o):
+        return (MarketWorld(as_of=base.as_of.isoformat, name="x").with_dataset("prices", p)
+                .with_dataset("rates", r).with_dataset("commodities", o))
+
+    assert semis_momentum(build(prices, rates, oil)).decision == "ABSTAIN"
+    assert easing_regime(build(prices, rates.assign(fed_funds=np.nan), oil)).decision == "ABSTAIN"
+    late = rates.assign(observed_at="2026-01-01T00:00:00Z", available_from="2026-01-01T00:00:00Z")
+    assert easing_regime(build(prices, late, oil)).decision == "ABSTAIN"
+    assert easing_regime(build(prices, rates, oil.assign(wti=np.nan))).metrics == {}
+
+
 def test_survival_flags_the_flipping_fork():
     def momentum(w: MarketWorld) -> ThesisResult:
         p = w.data("prices")["NVDA"]
@@ -85,7 +182,7 @@ def test_survival_flags_the_flipping_fork():
     s = survival(tree, momentum)
     assert s["root_decision"] == "ACCEPT"
     assert s["survives"] is False
-    assert s["flipped"] == [crash]
+    assert s["flipped"] == [crash] and s["n_flipped"] == 1
     assert s["worlds"][cut]["decision"] == "ACCEPT"
 
 
@@ -148,6 +245,35 @@ def test_api_serves_the_demo_and_forks_by_declared_scenario_only():
                                                    "name": "NVDA -20%"}).json()
     assert named["node"]["world_id"] == frozen["NVDA -20%"]
     assert named["theses"]["semis_momentum"]["flipped"] is True
+
+
+def test_api_lists_a_repeated_shock_and_declares_every_scenario():
+    from typing import get_args
+
+    from backend.routes.world_forks import ScenarioKey
+
+    assert set(get_args(ScenarioKey)) == set(SCENARIOS)
+    c = client()
+    demo = c.get("/world-forks/demo").json()
+    r = c.post("/world-forks/demo/fork", json={"parent_world_id": demo["nested_example"],
+                                               "scenarios": ["nvda_down_20"]}).json()
+    assert len(r["diff"]["interventions_only_in_b"]) == 1 and r["node"]["depth"] == 3
+    r = c.post("/world-forks/demo/fork", json={"parent_world_id": demo["root"],
+                                               "scenarios": ["nvda_down_20", "nvda_down_20"]}).json()
+    assert r["diff"]["interventions_only_in_b"] == r["node"]["interventions"] and len(r["node"]["interventions"]) == 2
+
+
+def test_a_stale_demo_artifact_is_503_not_a_crash(monkeypatch):
+    from backend.routes import world_forks
+
+    root = world_forks._demo()["root"]
+
+    def stale():
+        raise RuntimeError("stale")
+
+    monkeypatch.setattr(world_forks, "_tree", stale)
+    r = client().post("/world-forks/demo/fork", json={"parent_world_id": root, "scenarios": ["nvda_down_20"]})
+    assert r.status_code == 503
 
 
 @pytest.mark.parametrize("payload, status", [

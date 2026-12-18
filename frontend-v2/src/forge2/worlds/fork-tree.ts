@@ -22,8 +22,10 @@ export type ForkNode = {
 };
 
 export type ColumnDiff = {
-  changed_rows: number;
-  max_abs_delta?: number;
+  status: "changed" | "only_in_a" | "only_in_b";
+  changed_rows?: number;
+  missing_flips?: number;
+  max_abs_delta?: number | null;
   first_changed_row?: number;
 };
 
@@ -46,6 +48,7 @@ export type ThesisSurvival = {
   root_decision: string;
   survives: boolean;
   flipped: string[];
+  n_flipped: number;
   worlds: Record<
     string,
     { decision: "ACCEPT" | "REJECT" | "ABSTAIN"; metrics: Record<string, number>; reason: string }
@@ -57,6 +60,7 @@ export type ForkTree = {
   label: "SYNTHETIC";
   note: string;
   root: string;
+  n_forks: number;
   nodes: ForkNode[];
   diffs: WorldDiff[];
   theses: Record<string, ThesisSurvival>;

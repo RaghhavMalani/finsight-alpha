@@ -2,13 +2,15 @@
 
 Read and simulate only. Nothing is stored: each fork request rebuilds from the cached synthetic
 tree, so server state does not grow. Only declared scenario keys are accepted (no free-form
-shocks), forks are bounded in depth and size, and every response carries label SYNTHETIC.
+shocks) and a fork's size is bounded. Demo and fork responses carry label SYNTHETIC; the scenario
+list carries DECLARED_ASSUMPTIONS.
 """
 from __future__ import annotations
 
 import json
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
@@ -19,7 +21,7 @@ from src.world_forks.demo import THESES, base_world
 router = APIRouter(prefix="/world-forks", tags=["world-forks"])
 
 DEMO = Path(__file__).resolve().parents[2] / "eval/world_forks/demo-tree.json"
-MAX_DEPTH = 3
+ScenarioKey = Literal["fed_cut_50bp", "oil_up_30", "nvda_down_20", "semis_down_10"]  # == SCENARIOS (tested)
 
 
 @lru_cache(maxsize=1)
@@ -48,7 +50,8 @@ def _tree() -> WorldTree:
                 progressed = True
         if not progressed:
             raise RuntimeError("demo tree has an orphan node")
-    assert root == _demo()["root"]
+    if root != _demo()["root"]:
+        raise RuntimeError("the synthetic base does not rebuild to the demo root")
     return tree
 
 
@@ -56,7 +59,7 @@ class ForkIn(BaseModel):
     model_config = ConfigDict(extra="forbid")  # free-form shocks are refused, not ignored
 
     parent_world_id: str = Field(pattern=r"^[0-9a-f]{64}$")
-    scenarios: list[str] = Field(min_length=1, max_length=4)
+    scenarios: list[ScenarioKey] = Field(min_length=1, max_length=4)
     name: str | None = Field(default=None, max_length=80)
 
 
@@ -74,14 +77,12 @@ def scenarios() -> dict:
 
 @router.post("/demo/fork")
 def fork(body: ForkIn) -> dict:
-    unknown = [k for k in body.scenarios if k not in SCENARIOS]
-    if unknown:
-        raise HTTPException(422, f"unknown scenario {unknown[0]!r}; declared: {sorted(SCENARIOS)}")
-    base = _tree()
+    try:
+        base = _tree()
+    except (RuntimeError, OSError) as error:  # a stale or absent artifact: unavailable, not a crash
+        raise HTTPException(503, f"demo tree unavailable: {error}") from None
     if body.parent_world_id not in base.worlds:
         raise HTTPException(404, "parent world is not in the demo tree")
-    if len(base.lineage(body.parent_world_id)) > MAX_DEPTH:
-        raise HTTPException(422, f"fork depth is limited to {MAX_DEPTH}")
     tree = WorldTree(worlds=dict(base.worlds), root_id=base.root_id)  # request-local copy, never stored
     name = body.name or " + ".join(SCENARIOS[k].label for k in body.scenarios)
     try:
@@ -96,5 +97,4 @@ def fork(body: ForkIn) -> dict:
         theses[key] = {"parent": {"decision": before.decision, "metrics": dict(before.metrics)},
                        "child": {"decision": after.decision, "metrics": dict(after.metrics)},
                        "flipped": before.decision != after.decision}
-    node = next(n for n in tree.nodes() if n["world_id"] == child)
-    return {"label": "SYNTHETIC", "node": node, "diff": diff_worlds(parent, world, tree), "theses": theses}
+    return {"label": "SYNTHETIC", "node": tree.node(child), "diff": diff_worlds(parent, world, tree), "theses": theses}
