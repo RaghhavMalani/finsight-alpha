@@ -8,17 +8,19 @@ list carries DECLARED_ASSUMPTIONS.
 from __future__ import annotations
 
 import json
+import logging
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from src.world_forks import SCENARIOS, WorldTree, diff_worlds
 from src.world_forks.demo import THESES, base_world
 
 router = APIRouter(prefix="/world-forks", tags=["world-forks"])
+logger = logging.getLogger("finsight.world_forks")
 
 DEMO = Path(__file__).resolve().parents[2] / "eval/world_forks/demo-tree.json"
 ScenarioKey = Literal["fed_cut_50bp", "oil_up_30", "nvda_down_20", "semis_down_10"]  # == SCENARIOS (tested)
@@ -26,7 +28,10 @@ ScenarioKey = Literal["fed_cut_50bp", "oil_up_30", "nvda_down_20", "semis_down_1
 
 @lru_cache(maxsize=1)
 def _demo() -> dict:
-    return json.loads(DEMO.read_text(encoding="utf-8"))
+    body = json.loads(DEMO.read_text(encoding="utf-8"))
+    if body.get("schema") != "world-fork-demo/1" or body.get("label") != "SYNTHETIC":
+        raise ValueError("not a labelled world-fork demo tree")
+    return body
 
 
 @lru_cache(maxsize=1)
@@ -35,7 +40,7 @@ def _tree() -> WorldTree:
     tree = WorldTree()
     root = tree.add_root(base_world())
     pending = [n for n in _demo()["nodes"] if n["parent_world_id"]]
-    while pending:  # parents first: nodes are sorted by depth already, loop guards against reordering
+    while pending:  # parents first, whatever order the artifact lists them in
         progressed = False
         for node in list(pending):
             if node["parent_world_id"] in tree.worlds:
@@ -62,10 +67,26 @@ class ForkIn(BaseModel):
     scenarios: list[ScenarioKey] = Field(min_length=1, max_length=4)
     name: str | None = Field(default=None, max_length=80)
 
+    @field_validator("name")
+    @classmethod
+    def _printable(cls, value: str | None) -> str | None:
+        if value is not None and not value.isprintable():  # control characters and lone surrogates
+            raise ValueError("name must be printable text")
+        return value
+
+
+def _available(load):
+    """A stale, absent or malformed artifact is unavailable (503), not a crash."""
+    try:
+        return load()
+    except (RuntimeError, OSError, ValueError, KeyError, TypeError):
+        logger.exception("world-fork demo tree unavailable")
+        raise HTTPException(503, "the demo tree is unavailable: its artifact is absent or does not rebuild") from None
+
 
 @router.get("/demo")
 def demo() -> dict:
-    return _demo()
+    return _available(_demo)
 
 
 @router.get("/scenarios")
@@ -77,10 +98,7 @@ def scenarios() -> dict:
 
 @router.post("/demo/fork")
 def fork(body: ForkIn) -> dict:
-    try:
-        base = _tree()
-    except (RuntimeError, OSError) as error:  # a stale or absent artifact: unavailable, not a crash
-        raise HTTPException(503, f"demo tree unavailable: {error}") from None
+    base = _available(_tree)
     if body.parent_world_id not in base.worlds:
         raise HTTPException(404, "parent world is not in the demo tree")
     tree = WorldTree(worlds=dict(base.worlds), root_id=base.root_id)  # request-local copy, never stored

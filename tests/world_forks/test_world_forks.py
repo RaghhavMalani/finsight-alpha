@@ -123,6 +123,67 @@ def test_missing_values_and_one_sided_columns_are_differences():
     assert text["datasets"][0]["columns"]["venue"]["changed_rows"] == 1
 
 
+def test_values_are_compared_as_stored():
+    """Text that parses to the same number is still different text; large integers keep every digit."""
+    def changed(a, b):
+        c = diff_worlds(with_prices(v=a), with_prices(v=b))["datasets"][0]["columns"].get("v")
+        return (c["changed_rows"], c["max_abs_delta"]) if c else None
+
+    assert changed(["0000320193"] * 5, ["320193"] * 5) == (5, None)
+    assert changed(["1E5"] + ["x"] * 4, ["100000"] + ["x"] * 4) == (1, None)
+    assert changed([2**53] * 5, [2**53 + 1] + [2**53] * 4) == (1, 1.0)
+    assert changed([1, 2, 3, 4, 5], [1.0, 2.0, 3.0, 4.0, 5.0]) is None
+    day = pd.date_range("2025-01-01", periods=5, tz="UTC")
+    assert changed(day.as_unit("ns"), day.as_unit("us")) is None
+    assert changed(day, day + pd.Timedelta(days=1)) == (5, None)  # an instant has no numeric delta
+    # A sealed world refuses to hash infinity, so it is checked on the column itself.
+    from src.world_forks.forks import _column_diff
+
+    assert _column_diff(pd.Series([1.0, 2.0]), pd.Series([np.inf, 2.0]))["max_abs_delta"] is None
+    cells = _column_diff(pd.Series([np.array([1, 2]), 5]), pd.Series([np.array([1, 3]), 5]))
+    assert (cells["changed_rows"], cells["max_abs_delta"]) == (1, None)
+
+
+def test_nodes_are_listed_depth_first():
+    tree = WorldTree()
+    root = tree.add_root(world())
+    one = tree.fork(root, "a", scenarios=["nvda_down_20"])
+    tree.fork(root, "z", scenarios=["fed_cut_50bp"])
+    tree.fork(one, "child of a", scenarios=["fed_cut_50bp"])
+    assert [n["name"] for n in tree.nodes()] == ["base", "a", "child of a", "z"]
+
+
+def test_a_shock_that_changes_nothing_is_refused():
+    w = with_prices(NVDA=[100.0, 101, 102, 103, np.nan])
+    with pytest.raises(MarketWorldError, match="missing"):
+        fork_world(w, "n", [ScopedShock("prices", "NVDA", "multiply", 0.8)])
+    filled = fork_world(w, "r", [ScopedShock("prices", "NVDA", "replace", 90.0)])
+    assert filled.data("prices")["NVDA"].iloc[-1] == 90.0
+
+
+def test_an_abstaining_root_neither_survives_nor_fails():
+    tree = WorldTree()
+    tree.fork(tree.add_root(world()), "n", scenarios=["nvda_down_20"])
+    assert survival(tree, lambda w: ThesisResult("ABSTAIN", {}, "no data"))["survives"] is None
+
+
+def test_lineages_that_leave_the_tree():
+    shock = [ScopedShock("prices", "NVDA", "multiply", 0.8)]
+    root = world()
+    a, b = fork_world(root, "a", shock), fork_world(root, "b", shock)
+    grandchild = fork_world(a, "g", shock)
+    loose = WorldTree(worlds={w.world_id: w for w in (a, b, grandchild)})  # their parent is not in the tree
+    assert diff_worlds(a, b, loose)["relation"] == "related"
+    assert diff_worlds(grandchild, b, loose)["relation"] == "unknown"
+    tree = WorldTree()
+    rid = tree.add_root(world())
+    one = tree.fork(rid, "one", shocks=shock)
+    two = tree.fork(one, "two", shocks=shock)
+    outside = fork_world(tree.worlds[one], "outside", shock)  # forked from the tree, never added to it
+    d = diff_worlds(tree.worlds[two], outside, tree)
+    assert (len(d["interventions_only_in_a"]), len(d["interventions_only_in_b"])) == (1, 1)
+
+
 def test_relations_do_not_guess():
     tree = WorldTree()
     root = tree.add_root(world())
@@ -263,17 +324,24 @@ def test_api_lists_a_repeated_shock_and_declares_every_scenario():
     assert r["diff"]["interventions_only_in_b"] == r["node"]["interventions"] and len(r["node"]["interventions"]) == 2
 
 
-def test_a_stale_demo_artifact_is_503_not_a_crash(monkeypatch):
+@pytest.mark.parametrize("content", [None, "{not json", "{}"])
+def test_a_bad_demo_artifact_is_503_not_a_crash(monkeypatch, tmp_path, content):
     from backend.routes import world_forks
 
     root = world_forks._demo()["root"]
-
-    def stale():
-        raise RuntimeError("stale")
-
-    monkeypatch.setattr(world_forks, "_tree", stale)
-    r = client().post("/world-forks/demo/fork", json={"parent_world_id": root, "scenarios": ["nvda_down_20"]})
-    assert r.status_code == 503
+    path = tmp_path / "demo.json"
+    if content is not None:
+        path.write_text(content, encoding="utf-8")
+    monkeypatch.setattr(world_forks, "DEMO", path)
+    world_forks._demo.cache_clear()
+    world_forks._tree.cache_clear()
+    try:
+        r = client().post("/world-forks/demo/fork", json={"parent_world_id": root, "scenarios": ["nvda_down_20"]})
+        assert r.status_code == 503 and str(tmp_path) not in r.text
+        assert client().get("/world-forks/demo").status_code == 503
+    finally:
+        world_forks._demo.cache_clear()
+        world_forks._tree.cache_clear()
 
 
 @pytest.mark.parametrize("payload, status", [
@@ -281,6 +349,7 @@ def test_a_stale_demo_artifact_is_503_not_a_crash(monkeypatch):
     ({"parent_world_id": "0" * 64, "scenarios": ["make_it_up"]}, 422),
     ({"parent_world_id": "xyz", "scenarios": ["nvda_down_20"]}, 422),
     ({"parent_world_id": "0" * 64, "scenarios": []}, 422),
+    ({"parent_world_id": "0" * 64, "scenarios": ["nvda_down_20"], "name": "a\u0000"}, 422),
     ({"parent_world_id": "0" * 64, "scenarios": ["nvda_down_20"], "shocks": [{"dataset": "prices"}]}, 422),
 ])
 def test_api_answers_bad_input_with_4xx(payload, status):

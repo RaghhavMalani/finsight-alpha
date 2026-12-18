@@ -6,13 +6,13 @@ A world is a frozen point-in-time view: an as-of instant, an information policy,
 
 - **`ScopedShock`** extends the sealed `ColumnShock` with a scope:
   - `all` applies the shock to every visible row, as the sealed `fork` does. For a price, every return is then unchanged.
-  - `last` (the default) applies it only to the latest visible observation (every row sharing that timestamp). That is how "NVDA −20%" is meant: a jump.
+  - `last` (the default) applies it only to the latest visible observation (every row sharing that timestamp). A shock whose target values are all missing is refused, because recording it would let a thesis appear to survive it. That is how "NVDA −20%" is meant: a jump.
   - Rows the world cannot see as-of are never touched, and the parent is never mutated.
 - **`SCENARIOS`**: four declared what-ifs: Fed funds −50 bp, WTI +30%, NVDA −20%, and NVDA, AMD and TSM −10%. Each is labelled an assumption, not a forecast.
 - **`fork_world(parent, name, shocks)`**: a child world, content-addressed (world id = sha256 of its manifest), with `parent_world_id` set, exactly as the sealed fork does.
 - **`WorldTree`**: worlds by id, `fork`, `lineage` (fork-of-fork), and `nodes`.
-- **`diff_worlds(a, b, tree)`**: the relation (child, descendant, related…) and the interventions that separate the two worlds. With a tree, these are the ordered shocks below the worlds' last common ancestor, so a repeated or reordered shock stays listed. Per dataset column it gives the number of changed visible rows, how many of those went missing or appeared, the first changed row and the largest absolute change (absent when no row has a value on both sides, never zero). A column held by one world only is listed as such. Without a tree covering both worlds, a non-adjacent relation is `unknown`.
-- **`survival(tree, thesis)`**: evaluates a thesis (a function of a world returning ACCEPT, REJECT or ABSTAIN with its metrics) in every world. It survives if no fork changes the root's decision (an ABSTAIN counts as a change); otherwise the flipping worlds are listed. The demo theses abstain when an input they need is missing.
+- **`diff_worlds(a, b, tree)`**: the relation (child, descendant, related…) and the interventions that separate the two worlds. With a tree, these are the ordered shocks below the worlds' last common ancestor, so a repeated or reordered shock stays listed. Per dataset column it gives the number of changed visible rows, how many of those went missing or appeared, the first changed row and the largest absolute change (null when no changed row has a finite number on both sides, never zero). Values are compared as stored, so the identifiers `0000320193` and `320193` differ. A column held by one world only is listed as such. Without a tree covering both worlds, a non-adjacent relation is `unknown`.
+- **`survival(tree, thesis)`**: evaluates a thesis (a function of a world returning ACCEPT, REJECT or ABSTAIN with its metrics) in every world. It survives if no fork changes the root's decision (an ABSTAIN counts as a change); otherwise the flipping worlds are listed. If the root itself abstains, `survives` is null. The demo theses abstain when an input they need is missing.
 
 ## Demo artifact (SYNTHETIC)
 
@@ -31,7 +31,7 @@ Read and simulate only. Nothing is stored, so server state does not grow.
 - `POST /world-forks/demo/fork` takes `{parent_world_id, scenarios[1..4], name?}` and returns the child node, its diff against the parent, and each thesis's decision before and after.
   - Only declared scenario keys are accepted. A free-form `shocks` field is refused with 422.
   - A parent must be one of the frozen demo worlds, so a fork is at most 3 deep.
-  - An unknown parent returns 404. A demo artifact that does not rebuild returns 503.
+  - An unknown parent returns 404. A demo artifact that is absent, malformed or does not rebuild returns 503.
   - Forking the root with the same name and scenario rebuilds the frozen node's world id exactly.
 
 ## F4 Worlds panel (`frontend-v2/src/forge2/worlds/ForkTreePanel.tsx`)
@@ -42,7 +42,7 @@ Read and simulate only. Nothing is stored, so server state does not grow.
 - Every number is a `<Num>` whose pointer resolves in the pinned file. `verify-num` enforces this on `/worlds`, and also hashes the served file against the pin.
 - Screenshots: `docs/screenshots/u8-worlds-forks-1440.png`, `-390.png`.
 
-## Tests (`tests/world_forks`, 27)
+## Tests (`tests/world_forks`, 35)
 
 - the parent is unchanged and rows after the as-of instant are never shocked;
 - `all` scope matches the sealed fork;

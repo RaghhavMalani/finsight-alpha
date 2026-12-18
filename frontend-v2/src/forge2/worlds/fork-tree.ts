@@ -46,7 +46,7 @@ export type WorldDiff = {
 export type ThesisSurvival = {
   rule: string;
   root_decision: string;
-  survives: boolean;
+  survives: boolean | null; // null: the root world abstains, so there is nothing to survive
   flipped: string[];
   n_flipped: number;
   worlds: Record<

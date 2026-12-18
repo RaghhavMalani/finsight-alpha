@@ -1,5 +1,5 @@
 {
- "body_sha256": "087ec7778d1c43b8a6a4663ba5bcd9f475a5be29aea8f859e847084132ff4490",
+ "body_sha256": "72d6d269ad65aa267e0992a47b76d52bb1e216ccba0c0764d5f521dd82da718d",
  "diffs": [
   {
    "a": "1c173df3e201b5767a7d6941119cfd71baec3d09103dd06ae1cb7a9eb30f96a4",
@@ -358,6 +358,27 @@
    "as_of": "2025-11-28T23:59:59Z",
    "datasets": {
     "commodities": "0e75fe92e97d967dabff60b2a8d21fcbcee1bcc1ea96deec166a77f0267ecdeb",
+    "prices": "0131691beb8e058265aa95dcb5ca76263e81eb804ddf78e48856afe5916de7c4",
+    "rates": "e7bf738f8f8f2fbcdf73b78d52a453f2d0688e6d792a7c1e2c84c079e65ef336"
+   },
+   "depth": 2,
+   "interventions": [
+    {
+     "column": "fed_funds",
+     "dataset": "rates",
+     "operation": "add",
+     "scope": "last",
+     "value": -0.5
+    }
+   ],
+   "name": "NVDA -20%, then Fed funds -50 bp",
+   "parent_world_id": "7e8ba84ba71fa7f18d1935f3fa6c37c2053069dc47a82904af7a049c33b626ab",
+   "world_id": "ef36e0daf76952ec3872925ac952c467ab953ca442355391ad069c8353881796"
+  },
+  {
+   "as_of": "2025-11-28T23:59:59Z",
+   "datasets": {
+    "commodities": "0e75fe92e97d967dabff60b2a8d21fcbcee1bcc1ea96deec166a77f0267ecdeb",
     "prices": "8a154449d677c202f4aa94cadee9ccf4c19fee4c4e63f0b5d9933adc685e52a5",
     "rates": "c38711fd1d3154190d45ebde7ec1f233b8fbf3728cea43bd05e5bf42f59a3ac0"
    },
@@ -409,27 +430,6 @@
    "name": "WTI +30%",
    "parent_world_id": "1c173df3e201b5767a7d6941119cfd71baec3d09103dd06ae1cb7a9eb30f96a4",
    "world_id": "d4ee7d2b22bcb4a6432ca675c82c785ef4b5265972753e34ddb3bd305cb86784"
-  },
-  {
-   "as_of": "2025-11-28T23:59:59Z",
-   "datasets": {
-    "commodities": "0e75fe92e97d967dabff60b2a8d21fcbcee1bcc1ea96deec166a77f0267ecdeb",
-    "prices": "0131691beb8e058265aa95dcb5ca76263e81eb804ddf78e48856afe5916de7c4",
-    "rates": "e7bf738f8f8f2fbcdf73b78d52a453f2d0688e6d792a7c1e2c84c079e65ef336"
-   },
-   "depth": 2,
-   "interventions": [
-    {
-     "column": "fed_funds",
-     "dataset": "rates",
-     "operation": "add",
-     "scope": "last",
-     "value": -0.5
-    }
-   ],
-   "name": "NVDA -20%, then Fed funds -50 bp",
-   "parent_world_id": "7e8ba84ba71fa7f18d1935f3fa6c37c2053069dc47a82904af7a049c33b626ab",
-   "world_id": "ef36e0daf76952ec3872925ac952c467ab953ca442355391ad069c8353881796"
   }
  ],
  "note": "A seeded synthetic base world that demonstrates forking, diffing and thesis survival. No market data and no market claim.",

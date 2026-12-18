@@ -21,7 +21,7 @@ from src.world.market_world import ColumnShock, MarketWorld, MarketWorldError, _
 
 @dataclass(frozen=True)
 class ScopedShock(ColumnShock):
-    """A ColumnShock with a scope: ``all`` visible rows, or only the ``last`` visible row."""
+    """A ColumnShock with a scope: ``all`` visible rows, or only those at the ``last`` visible timestamp."""
 
     scope: str = "last"
 
@@ -79,6 +79,9 @@ def fork_world(parent: MarketWorld, name: str, shocks: Iterable[ColumnShock]) ->
             observed = pd.to_datetime(frame.loc[visible, binding.observed_at], utc=True)
             mask = pd.Series(False, index=frame.index)
             mask.loc[observed.index[observed == observed.max()]] = True
+        if shock.operation != "replace" and mask.any() and frame.loc[mask, shock.column].isna().all():
+            # Recording a shock that moves nothing would let a thesis "survive" it.
+            raise MarketWorldError(f"shock on {shock.dataset}.{shock.column} has no value to change: it is missing")
         try:
             values = pd.to_numeric(frame.loc[mask, shock.column], errors="raise")
             shocked = (values + shock.value if shock.operation == "add"
@@ -125,8 +128,19 @@ class WorldTree:
         return out
 
     def nodes(self) -> list[dict[str, Any]]:
-        return sorted((self.node(wid) for wid in self.worlds),
-                      key=lambda r: (r["depth"], r["name"], r["world_id"]))
+        """Depth first: each world is followed by its own forks, so an indented list reads as the tree."""
+        kids: dict[str | None, list[str]] = {}
+        for wid, w in self.worlds.items():
+            kids.setdefault(w.parent_world_id if w.parent_world_id in self.worlds else None, []).append(wid)
+        out: list[dict[str, Any]] = []
+
+        def walk(parent: str | None) -> None:
+            for wid in sorted(kids.get(parent, []), key=lambda k: (self.worlds[k].name, k)):
+                out.append(self.node(wid))
+                walk(wid)
+
+        walk(None)
+        return out
 
     def node(self, world_id: str) -> dict[str, Any]:
         w = self.worlds[world_id]
@@ -151,14 +165,20 @@ def _relation(tree: WorldTree | None, a: MarketWorld, b: MarketWorld) -> str:
         return "descendant"
     if b.world_id in la:
         return "ancestor"
-    return "related" if set(la) & set(lb) else "unrelated"
+    if set(la) & set(lb) or (a.parent_world_id is not None and a.parent_world_id == b.parent_world_id):
+        return "related"
+    if any(tree.worlds[w[-1]].parent_world_id is not None for w in (la, lb)):
+        return "unknown"  # a lineage leaves the tree, so a shared ancestor cannot be ruled out
+    return "unrelated"
 
 
-def cumulative_interventions(world: MarketWorld, tree: WorldTree | None = None) -> list[ColumnShock]:
-    """Every shock on the path from the root to ``world`` (only its own without a tree)."""
-    if tree is None or world.world_id not in tree.worlds:
-        return list(world.interventions)
-    return [s for wid in reversed(tree.lineage(world.world_id)) for s in tree.worlds[wid].interventions]
+def _path(world: MarketWorld, tree: WorldTree | None) -> list[MarketWorld]:
+    """Root to ``world``, as far as the tree knows it; ``world`` itself need not be in the tree."""
+    out, parent = [world], world.parent_world_id
+    while tree is not None and parent in tree.worlds:
+        out.append(tree.worlds[parent])
+        parent = out[-1].parent_world_id
+    return out[::-1]
 
 
 def separating_interventions(a: MarketWorld, b: MarketWorld, tree: WorldTree | None = None,
@@ -175,34 +195,44 @@ def separating_interventions(a: MarketWorld, b: MarketWorld, tree: WorldTree | N
         return [], list(b.interventions)
     if a.parent_world_id == b.world_id:
         return list(a.interventions), []
-    if tree is not None and a.world_id in tree.worlds and b.world_id in tree.worlds:
-        la, lb = tree.lineage(a.world_id)[::-1], tree.lineage(b.world_id)[::-1]
-        k = 0
-        while k < min(len(la), len(lb)) and la[k] == lb[k]:
-            k += 1
-        return ([s for wid in la[k:] for s in tree.worlds[wid].interventions],
-                [s for wid in lb[k:] for s in tree.worlds[wid].interventions])
-    return cumulative_interventions(a, tree), cumulative_interventions(b, tree)
+    la, lb = _path(a, tree), _path(b, tree)
+    k = 0
+    while k < min(len(la), len(lb)) and la[k].world_id == lb[k].world_id:
+        k += 1
+    return [s for w in la[k:] for s in w.interventions], [s for w in lb[k:] for s in w.interventions]
+
+
+def _differs(u: Any, v: Any) -> bool:
+    try:
+        return bool(u != v)
+    except (TypeError, ValueError):  # array-valued cells, or instants that do not compare
+        return repr(u) != repr(v)
+
+
+def _quantity(x: pd.Series) -> bool:
+    return pd.api.types.is_numeric_dtype(x) and not pd.api.types.is_bool_dtype(x)
 
 
 def _column_diff(x: pd.Series, y: pd.Series) -> dict[str, Any] | None:
-    """Rows that differ, or None when the column is identical. A value that goes missing, or
-    appears, is a change; it is counted in ``missing_flips`` and has no delta (never read as 0)."""
-    nx, ny = pd.to_numeric(x, errors="coerce"), pd.to_numeric(y, errors="coerce")
+    """Rows that differ, or None when the column is identical.
+
+    Values are compared as they are stored, so the identifiers "0000320193" and "320193" differ.
+    A value that goes missing, or appears, is a change; it is counted in ``missing_flips``.
+    ``max_abs_delta`` is None (never 0) when no changed row has a finite number on both sides.
+    """
     flips = (x.isna() != y.isna()).to_numpy()
     both = (x.notna() & y.notna()).to_numpy()
-    numeric = both & (nx.notna() & ny.notna()).to_numpy()
-    xo, yo = x.to_numpy(dtype=object), y.to_numpy(dtype=object)
-    other = np.array([bool(b and not n and xo[i] != yo[i]) for i, (b, n) in enumerate(zip(both, numeric))], dtype=bool)
-    with np.errstate(invalid="ignore"):
-        delta = ny.to_numpy(dtype=float) - nx.to_numpy(dtype=float)
-        moved = numeric & (nx.to_numpy(dtype=float) != ny.to_numpy(dtype=float))
-    changed = np.flatnonzero(moved | flips | other)
+    xo, yo = x.astype(object).to_numpy(), y.astype(object).to_numpy()
+    moved = np.array([bool(both[i]) and _differs(xo[i], yo[i]) for i in range(len(xo))], dtype=bool)
+    changed = np.flatnonzero(moved | flips)
     if not len(changed):
         return None
+    top = None
+    if moved.any() and _quantity(x) and _quantity(y):
+        delta = [float(abs(yo[i] - xo[i])) for i in np.flatnonzero(moved)]
+        top = max(delta) if all(np.isfinite(delta)) else None
     return {"status": "changed", "changed_rows": int(len(changed)), "missing_flips": int(flips.sum()),
-            "max_abs_delta": float(np.abs(delta[moved]).max()) if moved.any() else None,
-            "first_changed_row": int(changed[0])}
+            "max_abs_delta": top, "first_changed_row": int(changed[0])}
 
 
 def diff_worlds(a: MarketWorld, b: MarketWorld, tree: WorldTree | None = None) -> dict[str, Any]:
@@ -249,12 +279,13 @@ Thesis = Callable[[MarketWorld], ThesisResult]
 
 def survival(tree: WorldTree, thesis: Thesis) -> dict[str, Any]:
     """Evaluate one thesis in every world of the tree; it survives if no fork changes the root's
-    decision. A fork where it must ABSTAIN counts as a change: the thesis no longer holds there."""
+    decision. A fork where it must ABSTAIN counts as a change: the thesis no longer holds there.
+    ``survives`` is None when the root itself abstains, since nothing was decided that could survive."""
     if tree.root_id is None:
         raise MarketWorldError("empty tree")
     results = {wid: thesis(w) for wid, w in tree.worlds.items()}
     base = results[tree.root_id].decision
     flips = sorted(wid for wid, r in results.items() if r.decision != base)
-    return {"root_decision": base, "survives": not flips, "flipped": flips, "n_flipped": len(flips),
+    return {"root_decision": base, "survives": None if base == "ABSTAIN" else not flips, "flipped": flips, "n_flipped": len(flips),
             "worlds": {wid: {"decision": r.decision, "metrics": dict(r.metrics), "reason": r.reason}
                        for wid, r in results.items()}}

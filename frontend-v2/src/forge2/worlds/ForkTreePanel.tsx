@@ -31,7 +31,7 @@ function Interventions({ load, i }: { load: Loaded; i: number }) {
           />
           <span className="agents-muted">
             {" "}
-            · {s.scope === "all" ? "every visible row" : "last visible row"}
+            · {s.scope === "all" ? "every visible row" : "latest visible time"}
           </span>
         </li>
       ))}
@@ -61,7 +61,7 @@ function DiffView({ load, nodeIndex }: { load: Loaded; nodeIndex: number }) {
     <div data-testid="fork-diff" data-world={node.world_id}>
       <p className="agents-muted">
         Child of <Hash h={ref(forkOrigin(load, `/diffs/${j}/a`), d.a)} label="Parent world id" /> ·
-        only the rows below differ; every other visible value is identical.
+        what differs is listed below.
       </p>
       <div
         className="agents-scroll"
@@ -278,15 +278,17 @@ export function ForkTreePanel() {
       <InstrumentPanel title="Does the thesis survive the forks?">
         <ul className="agents-muted" data-testid="fork-thesis-rules">
           {Object.entries(tree.theses).map(([t, s]) => (
-            <li key={t} data-thesis={t} data-survives={s.survives}>
+            <li key={t} data-thesis={t} data-survives={String(s.survives)}>
               <span data-num-exempt="id">{t}: </span>
               <Src t={{ ...o(`/theses/${t}/rule`), t: s.rule }} label={`${t} rule`} />{" "}
               <StatusMark
                 status="INFO"
                 label={
-                  s.survives
-                    ? `${s.root_decision} in every fork: stable under these shocks`
-                    : `root ${s.root_decision}: fragile`
+                  s.survives === null
+                    ? "root abstains: nothing was decided that could survive"
+                    : s.survives
+                      ? `${s.root_decision} in every fork: stable under these shocks`
+                      : `root ${s.root_decision}: fragile`
                 }
               />{" "}
               · flipped in{" "}
