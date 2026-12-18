@@ -576,6 +576,32 @@ def test_a_search_spread_over_one_entry_scopes_is_corrected_as_one_family():
     assert not fwer.passed and fwer.details["n_hypotheses"] == 200
 
 
+def test_one_model_scopes_do_not_dodge_spa_or_the_deflated_sharpe():
+    """Each scope holds one trial, so its own SPA and DSR are uncorrected; the family factor pays for the rest."""
+    rng = _rng(33)
+    base = rng.normal(1.0, 0.3, 600) ** 2
+    noise = np.column_stack([base + rng.normal(0, 0.1, 600) for _ in range(200)])
+    rets = rng.normal(0, 0.01, size=(750, 200))
+    reg = LedgerRegistry()
+    for i in range(200):
+        f, g = reg.open(f"f-{i}", "forecaster-A"), reg.open(f"s-{i}", "strategy-A")
+        f.record("m", data=noise[:, i])
+        f.record_baseline("naive", base)
+        g.record("m", sharpe=float(rets[:, i].mean() / rets[:, i].std(ddof=1)), data=rets[:, i])
+    net = VerifierNetwork([MultipleTesting(spa_reps=300), BaselineDominance()], registry=reg)
+    i = int(np.argmin(noise.mean(0)))
+    rep = net.run(_claim(claim_id="m", scope=f"f-{i}", model_losses=noise[:, i], trial_losses=noise[:, [i]],
+                         baseline_losses={"naive": base}))
+    spa = next(c for c in rep.by_name()["multiple_testing"].checks if c.code == "spa")
+    assert spa.details["spa_p"] < 0.05 and not spa.passed and spa.details["outside_factor"] == 200
+    assert rep.verdict == "REJECTED"
+    sr = rets.mean(0) / rets.std(0, ddof=1)
+    j = int(np.argmax(sr))
+    rep = net.run(_claim(claim_id="m", scope=f"s-{j}", sharpe=float(sr[j]), returns=rets[:, j]))
+    d = next(c for c in rep.by_name()["multiple_testing"].checks if c.code == "deflated_sharpe")
+    assert d.details["dsr"] > 0.95 and not d.passed and rep.verdict == "REJECTED"
+
+
 def test_a_claim_cannot_bring_or_re_open_its_own_ledger():
     r, sharpes, best, ledger, p, key = _mined(50)
     reg = LedgerRegistry()

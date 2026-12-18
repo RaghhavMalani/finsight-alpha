@@ -169,6 +169,9 @@ class MultipleTesting:
         if not counts:
             return NetworkResult.not_measured(self.name, "ledger or n_hypotheses_declared")
         n = max(counts)
+        # SPA and the deflated Sharpe correct within the scope's own ledger. Every hypothesis of the
+        # related scopes (or a larger declared count) outside it is paid for by a Bonferroni factor.
+        outside = 1 + max(0, n - (ledger_n or 0))
         checks: list[CheckResult] = []
         missing: list[str] = []
         ledger_p = L.p_values if L is not None else {}
@@ -249,16 +252,19 @@ class MultipleTesting:
                     pass  # already missing: a ledger
                 elif lacking:
                     missing.append(f"a recorded Sharpe for every evaluated hypothesis ({len(lacking)} lack one)")
-                elif n > 1 and len(trials) < 2:
+                elif ledger_n > 1 and len(trials) < 2:
                     missing.append("at least two recorded trial Sharpes for a search of N > 1")
-                elif n > 1 and float(np.var(trials, ddof=1)) <= 0:
+                elif ledger_n > 1 and float(np.var(trials, ddof=1)) <= 0:
                     missing.append("dispersion of the trial Sharpes (all identical across N > 1 trials)")
                 else:
                     # Variance from every evaluated trial; N counts failed fits too (conservative).
-                    ds = stats.deflated_sharpe(sr, trials or [sr], n, r)
-                    checks.append(CheckResult("deflated_sharpe", ds["dsr"] >= self.dsr_min,
-                                              f"deflated Sharpe {_f(ds['dsr'])}; SR0 {_f(ds['sr0'])} per period "
-                                              f"over N = {n}", {k_: _f(v) for k_, v in ds.items()}))
+                    ds = stats.deflated_sharpe(sr, trials or [sr], ledger_n, r)
+                    dsr = 1.0 - min(1.0, (1.0 - ds["dsr"]) * outside)
+                    checks.append(CheckResult("deflated_sharpe", dsr >= self.dsr_min,
+                                              f"deflated Sharpe {_f(dsr)}; SR0 {_f(ds['sr0'])} per period over the "
+                                              f"scope's N = {ledger_n}, Bonferroni factor {outside} for N = {n}",
+                                              {k_: _f(v) for k_, v in ds.items()}
+                                              | {"dsr_adjusted": _f(dsr), "outside_factor": outside, "n_hypotheses": n}))
         if c.model_losses is not None:
             matches_ledger("losses_match_ledger", "per-origin losses", c.model_losses)
         if c.trial_losses is not None:
@@ -295,8 +301,11 @@ class MultipleTesting:
                         base = min(c.baseline_losses.values(), key=lambda a: float(np.mean(a)))
                         block = min(max(self.spa_block, h), max(1, cols.shape[0] // 4))
                         p = stats.spa_pvalue(base, cols, block=block, reps=self.spa_reps)
-                        checks.append(CheckResult("spa", p < c.alpha, f"SPA p {_f(p)} over {cols.shape[1]} tried models",
-                                                  {"spa_p": _f(p), "models": int(cols.shape[1]), "block": block}))
+                        adj = min(1.0, p * outside)
+                        checks.append(CheckResult("spa", adj < c.alpha, f"SPA p {_f(p)} over {cols.shape[1]} tried "
+                                                  f"models; {_f(adj)} after a factor {outside} for N = {n}",
+                                                  {"spa_p": _f(p), "spa_p_adjusted": _f(adj), "outside_factor": outside,
+                                                   "n_hypotheses": n, "models": int(cols.shape[1]), "block": block}))
         significance = {"fwer", "deflated_sharpe", "spa"}
         if not significance & {k.code for k in checks}:
             # Bookkeeping checks alone (counts, ledger matches) never make a pass: a significance
