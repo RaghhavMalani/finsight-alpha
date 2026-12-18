@@ -1,0 +1,354 @@
+"""The ten Forge tools as plain functions on one in-memory session.
+
+Nothing here writes a file, calls a model, places an order or opens a network connection. No tool
+runs code from the caller: an experiment is a declared rule over declared columns. The session's
+worlds and trial ledger live in memory and end with the process.
+"""
+
+from __future__ import annotations
+
+import json
+import math
+from hashlib import sha256
+from pathlib import Path
+from typing import Any, Mapping, Sequence
+
+import numpy as np
+import pandas as pd
+from scipy import stats
+
+from src.eval.canonical import canonical_sha256
+from src.verifier_network import Claim, LedgerRegistry, VerifierNetwork
+from src.verifier_network.stats import diebold_mariano, newey_west_var
+from src.world.market_world import MarketWorld
+from src.world_forks.demo import THESES, base_world
+from src.world_forks.forks import SCENARIOS, ScopedShock, Thesis, ThesisResult, WorldTree, survival
+
+from .linter import lint
+
+ROOT = Path(__file__).resolve().parents[2]
+VIEW_DIR = ROOT / "frontend-v2" / "src" / "dynamics05" / "data"
+D051_REPORT = ROOT / "eval" / "dynamics_d051" / "report.json"
+RUNS = ROOT / "data" / "exports" / "forge_v0_2_5_real_baseline" / "episodes.jsonl"
+
+MAX_WORLDS, MAX_DATASETS, MAX_ROWS = 64, 12, 20_000
+MAX_OBS, MAX_EVENTS, MAX_TRIALS = 20_000, 3_000, 500
+FAMILY = "mcp-session"
+_OPS = {"<": np.less, "<=": np.less_equal, ">": np.greater, ">=": np.greater_equal}
+
+
+class ForgeError(ValueError):
+    """A request the server refuses, with the reason."""
+
+
+def clean(value: Any) -> Any:
+    """JSON-safe copy. A number that is not finite becomes null, never zero."""
+    if isinstance(value, Mapping):
+        return {str(k): clean(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple, np.ndarray)):
+        return [clean(v) for v in value]
+    if isinstance(value, (bool, np.bool_)):
+        return bool(value)
+    if isinstance(value, (int, np.integer)):
+        return int(value)
+    if isinstance(value, (float, np.floating)):
+        return float(value) if math.isfinite(value) else None
+    return value if value is None or isinstance(value, str) else str(value)
+
+
+def _numbers(name: str, values: Any, minimum: int) -> np.ndarray:
+    try:
+        a = np.asarray(values, dtype=np.float64)
+    except (TypeError, ValueError):
+        raise ForgeError(f"{name} must be a list of numbers") from None
+    if a.ndim != 1 or not minimum <= len(a) <= MAX_OBS:
+        raise ForgeError(f"{name} needs {minimum} to {MAX_OBS} numbers")
+    if not np.isfinite(a).all():
+        raise ForgeError(f"{name} has a missing or infinite value; drop or fill it yourself and say so")
+    return a
+
+
+def _whole(name: str, value: Any, low: int, high: int) -> int:
+    if type(value) is not int or not low <= value <= high:
+        raise ForgeError(f"{name} must be an integer from {low} to {high}")
+    return value
+
+
+def load_d05_view() -> dict[str, Any]:
+    """The pinned D0.5 view. Its file name carries the first 16 characters of its own SHA-256."""
+    found = sorted(VIEW_DIR.glob("d05-view.*.json"))
+    if len(found) != 1:
+        raise ForgeError("the frozen D0.5 view is missing or ambiguous in this checkout")
+    raw = found[0].read_bytes()
+    if sha256(raw).hexdigest()[:16] != found[0].name.split(".")[1]:
+        raise ForgeError("the D0.5 view does not match its pinned hash")
+    return json.loads(raw)
+
+
+def rule_thesis(rules: Sequence[Mapping[str, Any]]) -> Thesis:
+    """ACCEPT when every rule holds, REJECT when one fails, ABSTAIN when an input is missing."""
+    if not 1 <= len(rules) <= 8:
+        raise ForgeError("an experiment needs 1 to 8 rules")
+    parsed = []
+    for r in rules:
+        unknown = set(r) - {"dataset", "column", "stat", "window", "op", "value"}
+        if unknown or {"dataset", "column", "op", "value"} - set(r):
+            raise ForgeError("a rule needs dataset, column, op and value, and may add stat and window")
+        stat, value = r.get("stat", "last"), r["value"]
+        if stat not in {"last", "mean", "return", "vs_mean"}:
+            raise ForgeError("stat must be last, mean, return or vs_mean")
+        if r["op"] not in _OPS:
+            raise ForgeError(f"op must be one of {sorted(_OPS)}")
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+            raise ForgeError("value must be a finite number")
+        if stat != "last" and "window" not in r:
+            raise ForgeError(f"stat {stat} needs a window")
+        window = _whole("window", r.get("window", 1), 1, 2000)
+        parsed.append((r["dataset"], r["column"], stat, window, r["op"], float(value)))
+
+    def thesis(world: MarketWorld) -> ThesisResult:
+        metrics: dict[str, float] = {}
+        failed = []
+        for i, (dataset, column, stat, window, op, value) in enumerate(parsed, start=1):
+            frame = world.data(dataset)
+            if column not in frame.columns:
+                raise ForgeError(f"dataset {dataset!r} has no column {column!r}")
+            need = {"last": 1, "return": window + 1}.get(stat, window)
+            x = pd.to_numeric(frame[column], errors="coerce").to_numpy(dtype=float)[-need:]
+            if len(x) < need or not np.isfinite(x).all():
+                return ThesisResult("ABSTAIN", metrics, f"rule {i}: {dataset}.{column} lacks {need} visible finite value(s)")
+            base = float(x[0] if stat == "return" else x.mean())
+            if stat in {"return", "vs_mean"} and base == 0:
+                return ThesisResult("ABSTAIN", metrics, f"rule {i}: the base of the ratio is zero")
+            m = float(x[-1]) if stat == "last" else base if stat == "mean" else float(x[-1]) / base - 1
+            metrics[f"{i}: {stat} of {dataset}.{column}" + ("" if stat == "last" else f" over {window}")] = m
+            if not _OPS[op](m, value):
+                failed.append(i)
+        return ThesisResult("REJECT" if failed else "ACCEPT", metrics,
+                            f"rule(s) {failed} fail" if failed else "every rule holds")
+
+    return thesis
+
+
+class ForgeSession:
+    def __init__(self) -> None:
+        self.trees: dict[str, WorldTree] = {}  # root id -> tree
+        self.synthetic: set[str] = set()
+        self.registry = LedgerRegistry()
+        self.network = VerifierNetwork(registry=self.registry)
+        self.graded = 0
+
+    # -- worlds ---------------------------------------------------------------------------------
+    def _tree(self, world_id: str) -> WorldTree:
+        for tree in self.trees.values():
+            if world_id in tree.worlds:
+                return tree
+        raise ForgeError(f"unknown world {str(world_id)[:16]!r}; freeze one first")
+
+    def _room(self) -> None:
+        if sum(len(t.worlds) for t in self.trees.values()) >= MAX_WORLDS:
+            raise ForgeError(f"this session already holds {MAX_WORLDS} worlds")
+
+    def _label(self, tree: WorldTree) -> str:
+        return "SYNTHETIC" if tree.root_id in self.synthetic else "CALLER_SUPPLIED"
+
+    def freeze_world(self, as_of: str | None = None, datasets: Mapping[str, Any] | None = None, *,
+                     name: str = "frozen", seed: int = 0) -> dict[str, Any]:
+        self._room()
+        if datasets is None:
+            if as_of is not None:
+                raise ForgeError("the demo world has its own as_of; give datasets to choose one")
+            world = base_world()
+        else:
+            if as_of is None:
+                raise ForgeError("as_of is required with datasets")
+            if not 1 <= len(datasets) <= MAX_DATASETS:
+                raise ForgeError(f"give 1 to {MAX_DATASETS} datasets")
+            world = MarketWorld(as_of=as_of, seed=seed, name=name)
+            for key, rows in datasets.items():
+                if not isinstance(rows, list) or not 1 <= len(rows) <= MAX_ROWS:
+                    raise ForgeError(f"dataset {key!r} needs 1 to {MAX_ROWS} rows")
+                frame = pd.DataFrame(rows)
+                lacking = {"observed_at", "available_from"} - set(frame.columns)
+                if lacking:
+                    raise ForgeError(f"dataset {key!r} lacks {sorted(lacking)}: without them, later knowledge could leak in")
+                world = world.with_dataset(key, frame)
+        wid = world.world_id
+        if not any(wid in t.worlds for t in self.trees.values()):
+            tree = WorldTree()
+            tree.add_root(world)
+            self.trees[wid] = tree
+            if datasets is None:
+                self.synthetic.add(wid)
+        hidden = {d: len(world._bindings[d].frame) - len(world.data(d)) for d in world.datasets}  # noqa: SLF001
+        return clean({"world_id": wid, "label": self._label(self._tree(wid)), **world.manifest(), "hidden_rows": hidden})
+
+    def fork_world(self, world_id: str, name: str, *, scenarios: Sequence[str] = (),
+                   shocks: Sequence[Mapping[str, Any]] = ()) -> dict[str, Any]:
+        tree = self._tree(world_id)
+        self._room()
+        unknown = [s for s in scenarios if s not in SCENARIOS]
+        if unknown:
+            raise ForgeError(f"unknown scenario(s) {unknown}; known: {sorted(SCENARIOS)}")
+        needed = {"dataset", "column", "operation", "value"}
+        if any(needed - set(s) or set(s) - needed - {"scope"} for s in shocks):
+            raise ForgeError("a shock needs dataset, column, operation and value, and may add scope")
+        child = tree.fork(world_id, name, scenarios=scenarios, shocks=[ScopedShock(**s) for s in shocks])
+        return clean({**tree.node(child), "label": self._label(tree), "lineage": tree.lineage(child)})
+
+    def run_experiment(self, world_id: str, *, thesis: str | None = None,
+                       rules: Sequence[Mapping[str, Any]] | None = None) -> dict[str, Any]:
+        """Evaluate one declared decision rule in every world of the tree that holds ``world_id``."""
+        tree = self._tree(world_id)
+        if (thesis is None) == (rules is None):
+            raise ForgeError("give either a named thesis or rules")
+        if thesis is not None and thesis not in THESES:
+            raise ForgeError(f"unknown thesis {thesis!r}; known: {sorted(THESES)}")
+        out = survival(tree, THESES[thesis] if thesis is not None else rule_thesis(rules or ()))
+        return clean({"label": self._label(tree), "root_id": tree.root_id, "this_world": out["worlds"][world_id], **out,
+                      "n_worlds": len(tree.worlds),
+                      "note": "Survival covers the forks in this tree only. It is not evidence about a market."})
+
+    # -- findings -------------------------------------------------------------------------------
+    def verify_finding(self, hypothesis: str, *, returns: Sequence[float] | None = None,
+                       model_losses: Sequence[float] | None = None,
+                       baseline_losses: Mapping[str, Sequence[float]] | None = None, horizon: int = 1,
+                       smallest_effect: float | None = None) -> dict[str, Any]:
+        """Grade a finding from its data. The server computes every statistic and counts every finding."""
+        if not isinstance(hypothesis, str) or not 1 <= len(hypothesis.strip()) <= 400:
+            raise ForgeError("hypothesis must be 1 to 400 characters")
+        _whole("horizon", horizon, 1, 250)
+        if (returns is None) == (model_losses is None) or (returns is not None and baseline_losses):
+            raise ForgeError("give either returns, or model_losses with baseline_losses")
+        if self.graded >= MAX_TRIALS:
+            raise ForgeError(f"this session already graded {MAX_TRIALS} findings")
+        data: dict[str, Any]
+        sharpe = None
+        if returns is not None:
+            x = _numbers("returns", returns, 30)
+            lags = max(horizon - 1, int(4 * (len(x) / 100) ** (2 / 9)))
+            var = newey_west_var(x - x.mean(), lags)
+            if not var > 0:
+                raise ForgeError("returns have no variation to test")
+            t = float(x.mean() / math.sqrt(var / len(x)))
+            p, test = float(stats.t.sf(t, len(x) - 1)), f"one-sided t on the mean, Newey-West with {lags} lags"
+            sharpe = float(x.mean() / x.std(ddof=1))
+            data = {"returns": x, "series": x, "sharpe": sharpe}
+        else:
+            x = _numbers("model_losses", model_losses, 30)
+            if not baseline_losses or len(baseline_losses) > 8:
+                raise ForgeError("model_losses need 1 to 8 named baseline_losses")
+            base = {k: _numbers(f"baseline {k!r}", v, 30) for k, v in baseline_losses.items()}
+            if any(len(b) != len(x) for b in base.values()):
+                raise ForgeError("every baseline needs the same origins as the model")
+            # Beating every baseline is an intersection-union test: its p-value is the largest one.
+            dm = [diebold_mariano(x, b, horizon) for b in base.values()]
+            worst = max(dm, key=lambda d: d["p"])
+            t, p, test = worst["t"], worst["p"], "one-sided Diebold-Mariano against each baseline, the largest p"
+            # A ledger writes a baseline name once, so the name carries a hash of its data.
+            data = {"model_losses": x,
+                    "baseline_losses": {f"{k}#{sha256(b.tobytes()).hexdigest()[:8]}": b for k, b in base.items()}}
+        if not (math.isfinite(t) and math.isfinite(p)):
+            raise ForgeError("the test statistic is undefined for this data")
+        scope = f"{FAMILY}/h{horizon}"  # one ledger per loss horizon, all in one family
+        ledger = self.registry.get(scope) or self.registry.open(scope, FAMILY, loss_horizon=horizon)
+        for k, b in data.get("baseline_losses", {}).items():
+            ledger.record_baseline(k, b)
+        key = ledger.record({"hypothesis": " ".join(hypothesis.split()).lower(),
+                             "data": sha256(x.tobytes()).hexdigest()[:16]}, p_value=p, sharpe=sharpe, data=x)
+        self.graded += 1
+        report = self.network.run(Claim(claim_id=key, produced_by="mcp-client", statement=hypothesis, scope=scope,
+                                        n_obs=len(x), smallest_effect_of_interest=smallest_effect, **data))
+        return clean({**report.to_dict(), "hypothesis": hypothesis, "test": test, "t": t, "p_value": p, "n_obs": len(x),
+                      "findings_counted": self.registry.n_hypotheses(self.registry.related(scope, set())),
+                      "note": "The count covers findings sent in this session. Trials run elsewhere are unknown here and "
+                              "would make the correction stricter."})
+
+    # -- frozen records -------------------------------------------------------------------------
+    def replay_run(self, trajectory_hash: str | None = None) -> dict[str, Any]:
+        """Recheck a recorded v0.2.5 agent run against its hashes and return its steps."""
+        rows = [json.loads(line) for line in RUNS.read_text(encoding="utf-8").splitlines() if line.strip()]
+        if trajectory_hash is None:
+            return clean({"runs": [{"trajectory_hash": r["run"]["trajectory_hash"], "task_id": r["task_id"],
+                                    "seed": r["seed"], "completed": r["run"]["completed"],
+                                    "verdict": (r["run"]["decision"] or {}).get("verdict")} for r in rows]})
+        row = next((r for r in rows if r["run"]["trajectory_hash"] == trajectory_hash), None)
+        if row is None:
+            raise ForgeError("no recorded run has that trajectory_hash; call without one to list them")
+        run = row["run"]
+        checks = {
+            "record_hash": canonical_sha256({k: v for k, v in row.items() if k != "record_hash"}) == row["record_hash"],
+            "trajectory_hash": canonical_sha256({k: v for k, v in run.items() if k != "trajectory_hash"}) == trajectory_hash,
+            "action_results": all(canonical_sha256(a["result"]) == a["result_hash"] for a in run["actions"]),
+        }
+        return clean({"trajectory_hash": trajectory_hash, "task_id": row["task_id"], "seed": row["seed"],
+                      "model": run["model_identity"]["model"], "checks": checks, "intact": all(checks.values()),
+                      "steps": [{k: a[k] for k in ("sequence", "tool", "arguments", "status", "result", "result_hash")}
+                                for a in run["actions"]],
+                      "decision": run["decision"], "failure_reason": run["failure_reason"],
+                      "verification": row["verification"],
+                      "note": "The recorded run, rechecked against its own hashes. The model was not run again."})
+
+    def tournament(self) -> dict[str, Any]:
+        """The frozen D0.5 scoreboard, with its labels first."""
+        v = load_d05_view()
+        d051 = json.loads(D051_REPORT.read_text(encoding="utf-8"))
+        rows = ("config", "family", "qlike", "n", "in_mcs", "mcs_p", "calibration", "coverage",
+                "beats_benchmark_folds", "folds")
+        head = ("label", "benchmark", "spa_p", "spa_p_holm", "benchmark_mcs_p_holm")
+        return clean({
+            **{k: v[k] for k in ("version", "status", "near_threshold", "local_only_replication", "claim_flags")},
+            **{k: v["scoreboard"][k] for k in ("general", "general_rule")},
+            "series": {sid: {**{k: s[k] for k in head}, "rows": [{k: r.get(k) for k in rows} for r in s["rows"]]}
+                       for sid, s in v["scoreboard"]["series"].items()},
+            "d051": {k: d051[k] for k in ("version", "status", "verdicts", "general", "decisive_family", "forking_paths")},
+            "export_sha256": v["export_sha256"]})
+
+    def lint_claim(self, text: str) -> dict[str, Any]:
+        v = load_d05_view()
+        return clean({**lint(text, v), "record": {"version": v["version"], "export_sha256": v["export_sha256"]}})
+
+    def provenance(self, ref: str = "dynamics-d0.5") -> dict[str, Any]:
+        """D0.5's evidence files rechecked on disk, or a world's manifest and lineage."""
+        if ref == "dynamics-d0.5":
+            v = load_d05_view()
+            ev, files = v["evidence"], []
+            for path, recorded in ev["files"].items():
+                f = ROOT / path
+                found = sha256(f.read_bytes().replace(b"\r\n", b"\n")).hexdigest() if f.is_file() else None
+                files.append({"path": path, "recorded": recorded, "found": found, "matches": found == recorded})
+            return clean({"ref": ref, "files": files, "all_match": all(f["matches"] for f in files),
+                          **{k: ev[k] for k in ("hash_rule", "freeze_sha256", "verifier")}, "generator": v["generator"]})
+        tree = self._tree(ref)
+        world = tree.worlds[ref]
+        return clean({"ref": ref, "label": self._label(tree), "matches": world.world_id == ref,
+                      "manifest": world.manifest(), "lineage": tree.lineage(ref)})
+
+    # -- engines --------------------------------------------------------------------------------
+    def fit_hawkes(self, events: Sequence[Sequence[float]], horizon: float) -> dict[str, Any]:
+        from src.dynamics.hawkes_identifiability import fit_exponential_hawkes
+
+        if not 1 <= len(events) <= 3:
+            raise ForgeError("give one to three event streams")
+        if isinstance(horizon, bool) or not isinstance(horizon, (int, float)) or not math.isfinite(horizon) or horizon <= 0:
+            raise ForgeError("horizon must be a positive number")
+        streams = [_numbers(f"stream {i}", s, 2) for i, s in enumerate(events, start=1)]
+        if sum(map(len, streams)) > MAX_EVENTS:
+            raise ForgeError(f"at most {MAX_EVENTS} events in total")
+        for i, s in enumerate(streams, start=1):
+            if (np.diff(s) <= 0).any() or s[0] < 0 or s[-1] > horizon:
+                raise ForgeError(f"stream {i} must hold strictly increasing times from 0 to the horizon")
+        fit = fit_exponential_hawkes([s.tolist() for s in streams], horizon=float(horizon))
+        fit.pop("log_parameter_covariance", None)
+        usable = fit["identifiability"]["locally_identifiable"]
+        return clean({**fit, "usable": usable,
+                      "note": "Branching is self-excitation inside this model, not cause." if usable else
+                              "The fit is not locally identifiable: do not read its parameters as estimates."})
+
+    def propagate_event(self, event: Mapping[str, Any], as_of: str, max_paths: int = 20) -> dict[str, Any]:
+        from src.geo.graph.graph import load_graph, propagate
+
+        _whole("max_paths", max_paths, 1, 200)
+        if not isinstance(event, Mapping) or "time" not in event:
+            raise ForgeError("an event needs kind, lat, lon and time")
+        return clean(propagate(load_graph(), dict(event), as_of=as_of, max_paths=max_paths))
