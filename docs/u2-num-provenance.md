@@ -131,7 +131,9 @@ Two further, narrow allowances are coded in the checker:
   the Global Eye graph projection, which no manifest lists: the checker reads the pinned file name
   and SHA-256 from `src/components/globe/geo-pin.generated.ts`, accepts a served URL whose file stem
   is the pinned file's (a hashed build asset) only with exactly that SHA-256, and fetches each such
-  URL and hashes its bytes against the pin before it passes (`PIN … matches`). On the Forge routes
+  URL and hashes its bytes against the pin before it passes (`PIN … matches`). The D0.5 view
+  export (U6 stage 3) is pinned the same way, by `src/dynamics05/d05-pin.generated.ts`, and each
+  D0.5 value's `data-ptr` must also resolve in the served export. On the Forge routes
   (`POINTER_CHECKED`: `/forge`, `/worlds`, `/artifacts`, `/bench`, `/runs`, and their views) each
   replay value's `data-ptr` must also resolve in that artifact's JSON body, fetched by the checker
   (RFC 6901; a `*` segment means any member).
@@ -144,11 +146,17 @@ Two further, narrow allowances are coded in the checker:
   its value), Risk with an Issue selected, Sweep history, and Coverage, the Forge run drawer
   (`/forge?run=…`), the first baseline detail (`/bench/$benchmarkId`), the first run detail
   (`/runs/$runId`) on its action, turns and checks tabs, and the Data Revisions, Lineage, Costs and
-  Issues tabs.
+  Issues tabs. Since U6 stage 3, the six D0.5 views on `/dynamics` (scoreboard, phase space,
+  potential landscape, Fokker–Planck, Hawkes, regime sweep), for each published series, reached by
+  their `?view=` deep link with every data-table alternative opened; each is scanned inside its own
+  root (`[data-d05-root]`) and enforced (zero raw numbers), although `/dynamics` itself stays
+  report-only.
 - Sabotage: on `/markets` it injects a raw `Sharpe 1.37`, a lone `7`, an undocumented exemption, a
   live value claiming a SHA-256, a replay value with a swapped SHA-256 and a missing value shown
   as `0`, and requires all six to be flagged. On `/worlds` it gives a real replay value the
-  pointer `/items/0/no_such_field` and requires it to be flagged as unresolved.
+  pointer `/items/0/no_such_field` and requires it to be flagged as unresolved. In the D0.5 Hawkes
+  view it injects a D0.5 value with an unresolvable pointer, one with a swapped SHA-256 and a raw
+  number inside the D0.5 root, and requires all three to be flagged.
 - Not scanned: `aria-label` and `title` text, closed `<details>`, tabs and panels the checker does
   not open, the Local Live Markets screens, the 3D trajectory view, and `/reality/$artifactId`.
 - `--route /path` checks one route; `--verbose` prints every raw number.
@@ -182,7 +190,8 @@ spans (origin in the tooltip); the selected node's values open from the evidence
 which `scripts/verify-terminal-context.mjs` lists among the protected frontend sources (its
 coverage share, row count, sample range, generated time and a count link). It is not edited or
 wrapped from outside. Everything else on `/dynamics` is provenanced, so the route would pass once that
-panel has a versioned successor.
+panel has a versioned successor. The D0.5 views are enforced inside their own root (above); their
+fixed table headings, the 3D axis names and the phase-table row range use `copy`, `axis` and `input`.
 
 ## Report-only routes (raw numbers after U2 slice 3 and U4 stage A, Replay mode)
 

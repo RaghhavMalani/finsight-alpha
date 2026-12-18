@@ -4,16 +4,6 @@ import { lazy, Suspense, useEffect, useState, type MouseEvent, type ReactNode } 
 import { ForgeShell } from "@/app/shell/ForgeShell";
 import { FactorRegimeEvidence } from "@/replay/FactorRegimeEvidence";
 import { RegimeIntelligence } from "@/regimes/RegimeIntelligence";
-import { DynamicsLab } from "@/dynamics/DynamicsLab";
-import { FailureMicroscope } from "@/dynamics/FailureMicroscope";
-import { EventDynamicsWorkbench } from "@/dynamics/EventDynamicsWorkbench";
-import { EventIdentifiabilityObservatory } from "@/dynamics/EventIdentifiabilityObservatory";
-import { GeneralizationAutopsy } from "@/dynamics/GeneralizationAutopsy";
-import { NonlinearWorkbench } from "@/dynamics/NonlinearWorkbench";
-import { PowerObservatory } from "@/dynamics/PowerObservatory";
-import { RepairMicroscope } from "@/dynamics/RepairMicroscope";
-import { ReplicationConsole } from "@/dynamics/ReplicationConsole";
-import { TournamentObservatory } from "@/dynamics/TournamentObservatory";
 import {
   evidenceCompleteReplicationQuery,
   failureDecompositionQuery,
@@ -40,8 +30,56 @@ const MarketRegimeLab = lazy(() =>
 const RegimeProduct = lazy(() =>
   import("@/dynamics/RegimeProduct").then((module) => ({ default: module.RegimeProduct })),
 );
+// Lineage milestones are secondary evidence: each loads on demand, so the default product
+// view stays inside the /dynamics initial-JS budget.
+const DynamicsLab = lazy(() =>
+  import("@/dynamics/DynamicsLab").then((module) => ({ default: module.DynamicsLab })),
+);
+const FailureMicroscope = lazy(() =>
+  import("@/dynamics/FailureMicroscope").then((module) => ({ default: module.FailureMicroscope })),
+);
+const EventDynamicsWorkbench = lazy(() =>
+  import("@/dynamics/EventDynamicsWorkbench").then((module) => ({
+    default: module.EventDynamicsWorkbench,
+  })),
+);
+const EventIdentifiabilityObservatory = lazy(() =>
+  import("@/dynamics/EventIdentifiabilityObservatory").then((module) => ({
+    default: module.EventIdentifiabilityObservatory,
+  })),
+);
+const GeneralizationAutopsy = lazy(() =>
+  import("@/dynamics/GeneralizationAutopsy").then((module) => ({
+    default: module.GeneralizationAutopsy,
+  })),
+);
+const NonlinearWorkbench = lazy(() =>
+  import("@/dynamics/NonlinearWorkbench").then((module) => ({
+    default: module.NonlinearWorkbench,
+  })),
+);
+const PowerObservatory = lazy(() =>
+  import("@/dynamics/PowerObservatory").then((module) => ({ default: module.PowerObservatory })),
+);
+const RepairMicroscope = lazy(() =>
+  import("@/dynamics/RepairMicroscope").then((module) => ({ default: module.RepairMicroscope })),
+);
+const ReplicationConsole = lazy(() =>
+  import("@/dynamics/ReplicationConsole").then((module) => ({
+    default: module.ReplicationConsole,
+  })),
+);
+const TournamentObservatory = lazy(() =>
+  import("@/dynamics/TournamentObservatory").then((module) => ({
+    default: module.TournamentObservatory,
+  })),
+);
 
-type ProgramKey = "mean-reversion" | "nonlinear" | "event-dynamics" | "market-regime";
+// D0.5 Theory Tournament: its own folder and chunk; three.js loads only inside its 3D view.
+const TheoryTournamentLab = lazy(() => import("@/dynamics05/TheoryTournamentLab"));
+
+type ProgramKey =
+  "mean-reversion" | "nonlinear" | "event-dynamics" | "market-regime" | "theory-tournament";
 type MilestoneKey =
   | "v1"
   | "d0.2.1"
@@ -56,7 +94,8 @@ type MilestoneKey =
   | "d0.4"
   | "d0.4.1"
   | "d0.4.1.1"
-  | "d0.4.2";
+  | "d0.4.2"
+  | "d0.5";
 
 type Selection = { program: ProgramKey; milestone: MilestoneKey };
 
@@ -105,6 +144,12 @@ const PROGRAMS: Array<{
       { key: "d0.4.1", label: "D0.4.1", result: "Uncertainty & edge identifiability" },
       { key: "d0.4.1.1", label: "D0.4.1.1", result: "Boundary & structure microscope" },
     ],
+  },
+  {
+    key: "theory-tournament",
+    label: "Theory tournament",
+    summary: "Preregistered real-market volatility tournament",
+    milestones: [{ key: "d0.5", label: "D0.5", result: "Scoreboard & physics lab" }],
   },
 ];
 
@@ -203,7 +248,7 @@ export function DynamicsNavigator() {
         </button>
         <details className="border border-[#25313A] p-3">
           <summary className="cursor-pointer text-xs text-[#B7C6D0]" data-num-exempt="id">
-            Frozen research evidence / D0–D0.4.2 lineage
+            Frozen research evidence / D0–D0.5 lineage
           </summary>
           <aside
             className="mt-3 min-w-0 border border-[#25313A] bg-[#090D10]"
@@ -259,7 +304,9 @@ export function DynamicsNavigator() {
           aria-label="Dynamics product and evidence"
           aria-live="polite"
         >
-          <MilestoneSurface selection={selection} />
+          <Suspense fallback={<LoadingState label="Dynamics evidence" />}>
+            <MilestoneSurface selection={selection} />
+          </Suspense>
         </section>
       </div>
     </ForgeShell>
@@ -289,6 +336,14 @@ function MilestoneSurface({ selection }: { selection: Selection }) {
     return (
       <Suspense fallback={<LoadingState label="Market Regime Intelligence" />}>
         {is("v1") ? <RegimeProduct /> : <MarketRegimeLab />}
+      </Suspense>
+    );
+  }
+
+  if (selection.program === "theory-tournament") {
+    return (
+      <Suspense fallback={<LoadingState label="D0.5 Theory Tournament" />}>
+        <TheoryTournamentLab />
       </Suspense>
     );
   }

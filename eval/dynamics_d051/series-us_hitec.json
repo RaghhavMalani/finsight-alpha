@@ -1,0 +1,281 @@
+{
+ "benchmark": "naive[window=20]",
+ "claim_flags": {
+  "causal_identification": false,
+  "economic_utility": false,
+  "etf_level_claim": false,
+  "predictive_validity": false
+ },
+ "description": "US business-equipment industry portfolio (French 10-industry HiTec, VW), QQQ proxy",
+ "finalists": {
+  "garch": "garch[dist=normal]",
+  "har": "har[scale=log]",
+  "hawkes": "hawkes[quantile=0.9]",
+  "heston": "heston[proxy=ewma94]",
+  "lightgbm": "lightgbm[n_estimators=200,num_leaves=7]",
+  "naive": "naive[window=20]",
+  "ou": "ou[transform=log]",
+  "sindy": "sindy[degree=2,threshold=0.005]"
+ },
+ "input": {
+  "bytes": 934949,
+  "capture_sha256": "4c79bad80b6f4eee9d08e649ce223d1c51aadd65043b65baca50b54981d38d25",
+  "captured_at": "2026-11-29T08:45:40Z",
+  "raw_bytes": "NOT_COMMITTED: user data dir only",
+  "source_url": "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/10_Industry_Portfolios_daily_CSV.zip"
+ },
+ "labels": {
+  "stability_note": "STABLE uses the same development folds that selected the finalist",
+  "theory_vs_har": "UNSEPARATED"
+ },
+ "licence": {
+  "attribution": "Kenneth R. French Data Library; 10 Industry Portfolios, daily.",
+  "basis": "Public research-return library, same terms as ken-french:daily-factors; attributed derived research publication only. No raw CRSP redistribution. Registered 2026-12-07 on the owner's decision (U6 decision 2).",
+  "dataset_key": "ken-french:industry10-daily",
+  "permitted_uses": [
+   "publish_derived"
+  ],
+  "registry": "src/licensing/registry.py",
+  "status": "ACTIVE",
+  "terms_url": "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html"
+ },
+ "near_threshold": {
+  "alpha": 0.05,
+  "count": 1237,
+  "count_cut": 250,
+  "holm_multiplier": 2,
+  "margin": -0.1974,
+  "mc_se_holm": 0.006584779723,
+  "near": false,
+  "reps": 10000,
+  "rule": "NEAR_THRESHOLD when |alpha - Holm SPA p| <= 2 Monte Carlo SEs of the Holm p. A display note about bootstrap noise only; no label is changed.",
+  "spa_p": 0.1237,
+  "spa_p_holm": 0.2474
+ },
+ "not": "a labelled research proxy; never the ETF or the index",
+ "proxy_for": "QQQ",
+ "replaces_local_id": "local:fr_hitec",
+ "rows": [
+  {
+   "beats_benchmark_folds": 8,
+   "calibration": "MISCALIBRATED",
+   "config": "har[scale=log]",
+   "coverage": 0.6666666667,
+   "coverage_ci": [
+    0.5535714286,
+    0.7579365079
+   ],
+   "dev_qlike": 0.279833824,
+   "family": "har",
+   "folds": 8,
+   "in_mcs": true,
+   "mcs_p": 1.0,
+   "n": 504,
+   "qlike": 0.2241261705,
+   "rmse_vol": 0.09420548824,
+   "roles": [
+    "finalist:har"
+   ],
+   "stability": "STABLE"
+  },
+  {
+   "beats_benchmark_folds": 8,
+   "calibration": "MISCALIBRATED",
+   "config": "ou[transform=log]",
+   "coverage": 0.6706349206,
+   "coverage_ci": [
+    0.5496031746,
+    0.7738095238
+   ],
+   "dev_qlike": 0.2871105493,
+   "family": "ou",
+   "folds": 8,
+   "in_mcs": true,
+   "mcs_p": 0.8219,
+   "n": 504,
+   "qlike": 0.2269350029,
+   "rmse_vol": 0.09637844964,
+   "roles": [
+    "finalist:ou"
+   ],
+   "stability": "STABLE"
+  },
+  {
+   "beats_benchmark_folds": 8,
+   "calibration": "MISCALIBRATED",
+   "config": "sindy[degree=2,threshold=0.005]",
+   "coverage": 0.6507936508,
+   "coverage_ci": [
+    0.5178571429,
+    0.7638888889
+   ],
+   "dev_qlike": 0.2891758498,
+   "family": "sindy",
+   "folds": 8,
+   "in_mcs": true,
+   "mcs_p": 0.8219,
+   "n": 504,
+   "qlike": 0.2305342681,
+   "rmse_vol": 0.1025796138,
+   "roles": [
+    "finalist:sindy"
+   ],
+   "stability": "STABLE"
+  },
+  {
+   "beats_benchmark_folds": 6,
+   "calibration": "MISCALIBRATED",
+   "config": "hawkes[quantile=0.9]",
+   "coverage": 0.6964285714,
+   "coverage_ci": [
+    0.5992063492,
+    0.7936507937
+   ],
+   "dev_qlike": 0.3262746821,
+   "family": "hawkes",
+   "folds": 8,
+   "in_mcs": true,
+   "mcs_p": 0.8219,
+   "n": 504,
+   "qlike": 0.2458786885,
+   "rmse_vol": 0.09212691705,
+   "roles": [
+    "finalist:hawkes"
+   ],
+   "stability": "STABLE"
+  },
+  {
+   "beats_benchmark_folds": 8,
+   "calibration": "CALIBRATED",
+   "config": "garch[dist=normal]",
+   "coverage": 0.7023809524,
+   "coverage_ci": [
+    0.579265873,
+    0.8015873016
+   ],
+   "dev_qlike": 0.2726961788,
+   "family": "garch",
+   "folds": 8,
+   "in_mcs": true,
+   "mcs_p": 0.4592,
+   "n": 504,
+   "qlike": 0.2468529252,
+   "rmse_vol": 0.1023038524,
+   "roles": [
+    "finalist:garch"
+   ],
+   "stability": "STABLE"
+  },
+  {
+   "beats_benchmark_folds": 7,
+   "calibration": "MISCALIBRATED",
+   "config": "lightgbm[n_estimators=200,num_leaves=7]",
+   "coverage": 0.5674603175,
+   "coverage_ci": [
+    0.4384920635,
+    0.6845238095
+   ],
+   "dev_qlike": 0.3134046435,
+   "family": "lightgbm",
+   "folds": 8,
+   "in_mcs": true,
+   "mcs_p": 0.4519,
+   "n": 504,
+   "qlike": 0.2573970204,
+   "rmse_vol": 0.09658257818,
+   "roles": [
+    "finalist:lightgbm"
+   ],
+   "stability": "STABLE"
+  },
+  {
+   "beats_benchmark_folds": 8,
+   "calibration": "MISCALIBRATED",
+   "config": "heston[proxy=ewma94]",
+   "coverage": 0.6130952381,
+   "coverage_ci": [
+    0.4642857143,
+    0.7400793651
+   ],
+   "dev_qlike": 0.2801096798,
+   "family": "heston",
+   "folds": 8,
+   "in_mcs": true,
+   "mcs_p": 0.6304,
+   "n": 504,
+   "qlike": 0.2617744225,
+   "rmse_vol": 0.1022275193,
+   "roles": [
+    "finalist:heston"
+   ],
+   "stability": "STABLE"
+  },
+  {
+   "beats_benchmark_folds": 0,
+   "calibration": "MISCALIBRATED",
+   "config": "naive[window=20]",
+   "coverage": 0.6805555556,
+   "coverage_ci": [
+    0.5734126984,
+    0.7757936508
+   ],
+   "dev_qlike": 0.3875530042,
+   "family": "naive",
+   "folds": 8,
+   "in_mcs": false,
+   "mcs_p": 0.0116,
+   "n": 504,
+   "qlike": 0.2805865959,
+   "rmse_vol": 0.1101352679,
+   "roles": [
+    "finalist:naive",
+    "benchmark"
+   ],
+   "stability": "UNSTABLE"
+  }
+ ],
+ "schema": "dynamics-d051/1",
+ "sensitivity": {
+  "120": {
+   "benchmark_mcs_p": 0.0018,
+   "decisive": false,
+   "mcs_excluded": [
+    "naive[window=20]"
+   ],
+   "spa_p": 0.1227
+  },
+  "20": {
+   "benchmark_mcs_p": 0.0913,
+   "decisive": false,
+   "mcs_excluded": [
+    "naive[window=20]"
+   ],
+   "spa_p": 0.1115
+  },
+  "60": {
+   "benchmark_mcs_p": 0.0116,
+   "decisive": true,
+   "mcs_excluded": [
+    "naive[window=20]"
+   ],
+   "spa_p": 0.1237
+  }
+ },
+ "series_id": "us_hitec",
+ "source_results": {
+  "cleared": "after_published_holdout",
+  "development_sha256": "ec565f218e705629e0772710f9fb08192d9e01e38a85a3c9162822c16c786561",
+  "holdout_sha256": "a437dbf3471752242d22c38e55e643cf6f3c63e6c620b5e118788076b1d55286"
+ },
+ "verdict": {
+  "benchmark_mcs_p": 0.0116,
+  "benchmark_mcs_p_holm": 0.0618,
+  "decisive": true,
+  "family": "local-only scope of dynamics-d0.5: Holm across its six series, fixed before the run",
+  "label": "NO_EVIDENCE_BEYOND_PERSISTENCE",
+  "spa_holm_multiplier": 2,
+  "spa_p": 0.1237,
+  "spa_p_holm": 0.2474
+ },
+ "version": "dynamics-d0.5.1"
+}

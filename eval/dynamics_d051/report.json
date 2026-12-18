@@ -1,0 +1,92 @@
+{
+ "claim_flags": {
+  "causal_identification": false,
+  "economic_utility": false,
+  "etf_level_claim": false,
+  "predictive_validity": false
+ },
+ "decisive_family": "local-only scope of dynamics-d0.5: Holm across its six series, fixed before the run",
+ "forking_paths": "A narrower family chosen now would change at least one French label; that is why the family fixed before the run decides.",
+ "general": "NONE",
+ "ledger": {
+  "new_labels": 4,
+  "new_labels_rule": "each sensitivity-family label counts",
+  "tests_counted_in": "dynamics-d0.5 ledger, local-only scope (277 of 370)"
+ },
+ "parent": {
+  "freeze_sha256": "a8e9908ee7717fd2fee40d50e2a630c3555798ef54516149aebc617b369f2850",
+  "untouched": true,
+  "verdicts": {
+   "in_market": "NO_EVIDENCE_BEYOND_PERSISTENCE",
+   "us_market": "BEATS_PERSISTENCE"
+  },
+  "version": "dynamics-d0.5"
+ },
+ "raw_data": "none published; derived test statistics only",
+ "schema": "dynamics-d051/1",
+ "sensitivity_families": {
+  "french_pair": {
+   "chosen_after_results": true,
+   "decisive": false,
+   "members": [
+    "us_hitec",
+    "us_small"
+   ],
+   "series": {
+    "us_hitec": {
+     "benchmark_mcs_p_holm": 0.0232,
+     "label": "NO_EVIDENCE_BEYOND_PERSISTENCE",
+     "spa_p_holm": 0.1237
+    },
+    "us_small": {
+     "benchmark_mcs_p_holm": 0.0232,
+     "label": "BEATS_PERSISTENCE",
+     "spa_p_holm": 0.017
+    }
+   }
+  },
+  "licensed_four": {
+   "chosen_after_results": true,
+   "decisive": false,
+   "members": [
+    "in_market",
+    "us_hitec",
+    "us_market",
+    "us_small"
+   ],
+   "note": "Widening the family also moves D0.5's p-values (us_market Holm SPA p 0.0747 here). D0.5's labels are decided in D0.5's own preregistered family and are not recomputed.",
+   "series": {
+    "us_hitec": {
+     "benchmark_mcs_p_holm": 0.0464,
+     "label": "NO_EVIDENCE_BEYOND_PERSISTENCE",
+     "spa_p_holm": 0.1416
+    },
+    "us_small": {
+     "benchmark_mcs_p_holm": 0.0464,
+     "label": "BEATS_PERSISTENCE",
+     "spa_p_holm": 0.034
+    }
+   }
+  }
+ },
+ "status": {
+  "label": "EXPLORATORY",
+  "why": [
+   "Post-hoc publication: these holdout results were computed on 2026-12-01 in the D0.5 local-only replication, before the dataset keys were registered on 2026-12-07. Nothing was re-scored.",
+   "D0.5 deviation 2 applies: BLAS was not limited to one thread, so the GARCH finalist is not bit-reproducible."
+  ]
+ },
+ "verdicts": {
+  "us_hitec": {
+   "label": "NO_EVIDENCE_BEYOND_PERSISTENCE",
+   "near_threshold": false,
+   "spa_p_holm": 0.2474
+  },
+  "us_small": {
+   "label": "NO_EVIDENCE_BEYOND_PERSISTENCE",
+   "near_threshold": true,
+   "spa_p_holm": 0.051
+  }
+ },
+ "version": "dynamics-d0.5.1"
+}

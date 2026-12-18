@@ -73,3 +73,6 @@ src/risk_manager/** text eol=lf
 
 # Global Eye v2 projection: content addressed and pinned by exact bytes; guards a future pretty-print.
 frontend-v2/src/components/globe/data/projection.*.json -text
+
+# D0.5 view export: content addressed and pinned by exact bytes.
+frontend-v2/src/dynamics05/data/d05-view.*.json -text
