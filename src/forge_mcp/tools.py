@@ -244,7 +244,7 @@ class ForgeSession:
             # Beating every baseline is an intersection-union test: its p-value is the largest one.
             dm = [diebold_mariano(x, b, horizon) for b in base.values()]
             worst = max(dm, key=lambda d: d["p"])
-            t, p, test = worst["t"], worst["p"], "one-sided Diebold-Mariano against each baseline, the largest p"
+            t, p, test = worst["stat"], worst["p"], "one-sided Diebold-Mariano against each baseline, the largest p"
             # A ledger writes a baseline name once, so the name carries a hash of its data.
             data = {"model_losses": x,
                     "baseline_losses": {f"{k}#{sha256(b.tobytes()).hexdigest()[:8]}": b for k, b in base.items()}}
