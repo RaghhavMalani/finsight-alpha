@@ -77,9 +77,15 @@ const TournamentObservatory = lazy(() =>
 
 // D0.5 Theory Tournament: its own folder and chunk; three.js loads only inside its 3D view.
 const TheoryTournamentLab = lazy(() => import("@/dynamics05/TheoryTournamentLab"));
+const D1Lab = lazy(() => import("@/dynamics1/D1Lab"));
 
 type ProgramKey =
-  "mean-reversion" | "nonlinear" | "event-dynamics" | "market-regime" | "theory-tournament";
+  | "mean-reversion"
+  | "nonlinear"
+  | "event-dynamics"
+  | "market-regime"
+  | "theory-tournament"
+  | "market-physics";
 type MilestoneKey =
   | "v1"
   | "d0.2.1"
@@ -95,7 +101,8 @@ type MilestoneKey =
   | "d0.4.1"
   | "d0.4.1.1"
   | "d0.4.2"
-  | "d0.5";
+  | "d0.5"
+  | "d1";
 
 type Selection = { program: ProgramKey; milestone: MilestoneKey };
 
@@ -150,6 +157,12 @@ const PROGRAMS: Array<{
     label: "Theory tournament",
     summary: "Preregistered real-market volatility tournament",
     milestones: [{ key: "d0.5", label: "D0.5", result: "Scoreboard & physics lab" }],
+  },
+  {
+    key: "market-physics",
+    label: "Market physics",
+    summary: "Densities, strain, information flow, equations",
+    milestones: [{ key: "d1", label: "D1–D4", result: "Four preregistered tests" }],
   },
 ];
 
@@ -211,8 +224,12 @@ export function DynamicsNavigator() {
   return (
     <ForgeShell>
       <WorkspaceSubnav inline />
-      <RegimeIntelligence />
-      <FactorRegimeEvidence />
+      {selection.program === "market-regime" && (
+        <>
+          <RegimeIntelligence />
+          <FactorRegimeEvidence />
+        </>
+      )}
       <header className="border border-[#25313A] bg-[#090D10] px-4 py-4 sm:px-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
@@ -248,7 +265,7 @@ export function DynamicsNavigator() {
         </button>
         <details className="border border-[#25313A] p-3">
           <summary className="cursor-pointer text-xs text-[#B7C6D0]" data-num-exempt="id">
-            Frozen research evidence / D0–D0.5 lineage
+            Frozen research evidence / D0–D4 lineage
           </summary>
           <aside
             className="mt-3 min-w-0 border border-[#25313A] bg-[#090D10]"
@@ -344,6 +361,14 @@ function MilestoneSurface({ selection }: { selection: Selection }) {
     return (
       <Suspense fallback={<LoadingState label="D0.5 Theory Tournament" />}>
         <TheoryTournamentLab />
+      </Suspense>
+    );
+  }
+
+  if (selection.program === "market-physics") {
+    return (
+      <Suspense fallback={<LoadingState label="Market physics" />}>
+        <D1Lab />
       </Suspense>
     );
   }

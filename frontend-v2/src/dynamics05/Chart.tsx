@@ -2,7 +2,13 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { path, scale, tickLabel, ticks } from "./format";
 
 /** An SVG chart drawn at the container's pixel width, so its text stays at its stated size. */
-export type Curve = { xs: number[]; ys: (number | null)[]; cls: string; label: string };
+export type Curve = {
+  xs: number[];
+  ys: (number | null)[];
+  cls: string;
+  label: string;
+  end?: string;
+};
 export type Bar = { x0: number; x1: number; y: number };
 export type Marker = { x: number; cls: string; label: string };
 export type Dot = { x: number; y: number; cls: string; label: string; hollow?: boolean };
@@ -50,7 +56,7 @@ export function Chart({
   overlay?: ReactNode;
 }) {
   const { ref, w } = useWidth();
-  const pad = { l: 68, r: 14, t: 12, b: 40 };
+  const pad = { l: 68, r: curves.some((c) => c.end) ? 64 : 14, t: 12, b: 40 };
   const sx = scale(xDomain[0], xDomain[1], pad.l, w - pad.r);
   const sy = scale(yDomain[0], yDomain[1], height - pad.b, pad.t);
   const xt = ticks(xDomain[0], xDomain[1], w < 420 ? 4 : 6);
@@ -140,6 +146,15 @@ export function Chart({
               {segs.map((s, k) => (
                 <path key={k} d={path(s.xs, s.ys)} />
               ))}
+              {c.end && segs.length > 0 && (
+                <text
+                  x={w - pad.r + 6}
+                  y={segs[segs.length - 1].ys.at(-1)! + 4}
+                  className="d05-end"
+                >
+                  {c.end}
+                </text>
+              )}
             </g>
           );
         })}
