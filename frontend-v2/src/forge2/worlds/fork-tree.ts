@@ -1,6 +1,6 @@
 // U8 fork tree: the frozen SYNTHETIC demo tree, read as a SHA-pinned static file.
-import { useEffect, useState } from "react";
 import type { Origin } from "@/visual/Num";
+import { pinnedOrigin, usePinned, type PinnedLoad } from "@/visual/pinned";
 import { WORLD_FORKS_PIN } from "./worlds-pin.generated";
 
 export type Shock = {
@@ -67,27 +67,21 @@ export type ForkTree = {
   generator: { script: string; seed: number; as_of: string };
 };
 
-export type ForkLoad =
-  | { status: "loading" }
-  | { status: "unavailable"; reason: string }
-  | { status: "ok"; tree: ForkTree; url: string; sha256: string };
+export type ForkLoad = PinnedLoad<ForkTree>;
 
 /** A value read from the pinned demo tree: the page refuses bytes that do not hash to the pin. */
-export function forkOrigin(
+export const forkOrigin = (
   load: { url: string; sha256: string },
   ptr: string,
   extra: Partial<Origin> = {},
-): Origin {
-  return {
-    kind: "replay",
-    src: load.url,
-    sha256: load.sha256,
-    shaNamedBy: "src/forge2/worlds/worlds-pin.generated.ts",
+): Origin =>
+  pinnedOrigin(
+    load,
+    "src/forge2/worlds/worlds-pin.generated.ts",
     ptr,
-    note: "Frozen SYNTHETIC fork-demo tree (eval/world_forks/demo-tree.json), checked against its pinned SHA-256 on load.",
-    ...extra,
-  };
-}
+    "Frozen SYNTHETIC fork-demo tree (eval/world_forks/demo-tree.json), checked against its pinned SHA-256 on load.",
+    extra,
+  );
 
 function parse(value: unknown): ForkTree {
   const t = value as ForkTree;
@@ -105,55 +99,4 @@ function parse(value: unknown): ForkTree {
   return t;
 }
 
-async function sha256Hex(bytes: ArrayBuffer) {
-  return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)), (b) =>
-    b.toString(16).padStart(2, "0"),
-  ).join("");
-}
-
-export async function loadForkTree(): Promise<ForkLoad> {
-  const { url, sha256, bytes: expected, maxBytes } = WORLD_FORKS_PIN;
-  try {
-    if (!globalThis.crypto?.subtle)
-      return {
-        status: "unavailable",
-        reason: "Web Crypto is unavailable to verify the fork tree.",
-      };
-    const response = await fetch(url, { credentials: "omit", cache: "no-cache" });
-    if (!response.ok)
-      return { status: "unavailable", reason: `${url} returned HTTP ${response.status}` };
-    const bytes = await response.arrayBuffer();
-    if (bytes.byteLength > maxBytes)
-      return { status: "unavailable", reason: `Oversized: ${bytes.byteLength} bytes.` };
-    if (bytes.byteLength !== expected)
-      return {
-        status: "unavailable",
-        reason: `Length mismatch: expected ${expected} bytes, received ${bytes.byteLength}.`,
-      };
-    const digest = await sha256Hex(bytes);
-    if (digest !== sha256)
-      return {
-        status: "unavailable",
-        reason: `SHA-256 mismatch: expected ${sha256.slice(0, 16)}…, received ${digest.slice(0, 16)}….`,
-      };
-    const tree = parse(JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)));
-    return { status: "ok", tree, url, sha256: digest };
-  } catch (error) {
-    return {
-      status: "unavailable",
-      reason: `Could not verify ${url}: ${error instanceof Error ? error.message : String(error)}`,
-    };
-  }
-}
-
-export function useForkTree(): ForkLoad {
-  const [state, setState] = useState<ForkLoad>({ status: "loading" });
-  useEffect(() => {
-    let alive = true;
-    void loadForkTree().then((s) => alive && setState(s));
-    return () => {
-      alive = false;
-    };
-  }, []);
-  return state;
-}
+export const useForkTree = (): ForkLoad => usePinned(WORLD_FORKS_PIN, parse);

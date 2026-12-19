@@ -42,7 +42,7 @@ Read and simulate only. Nothing is stored, so server state does not grow.
 - Every number is a `<Num>` whose pointer resolves in the pinned file. `verify-num` enforces this on `/worlds`, and also hashes the served file against the pin.
 - Screenshots: `docs/screenshots/u8-worlds-forks-1440.png`, `-390.png`.
 
-## Tests (`tests/world_forks`, 35)
+## Tests (`tests/world_forks`, 41)
 
 - the parent is unchanged and rows after the as-of instant are never shocked;
 - `all` scope matches the sealed fork;
