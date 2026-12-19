@@ -1,5 +1,5 @@
 // U9 Learn: what was predicted, what is still open, and how calibrated each component is.
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { AgentsShell } from "@/forge2/shared/AgentsShell";
 import {
   InstrumentPanel,
@@ -28,7 +28,8 @@ const DIMENSION_LABEL: Record<Dimension, string> = {
   tool: "Tool",
   source: "Source",
 };
-const STATE_LABEL: Record<string, string> = { NOT_DUE: "Not due yet" };
+const SERIES_LABEL: Record<string, string> = { us_market: "US market", in_market: "India market" };
+const PART_LABEL: Record<Part, string> = { seed: "open predictions", synthetic_demo: "SYNTHETIC" };
 
 function useCell(load: LearnSource) {
   return (
@@ -49,9 +50,32 @@ function Reliability({ load, part }: { load: LearnSource; part: Part }) {
   const picked = rows[at];
   const base = `/${part}/by/${by}`;
   const none = "no resolved prediction of this kind";
+  /** A score that does not apply to this kind of forecast is a dash; one still to come is unavailable. */
+  const scored = (
+    i: number,
+    path: string,
+    v: number | null,
+    label: string,
+    fmt: NumFormat,
+    after?: ReactNode,
+  ) =>
+    v === null && rows[i].resolved > 0 ? (
+      <span className="agents-muted" aria-label={`${label}: does not apply to these forecasts`}>
+        —
+      </span>
+    ) : (
+      <>
+        {cell(`${base}/${i}/${path}`, v, label, fmt, none)}
+        {v !== null && after}
+      </>
+    );
   return (
     <>
-      <div className="learn-tabs" role="group" aria-label="Group predictions by">
+      <div
+        className="learn-tabs"
+        role="group"
+        aria-label={`Group predictions by, ${PART_LABEL[part]}`}
+      >
         {DIMENSIONS.map((d) => (
           <button
             key={d}
@@ -69,13 +93,16 @@ function Reliability({ load, part }: { load: LearnSource; part: Part }) {
       <div
         className="agents-scroll"
         role="region"
-        aria-label="Reliability by component"
+        aria-label={`Reliability by component, ${PART_LABEL[part]}`}
         tabIndex={0}
       >
-        <table className="agents-table" data-testid={`reliability-${part}`}>
+        <table className="agents-table learn-pinned" data-testid={`reliability-${part}`}>
           <thead>
             <tr>
-              <th scope="col">{DIMENSION_LABEL[by]}</th>
+              <th scope="col">
+                {DIMENSION_LABEL[by]}
+                {part === "synthetic_demo" && " · synthetic"}
+              </th>
               <th scope="col" className="agents-num">
                 Predictions
               </th>
@@ -83,10 +110,10 @@ function Reliability({ load, part }: { load: LearnSource; part: Part }) {
                 Resolved
               </th>
               <th scope="col" className="agents-num">
-                Brier
+                Brier, lower is better
               </th>
               <th scope="col" className="agents-num">
-                Log score
+                Log score, lower is better
               </th>
               <th scope="col" className="agents-num">
                 Labels hit
@@ -115,31 +142,39 @@ function Reliability({ load, part }: { load: LearnSource; part: Part }) {
                   {cell(`${base}/${i}/resolved`, c.resolved, "Resolved predictions", "int")}
                 </td>
                 <td className="agents-num">
-                  {cell(`${base}/${i}/mean_brier`, c.mean_brier, "Mean Brier score", "x", none)}
+                  {scored(i, "mean_brier", c.mean_brier, "Mean Brier score", "x")}
                 </td>
                 <td className="agents-num">
-                  {cell(`${base}/${i}/mean_log`, c.mean_log, "Mean log score", "x", none)}
+                  {scored(i, "mean_log", c.mean_log, "Mean log score", "x")}
                 </td>
                 <td className="agents-num">
-                  {cell(`${base}/${i}/label/hits`, c.label.hits, "Labels hit", "int", none)}
-                  {c.label.hits !== null && (
-                    <> of {cell(`${base}/${i}/label/n`, c.label.n, "Resolved labels", "int")}</>
+                  {scored(
+                    i,
+                    "label/hits",
+                    c.label.hits,
+                    "Labels hit",
+                    "int",
+                    <> of {cell(`${base}/${i}/label/n`, c.label.n, "Resolved labels", "int")}</>,
                   )}
                 </td>
                 <td className="agents-num">
-                  {cell(
-                    `${base}/${i}/interval/covered`,
+                  {scored(
+                    i,
+                    "interval/covered",
                     c.interval.covered,
                     "Intervals covering",
                     "int",
-                    none,
-                  )}
-                  {c.interval.covered !== null && (
                     <>
-                      {" "}
-                      of{" "}
-                      {cell(`${base}/${i}/interval/n`, c.interval.n, "Resolved intervals", "int")}
-                    </>
+                      {" of "}
+                      {cell(`${base}/${i}/interval/n`, c.interval.n, "Resolved intervals", "int")},
+                      target{" "}
+                      {cell(
+                        `${base}/${i}/interval/nominal/0`,
+                        c.interval.nominal?.[0],
+                        "Declared coverage",
+                        "x",
+                      )}
+                    </>,
                   )}
                 </td>
               </tr>
@@ -171,15 +206,15 @@ function Calibration({
   if (!bins.length)
     return (
       <p className="agents-muted px-4 py-4" data-testid={`no-curve-${part}`}>
-        No calibration curve for <span data-num-exempt="id">{c.component}</span>:{" "}
+        <span data-num-exempt="id">{c.component}</span> has no calibration curve:{" "}
         {c.resolved === 0
           ? "none of its predictions has an outcome yet."
-          : "none of its resolved predictions stated a probability."}
+          : "a curve needs forecasts that state a probability, and these do not."}
       </p>
     );
   return (
     <div className="learn-split">
-      <CalibrationChart load={load} component={c} ptr={ptr} />
+      <CalibrationChart load={load} component={c} ptr={ptr} synthetic={part === "synthetic_demo"} />
       <div className="agents-scroll" role="region" aria-label="Calibration bins" tabIndex={0}>
         <table className="agents-table">
           <thead>
@@ -238,116 +273,163 @@ function Calibration({
   );
 }
 
-function OpenPredictions({ load }: { load: LearnSource }) {
-  const { seed } = load.body;
+function OpenPredictions({ load, series }: { load: LearnSource; series: string }) {
   const at = (ptr: string) => learnOrigin(load, ptr);
+  const rows = load.body.seed.records
+    .map((r, i) => ({ r, p: `/seed/records/${i}` }))
+    .filter(({ r }) => r.target.series === series);
+  const { r: one, p: first } = rows[0];
   return (
-    <div className="agents-scroll" role="region" aria-label="Open predictions" tabIndex={0}>
-      <table className="agents-table" data-testid="open-predictions">
+    <section className="learn-series" aria-label={SERIES_LABEL[series] ?? series}>
+      <h3>{SERIES_LABEL[series] ?? series}</h3>
+      <p className="agents-muted">
+        Scored from:{" "}
+        <Src
+          t={{ ...at(`${first}/target/vintage_rule`), t: one.target.vintage_rule }}
+          label="Registered scoring rule"
+        />
+      </p>
+      <table className="agents-table learn-open" data-testid={`open-predictions-${series}`}>
         <thead>
           <tr>
-            <th scope="col">Prediction</th>
-            <th scope="col">Expected</th>
-            <th scope="col">Probability</th>
-            <th scope="col">Written down</th>
-            <th scope="col">Target time</th>
-            <th scope="col">State</th>
+            <th scope="col">Model</th>
+            <th scope="col">Predicts</th>
             <th scope="col">Id</th>
           </tr>
         </thead>
         <tbody>
-          {seed.records.map((r, i) => {
-            const p = `/seed/records/${i}`;
-            return (
-              <tr key={r.prediction_id} data-prediction={r.prediction_id}>
-                <td>
-                  <Src t={{ ...at(`${p}/claim`), t: r.claim }} label="Claim" />
-                </td>
-                <td className="agents-mono" data-num-exempt="id">
-                  {r.forecast.expected}
-                </td>
-                <td>
-                  <span className="agents-muted" title={r.note}>
-                    {r.forecast.probability === null ? "none declared" : ""}
-                  </span>
-                  {r.forecast.probability !== null && (
-                    <Num
-                      n={num(at(`${p}/forecast/probability`), r.forecast.probability, "x")}
-                      label="Declared probability"
-                    />
-                  )}
-                </td>
-                <td>
-                  <Stamp s={ref(at(`${p}/issued_at`), r.issued_at)} label="Written down" />
-                </td>
-                <td>
-                  <Stamp s={ref(at(`${p}/valid_at`), r.valid_at)} label="Target time" />
-                </td>
-                <td>
-                  <StatusMark status="INFO" label={STATE_LABEL[r.state] ?? r.state} />
-                </td>
-                <td>
-                  <Hash
-                    h={ref(at(`${p}/prediction_id`), r.prediction_id)}
-                    label="Prediction id (content address)"
+          {rows.map(({ r, p }) => (
+            <tr key={r.prediction_id} data-prediction={r.prediction_id}>
+              <th scope="row">
+                {r.target.config_id ? (
+                  <Src
+                    t={{ ...at(`${p}/target/config_id`), t: r.target.config_id }}
+                    label="Model"
                   />
-                </td>
-              </tr>
-            );
-          })}
+                ) : (
+                  "All models together"
+                )}
+              </th>
+              <td>
+                {r.target.quantity === "verdict" ? (
+                  <>
+                    Same verdict as before:{" "}
+                    <Src
+                      t={{ ...at(`${p}/forecast/expected`), t: r.forecast.expected }}
+                      label="Expected verdict"
+                    />
+                  </>
+                ) : (
+                  <>
+                    {r.forecast.expected === "LOWER_LOSS"
+                      ? "Lower loss than "
+                      : "No lower loss than "}
+                    <Src
+                      t={{ ...at(`${p}/target/benchmark`), t: r.target.benchmark ?? null }}
+                      label="Benchmark"
+                    />
+                  </>
+                )}
+              </td>
+              <td>
+                <Hash
+                  h={ref(at(`${p}/prediction_id`), r.prediction_id)}
+                  label="Prediction id (content address)"
+                />
+              </td>
+            </tr>
+          ))}
         </tbody>
       </table>
-    </div>
+    </section>
   );
 }
 
 function Learn({ load }: { load: LearnSource }) {
   const { seed, synthetic_demo: demo } = load.body;
   const cell = useCell(load);
+  const series = [...new Set(seed.records.map((r) => r.target.series))].sort().reverse();
+  const first = seed.records[0];
   return (
     <>
       <InstrumentPanel
-        title="Open predictions"
+        title={
+          <>
+            Open predictions <StatusMark status="INFO" label="EXPLORATORY" />
+          </>
+        }
         code={
           <>
-            <StatusMark status="INFO" label="EXPLORATORY" />{" "}
-            {cell("/seed/pending", seed.pending, "Open predictions", "int")} open ·{" "}
-            {cell("/seed/resolved", seed.resolved, "Resolved predictions", "int")} resolved · ledger{" "}
-            <Hash h={ref(learnOrigin(load, "/seed/head"), seed.head)} label="Ledger head" />
+            ledger <Hash h={ref(learnOrigin(load, "/seed/head"), seed.head)} label="Ledger head" />
           </>
         }
       >
-        <OpenPredictions load={load} />
-        <div className="agents-card-foot">
+        <div className="learn-lead">
+          <p className="learn-state" data-testid="learn-state">
+            {cell("/seed/pending", seed.pending, "Open predictions", "int")} open,{" "}
+            {cell("/seed/resolved", seed.resolved, "Resolved predictions", "int")} resolved.
+          </p>
           <p>
-            Each one carries a published <span data-num-exempt="id">D0.5</span> holdout result
-            forward to the registered prospective window. The registration declared no probability,
-            so these score as hit or miss, with no Brier score.
+            Each repeats a result published in <span data-num-exempt="id">D0.5</span>, our test of
+            volatility models, for a later window. They were written down on{" "}
+            <Stamp
+              s={ref(learnOrigin(load, "/seed/records/0/issued_at"), first.issued_at)}
+              label="Written down"
+            />{" "}
+            and cover returns up to{" "}
+            <Stamp
+              s={ref(learnOrigin(load, "/seed/records/0/valid_at"), first.valid_at)}
+              label="Target time"
+            />
+            . That window opened on <span data-num-exempt="date">30 November 2026</span>, before
+            they were written, but no result in it had been computed. First scores are expected
+            around <span data-num-exempt="date">February 2028</span> for the US and not before{" "}
+            <span data-num-exempt="date">late 2028</span> for India.
+          </p>
+          <p>
+            Persistence, the model called naive, says the last month’s volatility will simply
+            continue. Loss is QLIKE, the size of the forecast error. Predicting a lower loss is not
+            a claim that the difference is significant. No probability was declared, so these will
+            score as hit or miss and will never have a calibration curve. The models of one market
+            share the same days, so they will tend to be right or wrong together. They are not
+            independent tests.
           </p>
         </div>
+        {series.map((id) => (
+          <OpenPredictions key={id} load={load} series={id} />
+        ))}
       </InstrumentPanel>
-      <InstrumentPanel title="Reliability by component">
-        <Reliability load={load} part="seed" />
-        <div className="agents-card-foot">
-          A component with no outcome has no score. Unavailable is not zero.
-        </div>
-      </InstrumentPanel>
-      <InstrumentPanel
-        title="What a filled ledger looks like"
-        code={
-          <>
-            <StatusMark status="INFO" label="SYNTHETIC" />{" "}
-            {cell("/synthetic_demo/resolved", demo.resolved, "Resolved synthetic", "int")} of{" "}
-            {cell("/synthetic_demo/predictions", demo.predictions, "Synthetic predictions", "int")}{" "}
-            resolved
-          </>
-        }
-      >
-        <p className="agents-muted px-4 pt-3" data-num-exempt="copy">
-          {demo.note}
-        </p>
-        <Reliability load={load} part="synthetic_demo" />
-      </InstrumentPanel>
+      {seed.resolved > 0 && (
+        <InstrumentPanel title="Reliability by component">
+          <Reliability load={load} part="seed" />
+        </InstrumentPanel>
+      )}
+      <div className="learn-synthetic">
+        <InstrumentPanel
+          title={
+            <>
+              What a filled ledger looks like <StatusMark status="INFO" label="SYNTHETIC" />
+            </>
+          }
+          code={
+            <>
+              {cell("/synthetic_demo/resolved", demo.resolved, "Resolved synthetic", "int")} of{" "}
+              {cell(
+                "/synthetic_demo/predictions",
+                demo.predictions,
+                "Synthetic predictions",
+                "int",
+              )}{" "}
+              resolved
+            </>
+          }
+        >
+          <p className="agents-muted px-4 pt-3" data-num-exempt="copy">
+            {demo.note} The predictions above will fill only the “Labels hit” column.
+          </p>
+          <Reliability load={load} part="synthetic_demo" />
+        </InstrumentPanel>
+      </div>
     </>
   );
 }

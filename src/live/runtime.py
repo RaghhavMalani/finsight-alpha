@@ -188,7 +188,7 @@ class LiveService:
             if self.outcomes is None:
                 ledger = outcome_ledger.PredictionStore(self.store.root / "outcomes" / "ledger.jsonl")
                 if OUTCOME_SEED.is_file():
-                    outcome_ledger.import_seed(ledger, outcome_ledger.PredictionStore(OUTCOME_SEED))
+                    ledger.import_from(outcome_ledger.PredictionStore(OUTCOME_SEED), now=model.iso(now))
                 self.outcomes = ledger
             report = outcome_ledger.resolve_due(self.outcomes, outcome_ledger.default_sources(), now=now)
             states: dict[str, int] = {}
@@ -199,6 +199,7 @@ class LiveService:
             if report["resolved"]:
                 logger.info("resolved %s predictions", len(report["resolved"]))
         except Exception as error:  # noqa: BLE001 - the ledger must not take the live spine down
+            self.outcomes = None  # read the file again next time; memory may not match it
             self.outcome_status = {"state": "ERROR", "last_run_at": model.iso(now),
                                    "reason": f"{type(error).__name__}: {error}"}
             logger.exception("outcome resolver failed")

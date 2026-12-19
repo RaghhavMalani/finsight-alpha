@@ -81,6 +81,10 @@ def reliability(records: Iterable[dict[str, Any]], *, by: str = "model", bins: i
     its means as None (unavailable), never 0.
     """
     groups: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    records = list(records)
+    synthetic = ["SYNTHETIC" in rec.get("labels", ()) for rec in records]
+    if any(synthetic) and not all(synthetic):
+        raise ValueError("synthetic and real predictions are never scored together")
     for rec in records:
         groups[str(rec.get(by) or "unknown")].append(rec)
     out: dict[str, Any] = {}

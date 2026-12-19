@@ -88,18 +88,21 @@ def build_seed(path: Path) -> PredictionStore:
 
 
 def build_demo(path: Path) -> PredictionStore:
-    """Seeded SYNTHETIC forecasters: one calibrated, one overconfident, one with too-narrow intervals."""
+    """Seeded SYNTHETIC forecasters: one calibrated, one overconfident, one with too-narrow
+    intervals, and one that names outcomes without a probability, as the D0.5 seed does."""
     rng = np.random.default_rng(DEMO_SEED)
     store = PredictionStore(path)
     issued, valid = "2025-01-01T00:00:00Z", "2025-02-01T00:00:00Z"
     common = {"issued_at": issued, "valid_at": valid, "target": {"source": "synthetic"}, "labels": ("SYNTHETIC",),
               "source": "seeded generator"}
 
+    outcomes: list[tuple[str, dict]] = []
+
     def put(i: int, forecast: dict, outcome: dict, **who: str) -> None:
         pid = store.add(Prediction(claim=f"synthetic event {i} ({who['model']})", forecast=forecast, **who, **common),
                         recorded_at=issued)
         if i % 10:  # one in ten stays pending
-            store.resolve(pid, resolved_at=valid, outcome=outcome, source={"source": "synthetic"})
+            outcomes.append((pid, outcome))
 
     for i in range(400):
         truth = float(rng.beta(1.6, 1.6))
@@ -113,6 +116,11 @@ def build_demo(path: Path) -> PredictionStore:
         mu, x = float(rng.normal()), float(rng.normal())
         put(i, {"kind": "interval", "lower": round(mu - 0.9, 4), "upper": round(mu + 0.9, 4), "nominal": 0.8},
             {"value": round(mu + x, 4)}, model="synthetic-narrow-interval", agent_architecture="single", tool="tool-c")
+    for i in range(150):
+        put(i, {"kind": "label", "expected": "UP", "probability": None}, {"label": "UP" if rng.random() < 0.6 else "DOWN"},
+            model="synthetic-label-only", agent_architecture="single", tool="tool-d")
+    for pid, outcome in outcomes:  # every prediction is written before the first outcome
+        store.resolve(pid, resolved_at=valid, outcome=outcome, source={"source": "synthetic"})
     return store
 
 
