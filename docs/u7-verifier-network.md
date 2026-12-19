@@ -17,8 +17,9 @@ VerifierNetwork(registry).run(Claim(key, "agent-7", "momentum-2026")).verdict
 ## The ledger
 
 - **Written once.** Recording other data for the same hypothesis is refused. A run with another seed is another hypothesis, so a lucky re-run cannot replace a bad one.
-- **N counts everything tried**, failed fits included. It covers every scope reachable through a shared family or a shared trial, however many steps away. A trial still matches after rescaling or shifting. So splitting a search into one-entry scopes, or re-running the winner under another name, does not lower N.
-- **Closed before grading.** N cannot grow after a verdict. An open search in any related scope leaves the claim INCOMPLETE.
+- **N counts everything tried**, failed fits included. It covers every scope reachable through a shared family or a shared trial, however many steps away. Two trials are the same when their correlation passes 0.999 in size, so a rescaled, shifted, flipped or rounded copy still matches. So splitting a search into one-entry scopes, or re-running the winner under another name, does not lower N.
+- **Closed before grading.** An open search in any related scope leaves the claim INCOMPLETE.
+- **Verdicts never change.** Research continues after a verdict, so gradings come in rounds. Round 1 corrects for everything tried so far. Once later tries exceed that N, a new round opens with at least twice the room and a smaller share of alpha: 61%, 15%, 7% and so on. A scope keeps its round. However often a family grades, its chance of any false VERIFIED from the corrected tests stays within alpha.
 - **No gaps.** A missing or infinite value is refused on entry, and all losses in a scope must cover the same origins.
 
 ## The verifiers
@@ -28,11 +29,11 @@ Each gives PASS, FAIL or NOT_MEASURED. A missing input is named and never read a
 | Verifier | What fails it |
 |---|---|
 | `MultipleTesting` | Any statistic the ledger holds for the claim that does not survive correction for N:<br>• **p-value:** Holm if all N have one, otherwise Bonferroni;<br>• **returns:** the deflated Sharpe, and a mean test that allows for dependence;<br>• **losses:** Diebold–Mariano against the hardest baseline, and SPA over every model tried. |
-| `StatisticalPower` | Power below 0.8 at the smallest effect fixed when the ledger was opened, or fewer than 30 separate observations. Overlapping forecasts count once per horizon. |
+| `StatisticalPower` | Nothing. It passes with power of 0.8 at the smallest effect fixed when the ledger was opened and 30 separate observations, and otherwise says what is short. Overlapping forecasts count once per horizon. |
 | `BaselineDominance` | Not significantly better than each recorded baseline. |
 | `Stationarity` | ADF keeps a unit root, or KPSS rejects stationarity. |
 | `StructuralBreak` | QLR or CUSUM finds a break in mean or persistence. |
-| `ParameterIdentifiability` | A parameter on a declared bound, a non-finite standard error, or a profile interval that reaches the edge of its grid. |
+| `ParameterIdentifiability` | A parameter within a tenth of its standard error of a declared bound, a non-finite standard error, or a profile interval that reaches the edge of its grid. |
 | `EconomicPlausibility` | A declared sign or size rule is broken. Every rule needs a reason. |
 | `TheoryComplexity` | More than six terms, or a BIC no better than the simpler model's. |
 
@@ -58,12 +59,18 @@ The mean test behind Diebold–Mariano uses an equal-weighted-cosine variance wi
 
 SPA still rejects too often on short, overlapping samples. It can only add a reason to reject, because the Diebold–Mariano check must pass as well.
 
-The deflated Sharpe never takes the spread across trials as smaller than sampling error alone would give. Without that floor, padding a search with near-copies of one strategy lowered the bar.
+The deflated Sharpe departs from the published one. That reads the spread of Sharpes from the trials, so genuinely bad trials raise the bar (a strategy at t = 6 was rejected 99% of the time beside 49 losers) and near-copies lower it. Here the spread is what sampling alone gives, and only N matters.
+
+SPA divides each loss difference by its own standard error. Without that, one useless model with ten times the noise hid a good one 87% of the time.
+
+`Stationarity` and `StructuralBreak` also refuse sound series. At 500 points, at least one of them fails 7% of independent series, 14% of GARCH, 28% of AR(0.9) and 46% of AR(0.95). Record a series only when the claim depends on its being stable.
 
 ## What it cannot see
 
 - **A harness that records falsely, or assigns families dishonestly.** The verifiers believe the ledger. A search that was never recorded, or run under an unrelated family on different data, leaves no trace.
 - **Declared inputs**, as above.
+- **Losses that have not happened yet.** A strategy with a steady gain and a 2% chance of a large loss can have a true mean of zero and a sample with no crash in it. In simulation, the best of 100 such strategies over 250 days was verified half the time. No test on those returns can tell.
+- **A near-copy with real noise added.** Below a correlation of 0.999 it counts as a new trial of its own family.
 - **Dependence beyond the recorded horizon.** Strong autocorrelation that the horizon does not describe weakens the mean test.
 
 ## Splits
@@ -72,7 +79,7 @@ The deflated Sharpe never takes the spread across trials as smaller than samplin
 
 ## Tests
 
-`tests/verifier_network` pairs sound claims with sabotaged twins, checks the false-alarm rate of the mean test, and grades the best of many noise strategies and forecasters. Breaking each of 65 guards and formulas in turn made at least one test fail.
+`tests/verifier_network` pairs sound claims with sabotaged twins, checks the false-alarm rate of the mean test and of grading as you go, and grades the best of many noise strategies and forecasters. Breaking each of 65 guards and formulas in turn made at least one test fail.
 
 ## Not done here
 

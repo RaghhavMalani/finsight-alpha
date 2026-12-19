@@ -68,15 +68,15 @@ class VerifierNetwork:
         if claim.claim_id not in ledger:
             return None, NetworkResult.of(PROVENANCE, [CheckResult(
                 "recorded", False, "the claim is not a hypothesis the harness recorded in this scope", {"scope": claim.scope})])
-        related = self.registry.related(ledger.scope)
-        ledgers = self.registry.ledgers(related)
-        still_open = [L.scope for L in ledgers if not L.closed]
-        if still_open:
+        this_round, related = self.registry.grade(ledger.scope)
+        if this_round is None:
+            still_open = [L.scope for L in self.registry.ledgers(related) if not L.closed]
             return None, NetworkResult.not_measured(PROVENANCE, "the end of the search: still open in " + ", ".join(still_open[:5]))
-        n = max(sum(L.n_hypotheses for L in ledgers), claim.declared_hypotheses)
-        return Evidence(ledger, n), NetworkResult.of(PROVENANCE, [CheckResult(
-            "registered_scope", True, f"N = {n} over {len(related)} related scope(s)",
-            {"scope": ledger.scope, "family": ledger.family, "related": related, "n_hypotheses": n, "digest": ledger.digest()[:16]})])
+        n = max(this_round.capacity, claim.declared_hypotheses)
+        return Evidence(ledger, n, this_round.spend), NetworkResult.of(PROVENANCE, [CheckResult(
+            "registered_scope", True, f"N = {n} in round {this_round.number}, {len(related)} related scope(s)",
+            {"scope": ledger.scope, "family": ledger.family, "related": related[:20], "n_related": len(related), "n_hypotheses": n,
+             "round": this_round.number, "alpha_spent": float(f"{claim.alpha * this_round.spend:.6g}"), "digest": ledger.digest()[:16]})])
 
     def run(self, claim: Claim) -> NetworkReport:
         if type(claim) is not Claim:
