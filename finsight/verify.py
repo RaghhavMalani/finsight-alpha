@@ -29,7 +29,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CHECKS: tuple[tuple[str, str], ...] = (
     ("verify_dynamics_d0_5.py", "Volatility tournament: selections, the Holm correction and verdicts, worked out again"),
     ("verify_dynamics_d0_5_1.py", "The two added US series: labels, correction, licences and the families not chosen"),
-    ("export_dynamics_d05_view.py --check-frozen", "The tournament page shows the frozen scores, labels and models"),
+    ("export_dynamics_d05_view.py --check-frozen", "The tournament page shows the frozen scores, and is labelled exploratory with every claim false"),
     ("export_dynamics_d1_view.py --check", "The D1 to D4 page shows its frozen numbers"),
     ("export_router_view.py --check", "The router page shows the corrected report"),
     ("export_outcome_ledger_view.py --check", "The outcome ledger page shows the recorded predictions"),
@@ -81,7 +81,7 @@ def verify(workers: int = 4) -> list[dict[str, Any]]:
     with ThreadPoolExecutor(workers) as pool:
         done = list(pool.map(_script, (line for line, _ in CHECKS)))
     out = [{"shows": shows, **row} for (_, shows), row in zip(CHECKS, done)]
-    return [{"shows": "The results, their recorded inputs and the code that made them have their recorded hashes", **_evidence()}, *out,
+    return [{"shows": "The results, the numbers on the pages, the recorded inputs and the code have their recorded hashes", **_evidence()}, *out,
             {"shows": "The grader refuses the luckiest of 40 strategies without skill, and passes a planted edge", **_grader()}]
 
 
