@@ -199,8 +199,8 @@ function Router({ load }: { load: Source }) {
           ))}
       </div>
       <p className="router-note">
-        Each task below was kept out of training when its path was chosen. The logged models made
-        several runs of every task; the other policies make one.
+        A learned router never trained on the task shown. The gate rule’s author had read them all.
+        These policies make one run of each task; the logged models made several.
       </p>
       <table className="agents-table router-decisions" role="table" data-testid="router-decisions">
         <thead role="rowgroup">
