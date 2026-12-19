@@ -26,6 +26,8 @@ from typing import Any, Iterator, Literal
 from .scoring import score
 
 GENESIS = "0" * 64
+# Head of the committed seed, eval/outcome_ledger/seed.jsonl. Only its predictions may join a ledger late.
+SEED_HEAD = "1dd914bac5a4710f56127bfe2a10567c8ce26e5b1964c4edfd7bf81a8252eb24"
 FORECAST_KINDS = {"probability", "quantiles", "interval", "label"}
 
 
@@ -136,7 +138,7 @@ class Prediction:
         out = asdict(self)
         out["evidence_refs"] = list(self.evidence_refs)
         out["labels"] = list(self.labels)
-        return out
+        return json.loads(json.dumps(out, allow_nan=False))  # exactly what a ledger file would give back
 
     @property
     def prediction_id(self) -> str:
@@ -151,15 +153,23 @@ def _check_recorded(prediction: Prediction, recorded_at: str) -> None:
         raise LedgerError("a prediction must be recorded before its target time")
 
 
+def _check_import(prediction: Prediction, now: str, imported: dict[str, Any]) -> None:
+    _check_recorded(prediction, imported["recorded_at"])
+    if parse_instant(now) < parse_instant(imported["recorded_at"]):
+        raise LedgerError("a prediction cannot be imported before it was recorded")
+    if parse_instant(now) >= parse_instant(prediction.valid_at) and imported["head"] != SEED_HEAD:
+        raise LedgerError("after its target time, a prediction is imported only from the pinned seed")
+
+
 def _written_at(line: dict[str, Any]) -> datetime:
     return parse_instant(line["recorded_at"] if line["type"] == "prediction" else line["resolved_at"])
 
 
 @dataclass
 class PredictionStore:
-    """One writer per file: a store whose file was changed by anyone else refuses to write.
+    """One writer per file, which the caller must ensure (the live spine locks its root).
 
-    Reads return copies, so a caller cannot edit the record in memory.
+    As a safety net, a store whose file changed size underneath it refuses to write. Reads return copies, so a caller cannot edit the record in memory.
     """
 
     path: Path
@@ -242,15 +252,19 @@ class PredictionStore:
         """Copy the predictions of another verified ledger that this one lacks.
 
         Each is entered at ``now`` and names the line it came from and when that line was recorded,
-        so an imported prediction never looks as if it had been written here at the time.
+        so an imported prediction never looks as if it had been written here at the time. After its
+        target time, a prediction is taken only from the pinned seed: any other ledger could have
+        been written yesterday.
         """
         n = 0
         for line in other.events("prediction"):
             if line["prediction_id"] in self._preds:
                 continue
             first = line.get("imported", {}).get("recorded_at", line["recorded_at"])
+            imported = {"recorded_at": first, "hash": line["hash"], "head": other.head}
+            _check_import(Prediction.from_body(line["prediction"]), now, imported)
             self._append({"type": "prediction", "prediction_id": line["prediction_id"], "recorded_at": now,
-                          "imported": {"recorded_at": first, "hash": line["hash"]}, "prediction": line["prediction"]})
+                          "imported": imported, "prediction": line["prediction"]})
             n += 1
         return n
 
@@ -285,11 +299,11 @@ class PredictionStore:
             return copy.deepcopy(self._res)
 
     def records(self) -> list[dict[str, Any]]:
-        """One row per prediction, with its resolution (or None) attached."""
+        """One row per prediction: when it was recorded, where it was imported from, and its resolution or None."""
         with self._lock:
-            preds, res = self.predictions(), self.resolutions()
-        return [{"prediction_id": pid, **p, "resolved": pid in res, "resolution": res.get(pid)}
-                for pid, p in preds.items()]
+            lines, res = list(self.events("prediction")), self.resolutions()
+        return [{"prediction_id": (pid := x["prediction_id"]), **x["prediction"], "recorded_at": x["recorded_at"],
+                 "imported": x.get("imported"), "resolved": pid in res, "resolution": res.get(pid)} for x in lines]
 
     def verify(self) -> list[str]:
         out: list[str] = []
@@ -312,7 +326,10 @@ class PredictionStore:
                         out.append(f"line {i}: prediction id does not match its body")
                     if pid in seen:
                         out.append(f"line {i}: prediction recorded twice")
-                    _check_recorded(pred, line["imported"]["recorded_at"] if "imported" in line else line["recorded_at"])
+                    if "imported" in line:
+                        _check_import(pred, line["recorded_at"], line["imported"])
+                    else:
+                        _check_recorded(pred, line["recorded_at"])
                     seen[pid] = pred
                 elif line["type"] == "resolution":
                     if pid not in seen:

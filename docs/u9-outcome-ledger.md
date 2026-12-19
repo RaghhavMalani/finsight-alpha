@@ -6,8 +6,8 @@
 
 - **Append-only and hash-chained** (`store.py`). Each JSONL line names the hash of the line before it. A prediction is one event; its resolution is another, later event.
 - **Opening a ledger checks it.** It recomputes every hash, every prediction id and every score, so re-hashing the file after editing a score does not help. A broken or torn ledger is refused, never repaired.
-- **No hindsight.** A prediction must be recorded before its target time, and cannot be resolved before it. Times only move forward along the chain, so a late entry cannot be slipped in behind an outcome. An imported prediction carries both its import time and its first recording.
-- **One writer.** A store refuses to write if its file changed underneath it. After a failed write it stops until the file is opened again, so nothing is written twice.
+- **No hindsight.** A prediction must be recorded before its target time, and cannot be resolved before it. Times only move forward along the chain, so a late entry cannot be slipped in behind an outcome. An imported prediction carries its import time, its first recording and the head of the ledger it came from. After its target time it is accepted only from the committed seed.
+- **One writer.** The live spine locks its folder. As a safety net, a store refuses to write if its file changed size underneath it. After a failed write it stops until the file is opened again, so nothing is written twice.
 - **Missing is not a miss.** A prediction with no outcome stays pending with a reason. A resolution without a usable value is refused.
 - **What the chain cannot show.** It cannot tell that its newest lines were cut off, or that the whole file was rebuilt. It trusts the clock of the program that writes to it, within the order of the chain. The committed seed is the pinned reference for its 16 predictions.
 

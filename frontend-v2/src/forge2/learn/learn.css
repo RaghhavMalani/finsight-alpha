@@ -119,3 +119,23 @@
     min-height: 44px;
   }
 }
+@media (max-width: 640px) {
+  .agents-table.learn-open,
+  .agents-table.learn-open tbody th {
+    font-size: 12px;
+  }
+  .learn-split .agents-table {
+    min-width: 0;
+  }
+  .learn-split .agents-table th,
+  .learn-split .agents-table td {
+    padding-inline: 5px;
+    font-size: 11.5px;
+  }
+}
+@media (max-width: 640px) {
+  .learn-split .agents-table thead th {
+    white-space: normal;
+    letter-spacing: 0;
+  }
+}

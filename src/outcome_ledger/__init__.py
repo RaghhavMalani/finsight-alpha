@@ -2,7 +2,7 @@
 
 from .resolver import Outcome, Pending, default_sources, resolve_due
 from .scoring import reliability, score
-from .store import GENESIS, LedgerError, LedgerWriteError, Prediction, PredictionStore, parse_instant
+from .store import GENESIS, SEED_HEAD, LedgerError, LedgerWriteError, Prediction, PredictionStore, parse_instant
 
-__all__ = ["GENESIS", "LedgerError", "LedgerWriteError", "Outcome", "Pending", "Prediction", "PredictionStore", 
-           "default_sources", "parse_instant", "reliability", "resolve_due", "score"]
+__all__ = ["GENESIS", "SEED_HEAD", "LedgerError", "LedgerWriteError", "Outcome", "Pending", "Prediction",
+           "PredictionStore", "default_sources", "parse_instant", "reliability", "resolve_due", "score"]

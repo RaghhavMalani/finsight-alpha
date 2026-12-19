@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from src.outcome_ledger import (LedgerError, LedgerWriteError, Outcome, Pending, Prediction, PredictionStore,
+from src.outcome_ledger import (SEED_HEAD, LedgerError, LedgerWriteError, Outcome, Pending, Prediction, PredictionStore,
                                 default_sources, parse_instant, reliability, resolve_due, score)
 from src.outcome_ledger.resolver import D05_REPORT, D05_REPORT_SCHEMA
 
@@ -125,10 +125,27 @@ def test_an_import_says_when_it_arrived_and_when_it_was_first_recorded(tmp_path)
     first = store(tmp_path, "a.jsonl")
     first.add(pred(), recorded_at=T0)
     s = store(tmp_path, "b.jsonl")
-    s.import_from(first, now="2026-01-01T00:00:00Z")  # after its target time: allowed, and visible
-    line = next(store(tmp_path, "b.jsonl").events())
-    assert line["recorded_at"] == "2026-01-01T00:00:00Z"
-    assert line["imported"] == {"recorded_at": T0, "hash": first.head}
+    with pytest.raises(LedgerError, match="before it was"):
+        s.import_from(first, now="2024-12-31T00:00:00Z")
+    with pytest.raises(LedgerError, match="only from the pinned seed"):  # a throwaway ledger written in hindsight
+        s.import_from(first, now=T1)
+    s.import_from(first, now="2025-01-20T00:00:00Z")
+    row = store(tmp_path, "b.jsonl").records()[0]
+    assert row["recorded_at"] == "2025-01-20T00:00:00Z"
+    assert row["imported"] == {"recorded_at": T0, "hash": first.head, "head": first.head}
+
+
+def test_only_the_committed_seed_may_arrive_after_its_target_time(tmp_path):
+    seed = PredictionStore(SEED)
+    assert seed.head == SEED_HEAD
+    assert store(tmp_path).import_from(seed, now="2028-03-01T00:00:00Z") == 16
+    assert all(r["imported"]["head"] == SEED_HEAD for r in store(tmp_path).records())
+
+
+def test_a_prediction_reads_back_as_it_was_written(tmp_path):
+    s = store(tmp_path)
+    pid = s.add(pred(target={"source": "t", "weights": {10: "a", 2: "b"}}), recorded_at=T0)  # keys JSON turns to text
+    assert store(tmp_path).records()[0]["prediction_id"] == pid
 
 
 def test_a_ledger_that_lost_its_last_newline_is_refused(tmp_path):
@@ -347,6 +364,24 @@ def test_a_loss_that_is_not_a_number_is_never_a_miss(tmp_path, bad):
         resolve_due(ledger, default_sources(tmp_path / broken), now=DUE)
         got = {r["target"]["config_id"] for r in ledger.records() if r["resolved"]}
         assert got == (set() if broken == s["benchmark"] else set(s["finalists"].values()) - {broken, s["benchmark"]})
+
+
+def test_every_registered_verdict_resolves(tmp_path):
+    """The labels are those the frozen D0.5 runner can give; none may leave a prediction waiting."""
+    import re
+
+    from src.outcome_ledger.resolver import D05_VERDICTS
+
+    source = (ROOT / "src/dynamics_d05/runner.py").read_text(encoding="utf-8")
+    given = set(re.findall(r'"([A-Z_]*_PERSISTENCE[A-Z_]*)"', source))
+    assert D05_VERDICTS == given - {"GENERAL_BEATS_PERSISTENCE"}  # that one is for all series together
+    for verdict in D05_VERDICTS:
+        (tmp_path / verdict).mkdir()
+        report(tmp_path / verdict, series={"us_market": {"vintage_last_session": "2028-01-31", "label": verdict}})
+        ledger = live_copy(tmp_path / verdict)
+        resolve_due(ledger, default_sources(tmp_path / verdict), now=DUE)
+        done = [r for r in ledger.records() if r["resolved"]]
+        assert [r["resolution"]["scores"]["hit"] for r in done] == [verdict == "BEATS_PERSISTENCE"]
 
 
 def test_one_broken_source_does_not_stop_the_others(tmp_path):

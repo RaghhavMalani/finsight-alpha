@@ -44,5 +44,9 @@ def ledger(resolved: bool | None = None, limit: int = Query(200, ge=1, le=1000),
 def by_component(by: Literal["model", "agent_architecture", "tool", "source"] = "model") -> dict:
     """Scores and calibration per component; a component with nothing resolved has null scores."""
     store, origin = _store()
+    try:
+        components = reliability(store.records(), by=by)
+    except ValueError as error:  # synthetic and real predictions in one ledger
+        raise HTTPException(409, str(error)) from None
     return {"schema_version": "outcome-reliability/1", "origin": origin, "head": store.head, "by": by,
-            "components": reliability(store.records(), by=by)}
+            "components": components}

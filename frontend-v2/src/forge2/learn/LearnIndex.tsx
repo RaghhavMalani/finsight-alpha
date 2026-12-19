@@ -375,18 +375,23 @@ function Learn({ load }: { load: LearnSource }) {
               s={ref(learnOrigin(load, "/seed/records/0/issued_at"), first.issued_at)}
               label="Written down"
             />{" "}
-            and cannot be scored before{" "}
+            and cover returns up to{" "}
             <Stamp
               s={ref(learnOrigin(load, "/seed/records/0/valid_at"), first.valid_at)}
               label="Target time"
             />
             . That window opened on <span data-num-exempt="date">30 November 2026</span>, before
-            they were written, but no result in it had been computed.
+            they were written, but no result in it had been computed. First scores are expected
+            around <span data-num-exempt="date">February 2028</span> for the US and not before{" "}
+            <span data-num-exempt="date">late 2028</span> for India.
           </p>
           <p>
-            A lower loss is not a claim that the difference is significant. No probability was
-            declared, so these will score as hit or miss and will never have a calibration curve.
-            The models of one market share the same days, so they will be right or wrong together.
+            Persistence, the model called naive, says the last month’s volatility will simply
+            continue. Loss is QLIKE, the size of the forecast error. Predicting a lower loss is not
+            a claim that the difference is significant. No probability was declared, so these will
+            score as hit or miss and will never have a calibration curve. The models of one market
+            share the same days, so they will tend to be right or wrong together. They are not
+            independent tests.
           </p>
         </div>
         {series.map((id) => (

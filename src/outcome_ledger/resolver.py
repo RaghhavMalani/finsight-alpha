@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parents[2]
 D05_SOURCE = "dynamics-d0.5-prospective"
 D05_REPORT = "eval/dynamics_d05_prospective/report.json"
 D05_REPORT_SCHEMA = "dynamics-d05-prospective-report/1"
-D05_VERDICTS = {"BEATS_PERSISTENCE", "NO_EVIDENCE_BEYOND_PERSISTENCE"}
+D05_VERDICTS = {"BEATS_PERSISTENCE", "EVIDENCE_AGAINST_PERSISTENCE_UNSEPARATED", "NO_EVIDENCE_BEYOND_PERSISTENCE"}
 
 
 @dataclass(frozen=True)
