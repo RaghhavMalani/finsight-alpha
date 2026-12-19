@@ -21,7 +21,7 @@ export function BreakingMapChart({ load, thesis }: { load: Breaking; thesis: str
   const { attrs, title } = svgProv(
     breakingOrigin(load, `/theses/${thesis}/map/share_holding`),
     "Share of the grid where the decision holds",
-    map.share_holding.toFixed(2),
+    map.share_holding?.toFixed(2) ?? "nothing decided",
   );
   const unit = (a: Axis) => (a.operation === "multiply" ? "shock, %" : "shock, points");
   return (

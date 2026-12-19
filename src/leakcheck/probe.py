@@ -26,8 +26,9 @@ MODES: dict[str, Callable[[np.ndarray, np.random.Generator], np.ndarray]] = {
 }
 
 
-def _gap(a: np.ndarray, b: np.ndarray) -> float:
-    """The largest change, as a share of the largest finite answer in ``a``; infinite if a value appears or vanishes."""
+def _gap(a: np.ndarray, b: np.ndarray, unit: float, tol: float) -> float:
+    """The largest change, as a share of the largest answer in its own column (of ``unit``, the
+    size of the data, if that column holds nothing but zeros or rounding), so a large column cannot hide a change in a small one. Infinite if a value appears or vanishes."""
     if a.shape != b.shape:
         return np.inf
     differ = ~((a == b) | (np.isnan(a) & np.isnan(b)))
@@ -35,18 +36,21 @@ def _gap(a: np.ndarray, b: np.ndarray) -> float:
         return 0.0
     if not (np.isfinite(a[differ]) & np.isfinite(b[differ])).all():
         return np.inf
-    size = np.abs(a[np.isfinite(a)]).max()
-    return float(np.abs(a - b)[differ].max() / size) if size else np.inf
+    size = np.where(np.isfinite(a), np.abs(a), 0.0).max(axis=0, keepdims=True)
+    size = np.broadcast_to(np.where(size > tol * unit, size, unit), a.shape)
+    return float((np.abs(a - b)[differ] / size[differ]).max())
 
 
 def probe_lookahead(fn: Callable[[np.ndarray], Any], data: Any, at: int, *, trials: int = 8, seed: int = 0,
                     tol: float = 1e-12) -> dict[str, Any]:
     """Does ``fn(data)`` depend on rows after ``at``? ``fn`` must return its answer about rows <= ``at``.
 
-    Verdicts: LEAK, NO_LEAK_FOUND, or NOT_REPEATABLE when ``fn`` differs on identical input, in which
-    case a changed answer would prove nothing. A change of at most ``tol`` of the answer's size is taken
-    for rounding (an FFT over the whole series moves the last digits of honest answers) and is reported
-    as ``ignored_change``. ``rows_ahead`` is the nearest and the furthest future row that changes the
+    Verdicts: LEAK; NO_LEAK_FOUND; ONLY_ROUNDING when the answer moved, but by no more than ``tol`` of the
+    largest answer in its column, as an FFT over the whole series moves the last digits of honest answers;
+    or NOT_REPEATABLE when ``fn`` differs on identical input, so that a changed answer would prove nothing.
+    ``rounding_change`` is the largest such small change, in the answer's units. Look at it when one column
+    or a one-dimensional answer mixes quantities of very different size: a real leak could be that small.
+    ``rows_ahead`` is the nearest and the furthest future row that changes the
     answer on its own, or None when only a joint change does. It is exact when ``every_row_tried``;
     with more than 512 future rows only some are tried, and the true range may be wider.
     """
@@ -62,8 +66,10 @@ def probe_lookahead(fn: Callable[[np.ndarray], Any], data: Any, at: int, *, tria
 
     base = run(x)
     out: dict[str, Any] = {"at": at, "future_rows": n_future, "tolerance": tol, "trials": 0, "moved": 0, "modes_tried": [],
-                           "modes_that_moved_it": [], "largest_change": None, "ignored_change": None, "rows_ahead": None}
-    if _gap(base, run(x)) > tol:
+                           "modes_that_moved_it": [], "largest_change": None, "rounding_change": None, "rows_ahead": None}
+    finite = np.abs(x[np.isfinite(x)])
+    unit = float(finite.max()) if finite.size and finite.max() > 0 else 1.0
+    if _gap(base, run(x), unit, tol) > tol:
         return out | {"verdict": "NOT_REPEATABLE"}
     rng = np.random.default_rng(seed)
     moved: set[str] = set()
@@ -77,22 +83,23 @@ def probe_lookahead(fn: Callable[[np.ndarray], Any], data: Any, at: int, *, tria
         out["trials"] += 1
         out["modes_tried"] = sorted({*out["modes_tried"], name})
         got = run(y)
-        if (gap := _gap(base, got)) <= tol:
-            out["ignored_change"] = max(gap, out["ignored_change"] or 0.0) or None
+        change = np.abs(got - base) if got.shape == base.shape else np.array([np.nan])
+        most = float(change[np.isfinite(change)].max()) if np.isfinite(change).any() else 0.0
+        if _gap(base, got, unit, tol) <= tol:
+            out["rounding_change"] = max(most, out["rounding_change"] or 0.0) or None
             continue
         moved.add(name)
         out["moved"] += 1
-        change = np.abs(got - base) if got.shape == base.shape else np.array([np.nan])
-        largest = max(largest, float(change[np.isfinite(change)].max()) if np.isfinite(change).any() else 0.0)
+        largest = max(largest, most)
     if not out["trials"]:
         raise ValueError("no trial could change the future rows")
     if not moved:
-        return out | {"verdict": "NO_LEAK_FOUND"}
+        return out | {"verdict": "ONLY_ROUNDING" if out["rounding_change"] else "NO_LEAK_FOUND"}
     ahead, rows = [], _rows_to_try(n_future)
     for k in rows:
         y = x.copy()
         y[at + k] = np.where(np.isfinite(y[at + k]), y[at + k] * -2.0 + 1.0, 1.0)
-        if _gap(base, run(y)) > tol:
+        if _gap(base, run(y), unit, tol) > tol:
             ahead.append(k)
     return out | {"verdict": "LEAK", "modes_that_moved_it": sorted(moved), "largest_change": largest or None,
                   "rows_ahead": [min(ahead), max(ahead)] if ahead else None, "every_row_tried": len(rows) == n_future}

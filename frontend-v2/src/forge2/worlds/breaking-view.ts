@@ -27,7 +27,7 @@ export type BreakingMap = {
   ys: number[];
   grid: Decision[][];
   base_decision: Decision;
-  share_holding: number;
+  share_holding: number | null;
   nearest_joint: { x: number; y: number; to: Decision; share_of_range: number } | null;
 };
 export type BreakingView = {

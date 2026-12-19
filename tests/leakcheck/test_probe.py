@@ -58,10 +58,21 @@ def test_rounding_is_not_a_leak_but_is_reported():
         return np.fft.irfft(np.fft.rfft(x, n) * np.fft.rfft(np.ones(5) / 5, n), n)[: AT + 1]
 
     r = probe_lookahead(causal, X, AT)
-    assert r["verdict"] == "NO_LEAK_FOUND" and 0 < r["ignored_change"] < 1e-12
+    assert r["verdict"] == "ONLY_ROUNDING" and 0 < r["rounding_change"] < 1e-14
+    quiet = np.r_[np.zeros(AT + 1), X[AT + 1:]]  # an honest answer of exactly zero, with the same noise
+    assert probe_lookahead(causal, quiet, AT)["verdict"] == "ONLY_ROUNDING"
     assert probe_lookahead(causal, X, AT, tol=0.0)["verdict"] == "LEAK"
+    nudge = probe_lookahead(lambda x: x[AT] * (1 + 1e-9 * (x[AT + 1] != X[AT + 1])), X, AT)
+    assert nudge["verdict"] == "LEAK"  # far above rounding, though small
     tiny = probe_lookahead(lambda x: 1e-9 * x[AT + 1], X, AT)  # a small answer is not a small change
     assert tiny["verdict"] == "LEAK"
+
+
+def test_a_large_column_does_not_hide_a_leak_in_a_small_one():
+    r = probe_lookahead(lambda x: np.column_stack([np.full(AT + 1, 3e12), x[1: AT + 2]]), X, AT)  # market cap beside next return
+    assert r["verdict"] == "LEAK" and r["rows_ahead"] == [1, 1]
+    flat = probe_lookahead(lambda x: [1.7e18, x[AT + 1]], X, AT)  # one list of unlike things: not called clean
+    assert flat["verdict"] == "ONLY_ROUNDING" and flat["rounding_change"] > 0.01
 
 
 def test_a_long_future_says_that_not_every_row_was_tried():

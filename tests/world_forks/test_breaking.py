@@ -116,6 +116,17 @@ def test_two_shocks_can_break_what_neither_breaks_alone():
     assert m["share_holding"] == pytest.approx(1 - broken / 121)
 
 
+def test_the_nearest_cell_is_measured_by_each_axis_range_and_side():
+    w = world()
+    start = last(w, "x")
+    m = breaking_map(w, thesis(lambda x, y: x > start * 0.65 and y < 0.5), X, Y, n=11)
+    assert (m["nearest_joint"]["x"], m["nearest_joint"]["y"]) == (0.0, pytest.approx(0.6))  # 60% of y's range, not 80% of x's
+    assert m["nearest_joint"]["share_of_range"] == pytest.approx(0.6)
+    uneven = Axis("y", "Y", "d", "y", "add", -1.0, 0.5)
+    m = breaking_map(w, thesis(lambda x, y: -0.5 < y < 0.35), X, uneven, n=11)
+    assert m["nearest_joint"]["y"] == pytest.approx(-0.6)  # 60% of the way down beats 80% of the way up
+
+
 def test_bad_axes_and_grids_are_refused():
     for low, high, op in ((0.1, 0.3, "add"), (-1.0, 0.3, "multiply"), (-0.1, 0.1, "replace")):
         with pytest.raises(MarketWorldError):

@@ -149,18 +149,22 @@ function Together({ load, thesis }: { load: Breaking; thesis: string }) {
       <div data-testid="breaking-joint" data-only-together={Boolean(joint) && !alone}>
         <p className="m-0">
           <strong>
-            {!joint
-              ? "Holds everywhere on this map."
-              : alone
-                ? "One of these shocks is enough."
-                : "Neither shock breaks it alone. Together they do."}
+            {map.share_holding === null
+              ? "Nothing is decided here, so nothing can break."
+              : !joint
+                ? "Holds everywhere on this map."
+                : alone
+                  ? "One of these shocks is enough."
+                  : "Neither shock breaks it alone. Together they do."}
           </strong>
         </p>
         <p className="agents-muted mt-2 mb-0">
           The decision holds on{" "}
           <Num
             n={num(breakingOrigin(load, `${base}/share_holding`), map.share_holding, "rate")}
-            display={`${Math.round(map.share_holding * 100)}%`}
+            display={
+              map.share_holding === null ? undefined : `${Math.round(map.share_holding * 100)}%`
+            }
             label="Share of the grid where the decision holds"
           />{" "}
           of the grid.
