@@ -16,6 +16,7 @@ from typing import Any, Mapping, Sequence
 
 import numpy as np
 import pandas as pd
+from scipy.stats import chi2
 
 from src.eval.canonical import canonical_sha256
 from src.verifier_network import Claim, LedgerRegistry, VerifierNetwork
@@ -76,30 +77,41 @@ def _whole(name: str, value: Any, low: int, high: int) -> int:
     return value
 
 
+_TIME = re.compile(r"\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}.*)?")  # a whole date, then perhaps a clock time
+
+
 def _frame(name: str, rows: Any) -> pd.DataFrame:
     """The caller's rows with both time columns in one ISO form, oldest first."""
     if not re.fullmatch(r"[A-Za-z][\w.-]{0,63}", name):
         raise ForgeError(f"dataset name {name!r} must be letters, digits, dot, dash or underscore, starting with a letter")
     if not isinstance(rows, list) or not 1 <= len(rows) <= MAX_ROWS or not all(isinstance(r, Mapping) for r in rows):
         raise ForgeError(f"dataset {name!r} needs 1 to {MAX_ROWS} rows, each an object")
+    columns: set[Any] = set()
+    for r in rows:  # counted before a table is built, since each new name widens every row
+        columns.update(r)
+        if len(columns) > MAX_COLUMNS:
+            raise ForgeError(f"dataset {name!r} has more than {MAX_COLUMNS} columns")
     frame = pd.DataFrame(rows)
-    if len(frame.columns) > MAX_COLUMNS:
-        raise ForgeError(f"dataset {name!r} has more than {MAX_COLUMNS} columns")
     times = ["observed_at", "available_from"]
     lacking = set(times) - set(frame.columns)
     if lacking:
         raise ForgeError(f"dataset {name!r} lacks {sorted(lacking)}: without them, later knowledge could leak in")
     for c in times:
         # A bare number has no unit, and a value that cannot be read is an error, not a hidden row.
-        if not all(isinstance(v, str) for v in frame[c]):
-            raise ForgeError(f"dataset {name!r}: every {c} must be ISO 8601 text, such as 2025-01-31T16:00:00Z")
+        if not all(isinstance(v, str) and _TIME.fullmatch(v) for v in frame[c]):
+            raise ForgeError(f"dataset {name!r}: every {c} must be ISO 8601 text with a full date, such as 2025-01-31T16:00:00Z")
+        bare = frame[c].str.len() == 10
         try:
             t = pd.to_datetime(frame[c], utc=True, format="ISO8601")
         except (ValueError, OverflowError):
             raise ForgeError(f"dataset {name!r}: {c} holds a value that is not an ISO 8601 time") from None
         if t.isna().any():
             raise ForgeError(f"dataset {name!r}: {c} holds an empty time")
+        if c == "available_from":  # published some time that day: known for sure only once it ends
+            t = t.where(~bare, t + pd.Timedelta(days=1) - pd.Timedelta(microseconds=1))
         frame[c] = t.dt.ceil("us").dt.strftime("%Y-%m-%dT%H:%M:%S.%fZ")
+    if frame.duplicated(times).any():
+        raise ForgeError(f"dataset {name!r} has two rows with the same observed_at and available_from; give each series its own column")
     return frame.sort_values(times, kind="stable", ignore_index=True)
 
 
@@ -142,6 +154,8 @@ def rule_thesis(rules: Sequence[Mapping[str, Any]]) -> Thesis:
             frame = world.data(dataset)
             if column not in frame.columns:
                 raise ForgeError(f"dataset {dataset!r} has no column {column!r}")
+            # One value per time: a revision replaces what it revises, as far as it was known.
+            frame = frame.drop_duplicates(world._bindings[dataset].observed_at, keep="last")  # noqa: SLF001
             need = {"last": 1, "return": window + 1}.get(stat, window)
             x = pd.to_numeric(frame[column], errors="coerce").to_numpy(dtype=float)[-need:]
             if len(x) < need or not np.isfinite(x).all():
@@ -202,6 +216,8 @@ class ForgeSession:
                 raise ForgeError("as_of is required with datasets")
             if not 1 <= len(datasets) <= MAX_DATASETS:
                 raise ForgeError(f"give 1 to {MAX_DATASETS} datasets")
+            if not isinstance(as_of, str) or not _TIME.fullmatch(as_of):
+                raise ForgeError("as_of must be ISO 8601 text with a full date")
             world = MarketWorld(as_of=as_of, seed=seed, name=name)
             frames = {key: _frame(key, rows) for key, rows in datasets.items()}
             if sum(f.size for f in frames.values()) > MAX_CELLS:
@@ -295,7 +311,7 @@ class ForgeSession:
         """Recheck a recorded v0.2.5 agent run against its hashes and return its steps."""
         rows = [json.loads(line) for line in RUNS.read_text(encoding="utf-8").splitlines() if line.strip()]
         if trajectory_hash is None:
-            return clean({"runs": [{"trajectory_hash": r["run"]["trajectory_hash"], "task_id": r["task_id"],
+            return clean({"label": "CONSTRUCTED", "runs": [{"trajectory_hash": r["run"]["trajectory_hash"], "task_id": r["task_id"],
                                     "seed": r["seed"], "completed": r["run"]["completed"],
                                     "verdict": (r["run"]["decision"] or {}).get("verdict")} for r in rows]})
         row = next((r for r in rows if r["run"]["trajectory_hash"] == trajectory_hash), None)
@@ -368,11 +384,14 @@ class ForgeSession:
         fit = fit_exponential_hawkes([s.tolist() for s in streams], horizon=float(horizon))
         fit.pop("log_parameter_covariance", None)
         size = fit["identifiability"]
+        plain = sum(len(s) * (math.log(len(s) / horizon) - 1) for s in streams)  # constant-rate log-likelihood
+        excited = 2 * (fit["log_likelihood"] - plain) > chi2.ppf(0.95, len(streams) ** 2 + 1)
         why = [text for bad, text in (
             (not fit["optimizer"]["success"], "the optimiser did not converge"),
             (not size["locally_identifiable"], "the parameters are not locally identifiable"),
             (size["event_count"] < EVENTS_PER_PARAMETER * size["parameter_count"],
              f"{size['event_count']} events are too few for {size['parameter_count']} parameters"),
+            (not excited, "a process with no self-excitation explains the events about as well"),
             (at_bound(fit), "a parameter sits on the edge of the range searched"),
         ) if bad]
         return clean({**fit, "usable": not why, "not_usable_because": why,

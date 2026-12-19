@@ -59,8 +59,8 @@ def day(d, x, available=None, hour="T00:00:00Z"):
 
 def test_time_is_read_or_refused_never_guessed(forge):
     """Numbers have no unit, so a 2030 row once looked like 1970 and leaked; unreadable rows once vanished."""
-    for bad in (1893456000, None, "soon", ""):
-        with pytest.raises(ForgeError, match="ISO 8601|empty time"):
+    for bad in (1893456000, None, "soon", "", "2025-12", "now", "today", "2025", "2025-13-01"):
+        with pytest.raises(ForgeError, match="ISO 8601"):
             forge.freeze_world("2025-01-10T00:00:00Z", {"d": [day(1, 1.0), {**day(2, 9.0), "available_from": bad}]})
     mixed = [day(1, 1.0, hour=""), day(2, 2.0), day(3, 3.0, hour="T10:00:00.250+05:30")]
     w = forge.freeze_world("2025-01-10T00:00:00Z", {"d": mixed})
@@ -78,6 +78,25 @@ def test_last_means_latest_not_last_in_the_list(forge):
     assert alone["this_world"]["metrics"] == {"1: last of d.x": 100.0} and alone["survives"] is None
     forge.fork_world(w["world_id"], "crash", shocks=[{"dataset": "d", "column": "x", "operation": "multiply", "value": 0.01}])
     assert forge.run_experiment(w["world_id"], rules=rule)["survives"] is False
+
+
+def test_a_date_without_a_clock_is_known_when_the_day_ends(forge):
+    rows = {"d": [day(1, 1.0), {**day(2, 2.0), "available_from": "2025-01-05"}]}
+    assert forge.freeze_world("2025-01-05T12:00:00Z", rows)["hidden_rows"] == {"d": 1}
+    assert forge.freeze_world("2025-01-05", rows)["hidden_rows"] == {"d": 0}
+    for bad in ("now", "2025-01", 5):
+        with pytest.raises(ForgeError, match="as_of"):
+            forge.freeze_world(bad, rows)
+
+
+def test_a_revision_replaces_the_value_it_revises(forge):
+    rows = [day(1, 10.0), day(2, 20.0), {**day(2, 30.0), "available_from": "2025-01-08T00:00:00Z"}]
+    rule = [{"dataset": "d", "column": "x", "stat": "mean", "window": 2, "op": ">", "value": 0}]
+    for as_of, expected in (("2025-01-05", 15.0), ("2025-01-10", 20.0)):
+        wid = forge.freeze_world(as_of, {"d": rows})["world_id"]
+        assert list(forge.run_experiment(wid, rules=rule)["this_world"]["metrics"].values()) == [expected]
+    with pytest.raises(ForgeError, match="its own column"):
+        forge.freeze_world("2025-01-10", {"d": [day(1, 1.0), day(1, 2.0)]})
 
 
 def test_worlds_are_bounded_and_clearly_named(forge):
@@ -194,6 +213,8 @@ def test_engines(forge):
     assert not few["usable"] and any("too few" in w for w in few["not_usable_because"])
     even = ok(forge.fit_hawkes([np.arange(1.0, 200.0).tolist()], 200.0))  # no clustering at all
     assert not even["usable"] and any("edge" in w for w in even["not_usable_because"])
+    usable = [forge.fit_hawkes([np.sort(np.random.default_rng(i).uniform(0, 100, 60)).tolist()], 100.0)["usable"] for i in range(12)]
+    assert sum(usable) <= 2  # constant-rate data pass only by rare luck
     rng, now, rate, times = np.random.default_rng(2), 0.0, 0.0, []  # a real Hawkes stream: mu .5, alpha .6, beta 1.2
     while now < 600:
         wait = rng.exponential(1 / (0.5 + rate))

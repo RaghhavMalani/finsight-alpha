@@ -30,12 +30,12 @@ The server is named `forge`, so a client shows these as `forge.freeze_world` or 
 
 | Tool | Does |
 |---|---|
-| `freeze_world` | Freezes rows you send, or the demo world, at an as-of time. Every row needs `observed_at` and `available_from` as ISO 8601 text. Rows not yet available are hidden and counted; a time that cannot be read is refused. |
+| `freeze_world` | Freezes rows you send, or the demo world, at an as-of time. Every row needs `observed_at` and `available_from` as ISO 8601 text. Rows not yet available are hidden and counted; a time that cannot be read is refused. A later row for the same `observed_at` is a revision and replaces the earlier one from the moment it was available. |
 | `fork_world` | Applies declared shocks and returns the new world and its lineage. |
 | `run_experiment` | Evaluates a declared rule in a world and all its relatives, and lists the forks that change the decision. |
 | `verify_finding` | Grades returns, or losses against baselines, through the U7 verifier network. |
 | `replay_run` | Rechecks a recorded agent run against its hashes and returns its steps. The experiment results in these runs are CONSTRUCTED test evidence, not backtests. The model is not run again. |
-| `fit_hawkes` | Fits a Hawkes process to one to three event streams, and says when the fit should not be used: too few events, not identifiable, or a parameter at the edge of the search. |
+| `fit_hawkes` | Fits a Hawkes process to one to three event streams, and says when the fit should not be used: too few events, not identifiable, no better than a constant rate, or a parameter at the edge of the search. |
 | `tournament` | The frozen D0.5 scoreboard: labels, near-threshold note and replication disagreement first. |
 | `propagate_event` | Traces a physical event through the cited graph, using only what was known at the as-of time. |
 | `provenance` | Rehashes the evidence files behind D0.5, or shows a world's manifest and lineage. |
