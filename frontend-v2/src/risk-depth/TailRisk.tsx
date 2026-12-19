@@ -94,6 +94,11 @@ function Bar({ share, tone = "bg-primary" }: { share: number; tone?: string }) {
 
 const TH = "py-2 pr-4 text-left text-[11px] font-normal text-muted-foreground";
 const TD = "border-t border-divider py-2 pr-4 align-middle";
+// On a phone a row of the forecast table becomes a labelled block, so no verdict is off screen.
+const ROW = "max-md:block max-md:border-t max-md:border-divider max-md:py-2";
+const CELL = "max-md:block max-md:border-0 max-md:py-1";
+const LABEL =
+  "max-md:before:mr-2 max-md:before:text-muted-foreground max-md:before:content-[attr(data-label)]";
 
 function Report({ load }: { load: Source }) {
   const r = load.body;
@@ -106,7 +111,15 @@ function Report({ load }: { load: Source }) {
   const verdict = (ptr: string, p: number, good: string, bad: string, label: string) => (
     <>
       <span className={p >= OK ? "text-up" : "text-down"}>{p >= OK ? good : bad}</span>{" "}
-      <span className="text-muted-foreground">(p {n(ptr, p, label, "p")})</span>
+      <span className="text-muted-foreground">
+        (p{" "}
+        <Num
+          n={num(origin(load, ptr), p, "p")}
+          label={label}
+          display={p < 0.001 ? "<0.001" : p.toFixed(3)}
+        />
+        )
+      </span>
     </>
   );
   const worst = Math.max(...Object.values(r.forks).map((f) => f.es));
@@ -157,42 +170,50 @@ function Report({ load }: { load: Source }) {
         lead="Each method forecast tomorrow’s one-in-forty loss, every day. A good one is broken as often as it says, by as much as it says, and at random. Only the last gets the first two right, and even its breaks come in clusters."
       >
         <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Forecast checks">
-          <table className="w-full min-w-[680px] text-[12.5px]" data-testid="tail-backtest">
-            <thead>
-              <tr>
-                <th scope="col" className={TH}>
+          <table
+            role="table"
+            className="w-full text-[12.5px] max-md:block md:min-w-[680px]"
+            data-testid="tail-backtest"
+          >
+            <thead role="rowgroup" className="max-md:sr-only">
+              <tr role="row">
+                <th role="columnheader" scope="col" className={TH}>
                   Forecast
                 </th>
-                <th scope="col" className={TH}>
+                <th role="columnheader" scope="col" className={TH}>
                   Breaks
                 </th>
-                <th scope="col" className={TH}>
+                <th role="columnheader" scope="col" className={TH}>
                   How often
                 </th>
-                <th scope="col" className={TH}>
+                <th role="columnheader" scope="col" className={TH}>
                   How large
                 </th>
-                <th scope="col" className={TH}>
+                <th role="columnheader" scope="col" className={TH}>
                   At random
                 </th>
               </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup" className="max-md:block">
               {forecasts.map(([name, b]) => {
                 const p = `/backtest/${name}`;
                 return (
-                  <tr key={name}>
-                    <th scope="row" className={`${TD} text-left font-medium`}>
+                  <tr role="row" key={name} className={ROW}>
+                    <th
+                      role="rowheader"
+                      scope="row"
+                      className={`${TD} ${CELL} text-left font-medium`}
+                    >
                       {FORECAST[name] ?? name}
                     </th>
-                    <td className={TD}>
+                    <td role="cell" data-label="Breaks" className={`${TD} ${CELL} ${LABEL}`}>
                       {n(`${p}/breaches`, b.breaches, "Breaks", "int")}, expected{" "}
                       {n(`${p}/expected`, b.expected, "Breaks expected", "int")}
                     </td>
-                    <td className={TD}>
+                    <td role="cell" data-label="How often" className={`${TD} ${CELL} ${LABEL}`}>
                       {verdict(`${p}/p_coverage`, b.p_coverage, "right", "wrong", "Kupiec test")}
                     </td>
-                    <td className={TD}>
+                    <td role="cell" data-label="How large" className={`${TD} ${CELL} ${LABEL}`}>
                       {verdict(
                         `${p}/shortfall/p`,
                         b.shortfall.p,
@@ -201,7 +222,7 @@ function Report({ load }: { load: Source }) {
                         "Acerbi–Székely test",
                       )}
                     </td>
-                    <td className={TD}>
+                    <td role="cell" data-label="At random" className={`${TD} ${CELL} ${LABEL}`}>
                       {verdict(
                         `${p}/p_independence`,
                         b.p_independence,
@@ -224,7 +245,7 @@ function Report({ load }: { load: Source }) {
       <div className="grid gap-4 *:min-w-0 lg:grid-cols-2">
         <Block
           title="How deep could a year go?"
-          lead="The chance that the next year of trading includes a fall of at least this much, if they are made of months like the past ones."
+          lead="The chance of a fall of at least this much within the next year, if that year is made of months like the past ones."
         >
           <table className="w-full text-[12.5px]" data-testid="tail-drawdown">
             <tbody>
@@ -373,6 +394,10 @@ function Report({ load }: { load: Source }) {
               </tbody>
             </table>
           </div>
+          <p className="text-[12px] text-muted-foreground">
+            The grid is for the last thousand sessions: how often the two have their extreme days
+            together, where one means always. Scroll it sideways if it is cut off.
+          </p>
         </Block>
 
         <Block
