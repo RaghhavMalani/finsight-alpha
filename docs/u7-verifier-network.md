@@ -6,7 +6,7 @@
 
 ```python
 registry = LedgerRegistry()
-ledger = registry.open("momentum-2026", family="agent-7", loss_horizon=20, smallest_effect=0.1)
+ledger = registry.open("momentum-2026", family="agent-7", planned=len(grid), loss_horizon=20, smallest_effect=0.1)
 ledger.record_baseline("naive", naive_losses)
 for config in grid:
     key = ledger.record(config, losses=evaluate(config))
@@ -17,9 +17,10 @@ VerifierNetwork(registry).run(Claim(key, "agent-7", "momentum-2026")).verdict
 ## The ledger
 
 - **Written once.** Recording other data for the same hypothesis is refused. A run with another seed is another hypothesis, so a lucky re-run cannot replace a bad one.
-- **N counts everything tried**, failed fits included. It covers every scope reachable through a shared family or a shared trial, however many steps away. Two trials are the same when their correlation passes 0.999 in size, so a rescaled, shifted, flipped or rounded copy still matches. So splitting a search into one-entry scopes, or re-running the winner under another name, does not lower N.
+- **N counts everything tried**, failed fits included. It covers every scope reachable through a shared family or a shared trial, however many steps away. Two trials are the same when their correlation passes 0.99999 in size, so a rescaled, shifted, flipped or rounded copy still matches. So splitting a search into one-entry scopes, or re-running the winner under another name, does not lower N.
 - **Closed before grading.** An open search in any related scope leaves the claim INCOMPLETE.
-- **Verdicts never change.** Research continues after a verdict, so gradings come in rounds. Round 1 corrects for everything tried so far. Once later tries exceed that N, a new round opens with at least twice the room and a smaller share of alpha: 61%, 15%, 7% and so on. A scope keeps its round. However often a family grades, its chance of any false VERIFIED from the corrected tests stays within alpha.
+- **When you grade does not matter.** A producer who watches results come in can stop at a lucky moment, so the correction depends on N alone. A family says before its first trial how many it plans: `open(..., planned=100)`, or one if it does not say. Up to that many, a claim pays for 100 tries at 61% of alpha. Beyond it the room doubles (200, 400, ...) and the share falls (15%, 7%, ...). The shares add up to one, so a family's chance of any false pass from the corrected tests stays within alpha.
+- **Verdicts never change.** A scope keeps the correction it was first graded with.
 - **No gaps.** A missing or infinite value is refused on entry, and all losses in a scope must cover the same origins.
 
 ## The verifiers
@@ -28,7 +29,7 @@ Each gives PASS, FAIL or NOT_MEASURED. A missing input is named and never read a
 
 | Verifier | What fails it |
 |---|---|
-| `MultipleTesting` | Any statistic the ledger holds for the claim that does not survive correction for N:<br>• **p-value:** Holm if all N have one, otherwise Bonferroni;<br>• **returns:** the deflated Sharpe, and a mean test that allows for dependence;<br>• **losses:** Diebold–Mariano against the hardest baseline, and SPA over every model tried. |
+| `MultipleTesting` | Any statistic the ledger holds for the claim that does not survive correction for N:<br>• **p-value:** Holm if all N have one, otherwise Bonferroni;<br>• **returns:** the deflated Sharpe, and a mean test that allows for dependence;<br>• **losses:** Diebold–Mariano against the hardest baseline. SPA over every model of the search must also pass, at plain alpha. |
 | `StatisticalPower` | Nothing. It passes with power of 0.8 at the smallest effect fixed when the ledger was opened and 30 separate observations, and otherwise says what is short. Overlapping forecasts count once per horizon. |
 | `BaselineDominance` | Not significantly better than each recorded baseline. |
 | `Stationarity` | ADF keeps a unit root, or KPSS rejects stationarity. |
@@ -57,7 +58,7 @@ The mean test behind Diebold–Mariano uses an equal-weighted-cosine variance wi
 | Diebold–Mariano, 1,000 origins, horizon 20 | 9% | 5.8% |
 | SPA, 100 origins, horizon 20 | 18% | not graded: too few windows |
 
-SPA still rejects too often on short, overlapping samples. It can only add a reason to reject, because the Diebold–Mariano check must pass as well.
+SPA rejects far too often: at a nominal 3%, the best of 50 noise models passes it 15% of the time at 250 origins and 44% at 400 origins with horizon 20. It can only add a reason to refuse, because the Diebold–Mariano check must pass as well. Together they let 2 to 5% through, and 6 to 7% when losses are skewed to the right.
 
 The deflated Sharpe departs from the published one. That reads the spread of Sharpes from the trials, so genuinely bad trials raise the bar (a strategy at t = 6 was rejected 99% of the time beside 49 losers) and near-copies lower it. Here the spread is what sampling alone gives, and only N matters.
 
@@ -70,7 +71,7 @@ SPA divides each loss difference by its own standard error. Without that, one us
 - **A harness that records falsely, or assigns families dishonestly.** The verifiers believe the ledger. A search that was never recorded, or run under an unrelated family on different data, leaves no trace.
 - **Declared inputs**, as above.
 - **Losses that have not happened yet.** A strategy with a steady gain and a 2% chance of a large loss can have a true mean of zero and a sample with no crash in it. In simulation, the best of 100 such strategies over 250 days was verified half the time. No test on those returns can tell.
-- **A near-copy with real noise added.** Below a correlation of 0.999 it counts as a new trial of its own family.
+- **A near-copy with real noise added.** Below a correlation of 0.99999 it counts as a new trial of its own family.
 - **Dependence beyond the recorded horizon.** Strong autocorrelation that the horizon does not describe weakens the mean test.
 
 ## Splits
