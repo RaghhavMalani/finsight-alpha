@@ -143,6 +143,7 @@
  "eval/dynamics_d1/report.json": "6e4b46c30a0a92b7ed5856ecec9fc0d52336fde9f69c506d9cf5de0be87e3a2b",
  "eval/outcome_ledger/learn-view.json": "d8d0957c0e27e3b1f11f35ee4ebdcb46093003398fac44e95fdb2262277bb9f6",
  "eval/outcome_ledger/seed.jsonl": "f231e2965028c8477e86458efbd7124bcb4ed2f316a9c0cf20bd686077486404",
+ "eval/risk_depth/report.json": "488136b99265bdb8fefceadfd387f1416040443ac807e8e3984f4e1ad7202a0c",
  "eval/router/erratum.json": "a8992a19471cb2588f098e68eac212df3e30e95c2965e5ffecfbbfec4f074b8b",
  "eval/router/followup.json": "5de855ff2f6223c450314ec7956fb009d277fe390796ad33a46b50089651eebe",
  "eval/router/freeze.json": "a402e983aa9cb3e3a84c3f052d671f60ff4c5d839be4c0612c5cf7765fba8b72",
@@ -174,6 +175,7 @@
  "eval/tasks/forge_v0_2_4_1/task_001.json": "c8c1b6b10c570dc6cf0911bbf8f98e86f9b81653ceff5de02aa814119de1c5a7",
  "eval/tasks/forge_v0_2_5/suite.json": "3facce277928fa8ceb0a140e20424510e2111771f14fb9b18a88dad1997de64e",
  "eval/tasks/forge_v0_2_5_1/suite.json": "05a3a0cac0d6a621dda46ad973cfe51e175996a2eb152421b645c2e506811ac9",
+ "eval/world_forks/breaking-points.json": "ad5629ac177a2ac0e6f731d5c0ad6b6aebfdbbeb7f0d1a17f9ae5ccd63791c9c",
  "eval/world_forks/demo-tree.json": "df120999d21538cac42c776b73c1dc2d813025818e70354903378953fc81ab73",
  "scripts/run_dynamics_d05.py": "2bfafe823043de453496dc487bc5691d32c21e98742c5ff796fb15ec3be1c3f1",
  "scripts/run_dynamics_d1.py": "2e96c4c65b4124432a74c35e272bd00cc391695f5796757db444036b955b3b9a",
@@ -182,6 +184,7 @@
  "scripts/run_real_single_agent_baseline.py": "be8c0cfb8d5f5282ba9741d98d1d67a5e63b511b5f461586dc6f1e21071ae123",
  "scripts/run_reality_ladder_freeze.py": "6c3edd152f2cc95b65beb6a36d064ef8d283de9d024e8e07d251f16048deaadf",
  "scripts/run_research_os.py": "cacda187032548e35316e4a21891390fd444e171525eeee8dbbf60d1af45db62",
+ "scripts/run_risk_depth.py": "1c81f33443c0a4e016e8e2dfd6da54a5f4ce55645d77f04116b2e4460d884967",
  "scripts/run_risk_sweep.py": "bef3c0180721c7c1d25f216c810a27fb52b57af8105465f14df22e8b0fdf32ac",
  "scripts/run_router.py": "8f9cf0884377d1c6f91afd640c645cd428c2f5a4291d6116a43d2ba4bc5a26fe",
  "scripts/run_router_followup.py": "dd5be023409f2842fcb627e8f8794dcff6c587a72166154563d4da6d89f0571e",
@@ -207,6 +210,9 @@
  "src/outcome_ledger/resolver.py": "117ccd7a0cda8be9388a63c411699b54f3d6fabc046c5000590179be64e52599",
  "src/outcome_ledger/scoring.py": "05d183f45ff0f4fd5323d508a96e60bab0db60580189da7e5db1ee33ce8e3fe3",
  "src/outcome_ledger/store.py": "99e7cfcc9b9cd8ec836fb49131c1453be4c550eeb643a219cdaf62ed06cce389",
+ "src/risk_depth/__init__.py": "7b9b04d6cfb899cb6744c4fc9ef13b23d50997ff70ae7a52fce371337c49503d",
+ "src/risk_depth/portfolio.py": "9c84d21108ba532a436d035f739449c26cbb8eeb4da08fa64043da4eeb423f88",
+ "src/risk_depth/tails.py": "fcd40e8d150e44ff78085108a55de6afc134994f14688a30e654791611795676",
  "src/router/__init__.py": "0744eda41c1b954308f59795838b98faae82bccda21337653727db2890bf5873",
  "src/router/budget.py": "6636413ead845a10f3eab3761315276d59171d76a023bcdc58504e2ce5624b57",
  "src/router/env.py": "b56f32afac4a4f549f76b42e73790a5a6843706486f5ea420b3577532e150a03",
@@ -222,6 +228,7 @@
  "src/verifier_network/stats.py": "ea28adf20072457da2d7fa6ab3d9c483569d233a1b1a2c51e03805367464bd30",
  "src/verifier_network/verifiers.py": "a653f0785cd5dc430ab8ce185245653b8e228d4978145645fb2ddddcc7bf17be",
  "src/world_forks/__init__.py": "e47ac8063d3e840641a6529cc64a1867320448cebdcf42453c25a8407eb7d964",
+ "src/world_forks/breaking.py": "4f04b73fd43b7b2d6ce64648e0ab89963aa9cb799495ffe3b8e8740cdeacd18d",
  "src/world_forks/demo.py": "4c8f42303300f5cee99f10a11350a284e41d3b54a1e0ed907e2d67d607b08bde",
- "src/world_forks/forks.py": "c03073e02a1be260a5125317afc8a1b09e8d4bab90099518d1ac43a2659872e1"
+ "src/world_forks/forks.py": "c913d901c0642de3243613722df72586cf3fc95fab637ea8edb63543e9026e96"
 }

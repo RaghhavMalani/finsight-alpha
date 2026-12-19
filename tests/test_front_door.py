@@ -114,11 +114,13 @@ def test_comments_names_and_gaps_are_told_apart(tmp_path):
         path.write_text("\n".join([*first, *body, "", ""]))
         table = read_trials(path)
         assert (list(table.columns), len(table)) == (names, 504)
+    path.write_text("\n\n".join(["# spaced", "a,b", *body]))
+    assert len(read_trials(path)) == 504
     path.write_text("\n".join(body))
     with pytest.raises(InputError, match="first row holds numbers"):
         read_trials(path)
     path.write_text("\n".join(["a", *["0.01", "-0.01"] * 40, "", "0.01"]))
-    with pytest.raises(InputError, match="0 values under 1 names"):
+    with pytest.raises(InputError, match="row 81 is blank"):
         read_trials(path)
 
 
@@ -169,7 +171,7 @@ def test_every_check_exists_and_a_failing_one_fails_the_command(monkeypatch, cap
 def test_verify_covers_every_published_result():
     run = {line.split()[0] for line, _ in verify.CHECKS}
     other = {"verify_dynamics_d0_5.py", "verify_dynamics_d0_5_1.py", "build_outcome_ledger_seed.py", "build_world_fork_demo.py",
-             "verify_forge_baseline_bytes.py"}
+             "verify_forge_baseline_bytes.py", "build_world_fork_breaking.py"}
     assert run == other | {p.name for p in (ROOT / "scripts").glob("export_*_view.py")}
 
 

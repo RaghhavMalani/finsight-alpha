@@ -1,0 +1,378 @@
+{
+ "backtest": {
+  "_days": 8232,
+  "last 1,000 days": {
+   "breaches": 230,
+   "expected": 205.8,
+   "n": 8232,
+   "p_coverage": 0.0934857,
+   "p_independence": 3.96031e-11,
+   "shortfall": {
+    "breaches": 230,
+    "p": 0.00179964,
+    "z": -0.228533
+   }
+  },
+  "normal with moving volatility": {
+   "breaches": 300,
+   "expected": 205.8,
+   "n": 8232,
+   "p_coverage": 4.60824e-10,
+   "p_independence": 0.0411883,
+   "shortfall": {
+    "breaches": 300,
+    "p": 0.00019996,
+    "z": -0.700857
+   }
+  },
+  "past shocks at today's volatility": {
+   "breaches": 203,
+   "expected": 205.8,
+   "n": 8232,
+   "p_coverage": 0.842962,
+   "p_independence": 0.00018564,
+   "shortfall": {
+    "breaches": 203,
+    "p": 0.488102,
+    "z": -0.00154865
+   }
+  }
+ },
+ "claim_flags": {
+  "advice": false,
+  "covers_user_holdings": false,
+  "forecasts_returns": false
+ },
+ "data": {
+  "first": "1990-01-02",
+  "last": "2026-09-30",
+  "sessions": 9254,
+  "sessions_dropped_as_unmatched": 0,
+  "sources": [
+   {
+    "attribution": "Kenneth R. French Data Library; Fama and French research factors and momentum.",
+    "dataset_key": "ken-french:daily-factors",
+    "sha256": "96c23b88e651cbfff3740a53f8225e59ee39893371e96385a1d8125ec2cd9c89",
+    "url": "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/F-F_Research_Data_Factors_daily_CSV.zip"
+   },
+   {
+    "attribution": "Kenneth R. French Data Library; 10 Industry Portfolios, daily.",
+    "dataset_key": "ken-french:industry10-daily",
+    "sha256": "4c79bad80b6f4eee9d08e649ce223d1c51aadd65043b65baca50b54981d38d25",
+    "url": "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/10_Industry_Portfolios_daily_CSV.zip"
+   }
+  ]
+ },
+ "drawdown": {
+  "block": 20,
+  "horizon": 250,
+  "median": 0.119254,
+  "probabilities": [
+   {
+    "loss": 0.1,
+    "p": 0.6191,
+    "se": 0.00343377
+   },
+   {
+    "loss": 0.2,
+    "p": 0.1614,
+    "se": 0.00260144
+   },
+   {
+    "loss": 0.3,
+    "p": 0.04775,
+    "se": 0.00150781
+   }
+  ],
+  "reps": 20000
+ },
+ "episodes": {
+  "2000-02 dot-com": {
+   "max_drawdown": 0.354048,
+   "sessions": 638,
+   "total_return": -0.325927
+  },
+  "2007-09 credit crisis": {
+   "max_drawdown": 0.525066,
+   "sessions": 356,
+   "total_return": -0.521361
+  },
+  "2020 pandemic": {
+   "max_drawdown": 0.367832,
+   "sessions": 24,
+   "total_return": -0.363805
+  },
+  "2022 rate rises": {
+   "max_drawdown": 0.180676,
+   "sessions": 196,
+   "total_return": -0.164653
+  }
+ },
+ "factors": {
+  "asset_share": [
+   0.0513259,
+   0.232787,
+   0.103172,
+   0.0815781,
+   0.122687,
+   0.0767411,
+   0.0963195,
+   0.0698623,
+   0.0665608,
+   0.0989654
+  ],
+  "betas": [
+   [
+    0.303779
+   ],
+   [
+    1.86836
+   ],
+   [
+    0.928037
+   ],
+   [
+    0.506227
+   ],
+   [
+    1.34491
+   ],
+   [
+    0.521036
+   ],
+   [
+    0.885905
+   ],
+   [
+    0.553861
+   ],
+   [
+    0.436844
+   ],
+   [
+    0.860919
+   ]
+  ],
+  "exposure": [
+   0.820988
+  ],
+  "factor_share": [
+   0.85656
+  ],
+  "specific_share": 0.14344
+ },
+ "forks": {
+  "as measured": {
+   "es": 0.024198,
+   "tail_losses": 25,
+   "var": 0.01732,
+   "volatility": 0.14134,
+   "world_id": "b144cd77ef47d09dfb39b890dfdac47efb41e65eefd5ccd5a60272c13fa1127d"
+  },
+  "every daily move doubled": {
+   "es": 0.048396,
+   "tail_losses": 25,
+   "var": 0.03464,
+   "volatility": 0.282681,
+   "world_id": "58e2a2f82be4ff5bc1e07e87141526444bf88a8cdb441f7cfda2798d1fb97039"
+  },
+  "every industry down 10% on the last day": {
+   "es": 0.0275052,
+   "tail_losses": 25,
+   "var": 0.01735,
+   "volatility": 0.150056,
+   "world_id": "c5e1d98b0b0a793ed42ec928fcf0be27c5a5ab86b047e5fbaa529fdf6ca08a75"
+  },
+  "technology moves doubled": {
+   "es": 0.0272344,
+   "tail_losses": 25,
+   "var": 0.01906,
+   "volatility": 0.159415,
+   "world_id": "c82a06d27d7075270e130c16aad8e06f3b0b325dc6cf394268c2c6f9f52bb6cb"
+  }
+ },
+ "industries": [
+  "NoDur",
+  "Durbl",
+  "Manuf",
+  "Enrgy",
+  "HiTec",
+  "Telcm",
+  "Shops",
+  "Hlth",
+  "Utils",
+  "Other"
+ ],
+ "joint_tails": {
+  "all_history": {
+   "delta_bic": -11647.7,
+   "mean_tail_dependence": 0.302774,
+   "n": 9254,
+   "nu": 4.55566
+  },
+  "delta_bic": -491.298,
+  "mean_tail_dependence": 0.108841,
+  "n": 1000,
+  "nu": 7.63852,
+  "tail_dependence": [
+   [
+    1.0,
+    0.0323706,
+    0.102149,
+    0.048571,
+    0.0247438,
+    0.16022,
+    0.0970285,
+    0.142385,
+    0.138874,
+    0.126094
+   ],
+   [
+    0.0323706,
+    1.0,
+    0.138778,
+    0.0288146,
+    0.176463,
+    0.0546002,
+    0.118622,
+    0.0543652,
+    0.0387972,
+    0.11906
+   ],
+   [
+    0.102149,
+    0.138778,
+    1.0,
+    0.062134,
+    0.195688,
+    0.102338,
+    0.213643,
+    0.146007,
+    0.111921,
+    0.34896
+   ],
+   [
+    0.048571,
+    0.0288146,
+    0.062134,
+    1.0,
+    0.0229178,
+    0.0577849,
+    0.0292141,
+    0.0333626,
+    0.0632926,
+    0.065361
+   ],
+   [
+    0.0247438,
+    0.176463,
+    0.195688,
+    0.0229178,
+    1.0,
+    0.0477537,
+    0.226613,
+    0.0705027,
+    0.0343012,
+    0.158728
+   ],
+   [
+    0.16022,
+    0.0546002,
+    0.102338,
+    0.0577849,
+    0.0477537,
+    1.0,
+    0.108348,
+    0.102176,
+    0.107325,
+    0.174593
+   ],
+   [
+    0.0970285,
+    0.118622,
+    0.213643,
+    0.0292141,
+    0.226613,
+    0.108348,
+    1.0,
+    0.125874,
+    0.0668984,
+    0.24142
+   ],
+   [
+    0.142385,
+    0.0543652,
+    0.146007,
+    0.0333626,
+    0.0705027,
+    0.102176,
+    0.125874,
+    1.0,
+    0.0978799,
+    0.173171
+   ],
+   [
+    0.138874,
+    0.0387972,
+    0.111921,
+    0.0632926,
+    0.0343012,
+    0.107325,
+    0.0668984,
+    0.0978799,
+    1.0,
+    0.107685
+   ],
+   [
+    0.126094,
+    0.11906,
+    0.34896,
+    0.065361,
+    0.158728,
+    0.174593,
+    0.24142,
+    0.173171,
+    0.107685,
+    1.0
+   ]
+  ]
+ },
+ "liquidity": {
+  "cost": null,
+  "cost_share": null,
+  "days": null,
+  "missing": [
+   "half_spread",
+   "daily_volume_value"
+  ]
+ },
+ "portfolio": "equal weights in ten industries, rebalanced daily",
+ "recent_days": 1000,
+ "schema": "risk-depth/1",
+ "status": "EXAMPLE_PORTFOLIO",
+ "tails": {
+  "all_history": {
+   "es": 0.0324454,
+   "tail_losses": 232,
+   "var": 0.02132
+  },
+  "extreme_value_99_9": {
+   "es": 0.0862391,
+   "exceedances": 463,
+   "scale": 0.00738132,
+   "shape": 0.230542,
+   "shape_interval": [
+    0.127004,
+    0.355116
+   ],
+   "threshold": 0.0157035,
+   "var": 0.0625964
+  },
+  "recent": {
+   "es": 0.024198,
+   "tail_losses": 25,
+   "var": 0.01732
+  }
+ },
+ "var_level": 0.975
+}

@@ -72,7 +72,7 @@ function Reliability({ load, part }: { load: LearnSource; part: Part }) {
   return (
     <>
       <div
-        className="learn-tabs"
+        className="agents-tabs"
         role="group"
         aria-label={`Group predictions by, ${PART_LABEL[part]}`}
       >

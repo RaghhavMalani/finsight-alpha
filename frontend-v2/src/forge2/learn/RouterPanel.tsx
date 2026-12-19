@@ -184,7 +184,7 @@ function Router({ load }: { load: Source }) {
           </tbody>
         </table>
       </div>
-      <div className="learn-tabs" role="group" aria-label="Show the decisions of">
+      <div className="agents-tabs" role="group" aria-label="Show the decisions of">
         {policies
           .filter((p) => p.id in tasks[0].paths)
           .map((p) => (

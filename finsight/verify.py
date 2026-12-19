@@ -1,6 +1,6 @@
 """Check the published results against the files in this repository.
 
-    python -m finsight verify            # about ten seconds, offline
+    python -m finsight verify            # about half a minute, offline
     python -m finsight verify --json verify.json
 
 Every check runs the script that CI runs, on the committed files. Nothing is downloaded, no model is
@@ -36,6 +36,8 @@ CHECKS: tuple[tuple[str, str], ...] = (
     ("build_outcome_ledger_seed.py --check", "The 16 open predictions rebuild byte for byte, with their hash chain"),
     ("build_world_fork_demo.py --check", "The synthetic what-if worlds rebuild byte for byte"),
     ("export_world_fork_view.py --check", "The what-if page shows those worlds"),
+    ("build_world_fork_breaking.py --check", "The breaking-point map rebuilds byte for byte"),
+    ("export_risk_depth_view.py --check", "The tail-risk page shows the frozen numbers"),
     ("verify_forge_baseline_bytes.py", "The first recorded agent runs match their own manifest"),
 )
 

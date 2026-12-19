@@ -83,5 +83,6 @@ eval/outcome_ledger/** -text
 # U17 front door: the example file is compared byte for byte with what its script writes.
 examples/synthetic_trials.csv -text
 frontend-v2/src/forge2/learn/data/** -text
+frontend-v2/src/forge2/worlds/data/** -text
+frontend-v2/src/risk-depth/data/** -text
 frontend-v2/src/dynamics1/data/*.json -text
-frontend-v2/src/forge2/worlds/data/demo-tree.*.json -text

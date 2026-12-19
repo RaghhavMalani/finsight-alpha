@@ -60,3 +60,15 @@ Read and simulate only. Nothing is stored, so server state does not grow.
 
 - Forks of real (licensed) worlds. The API forks only the synthetic demo base; forking a real world needs a frozen real world manifest, which v0.2.5 does not export.
 - Selecting two arbitrary worlds to diff in the UI. The panel diffs each fork against its parent; `diff_worlds` supports any pair.
+
+## Breaking points (`breaking.py`)
+
+Survival asks whether a thesis holds under the shocks someone thought of. A breaking point asks the reverse: how far must a shock go before the decision changes?
+
+- **One shock** (`breaking_point`): tries a grid of sizes in both directions and refines each change by bisection. It reports the first change, whether the decision changes back further out, and the size in multiples of the column's own one-step volatility. A change that starts and ends between two grid sizes is missed, so the step is reported.
+- **Two shocks** (`breaking_map`): evaluates every cell of a grid. It finds theses that hold against each shock alone but break under both.
+- **No break** in the range and **nothing decided** (the unshocked thesis abstains) are separate answers, and neither is a number.
+
+In the SYNTHETIC demo, `semis_momentum` breaks if NVDA falls 3.91%, about 1.8 typical daily moves. `easing_regime` says REJECT, and no single shock tried changes that. Two together do: with Fed funds down 0.4 points and oil down 6% it says ACCEPT. That is the nearest cell of a coarse grid (0.1 points by 3%), so a smaller pair between cells can also do it.
+
+The result describes the rule on one world. It says nothing about how likely a shock is. Reverse stress testing is standard for bank losses; applying it to a research claim is the new part here. `scripts/build_world_fork_breaking.py` builds `eval/world_forks/breaking-points.json` (`--check` takes about a minute); `/worlds` shows it.

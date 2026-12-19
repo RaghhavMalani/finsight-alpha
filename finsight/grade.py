@@ -50,6 +50,8 @@ def read_trials(path: str | Path, fewest: int = MIN_PERIODS) -> pd.DataFrame:
     rows = list(csv.reader(lines))
     while rows and not rows[-1]:
         rows.pop()
+    if any(rows[1::2]) is False and all(rows[::2]):
+        rows, lines = rows[::2], lines[::2]  # Windows files are sometimes written with a blank line after each row
     width = len(rows[-1]) if rows else 0
     while rows and lines[0].startswith("# ") and (width == 1 or len(rows[0]) != width):
         rows, lines = rows[1:], lines[1:]  # a comment, not a name such as "#1"
@@ -57,6 +59,8 @@ def read_trials(path: str | Path, fewest: int = MIN_PERIODS) -> pd.DataFrame:
         raise InputError("no returns in the file")
     names, body = [n.strip() for n in rows[0]], rows[1:]
     if wrong := [i for i, r in enumerate(body, 1) if len(r) != len(names)]:
+        if not body[wrong[0] - 1]:
+            raise InputError(f"row {wrong[0]} is blank. A gap is not a zero return")
         raise InputError(f"row {wrong[0]} has {len(body[wrong[0] - 1])} values under {len(names)} names")
     columns = [[cell.strip() for cell in column] for column in zip(*body)]
     if _labels_rows(names[0], columns[0]):

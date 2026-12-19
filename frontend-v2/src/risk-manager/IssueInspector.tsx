@@ -8,6 +8,8 @@ import { replayOrigin } from "@/visual/origins";
 import type { Origin } from "@/visual/Num";
 import { RISK_READ_PLAN } from "./read-plan.generated";
 
+const RETAINED = 30; // src/risk_manager/retention.py
+
 /**
  * A clock the Issue's evidence reference names, located at its manifest entry. The manifest
  * names digests; it has none of its own, so no SHA-256 is claimed for it.
@@ -308,6 +310,14 @@ export function IssueInspector({
                 inert
               />
             </summary>
+            {issue.origin_records.some(
+              (o) => Math.max(issue.origin_records.length, o.evidence.length) >= RETAINED,
+            ) && (
+              <p className="mt-2 text-[10px] text-faint">
+                Only the newest records and evidence IDs are kept here. The Data issues artifact
+                this Issue cites holds them all.
+              </p>
+            )}
             {issue.origin_records.map((o, index) => (
               <div key={o.id + index} className="mt-3 border-l border-divider pl-3 text-[10px]">
                 <p className={tone(o.severity)}>
