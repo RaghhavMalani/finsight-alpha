@@ -1,5 +1,6 @@
 // U14: the tail risk of a labelled example portfolio, read from one pinned report.
 import type { ReactNode } from "react";
+import { industry } from "@/dynamics1/industries";
 import { Hash, Num, Src, type NumFormat } from "@/visual/Num";
 import { num, ref } from "@/visual/origins";
 import { pinnedOrigin, usePinned, type Pinned } from "@/visual/pinned";
@@ -333,7 +334,9 @@ function Report({ load }: { load: Source }) {
                       scope="col"
                       className="px-1 pb-1 font-normal text-muted-foreground"
                     >
-                      {name}
+                      <abbr title={industry(name)} className="no-underline">
+                        {name}
+                      </abbr>
                     </th>
                   ))}
                 </tr>
@@ -342,7 +345,7 @@ function Report({ load }: { load: Source }) {
                 {depth.map((row, i) => (
                   <tr key={r.industries[i]}>
                     <th scope="row" className="pr-2 text-left font-normal text-muted-foreground">
-                      {r.industries[i]}
+                      {industry(r.industries[i])}
                     </th>
                     {row.map((v, j) => (
                       <td
@@ -360,7 +363,7 @@ function Report({ load }: { load: Source }) {
                           n(
                             `/joint_tails/tail_dependence/${i}/${j}`,
                             v,
-                            `${r.industries[i]} and ${r.industries[j]}, recent`,
+                            `${industry(r.industries[i])} and ${industry(r.industries[j])}, recent`,
                             "x",
                           )}
                       </td>

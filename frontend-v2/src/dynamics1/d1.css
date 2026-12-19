@@ -1,0 +1,130 @@
+.d1-h4 {
+  margin: 20px 0 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.d05-root td[data-best] {
+  color: var(--d05-text);
+  font-weight: 600;
+}
+.d05-root [data-testid="d1-equation-table"] td:not([data-best]) {
+  color: var(--d05-muted);
+}
+.d1-missing {
+  display: grid;
+  gap: 6px;
+}
+.d1-grid {
+  border-collapse: separate;
+  border-spacing: 2px;
+  font-size: 11px;
+}
+.d1-grid th {
+  padding: 2px 6px;
+  color: var(--d05-muted);
+  font-weight: 500;
+  text-align: left;
+}
+.d1-grid td {
+  width: 44px;
+  height: 22px;
+  min-width: 34px;
+  background: #11181d;
+}
+.d1-grid td[aria-label] {
+  background: none;
+}
+.d1-grid td span {
+  display: block;
+  height: 100%;
+  background: #d7e0e6;
+}
+[data-d1-root] .d05-stack {
+  margin-top: 14px;
+}
+.d1-grid thead th:not(:first-child) {
+  vertical-align: bottom;
+}
+.d1-grid thead th span {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+}
+.d1-ramp {
+  display: inline-block;
+  width: 72px;
+  height: 10px;
+  margin: 0 4px;
+  background: linear-gradient(90deg, #11181d, #d7e0e6);
+}
+.d1-swatch {
+  display: inline-block;
+  width: 3px;
+  height: 12px;
+  margin: 0 4px 0 12px;
+  vertical-align: -2px;
+  background: var(--d05-red);
+}
+.d1-swatch:first-child {
+  margin-left: 0;
+}
+.d1-swatch[data-k="test"] {
+  background: var(--d05-amber);
+}
+.d05-marker.d1-event {
+  stroke: var(--d05-red);
+  stroke-width: 1;
+  stroke-dasharray: none;
+  opacity: 0.35;
+}
+.d05-end {
+  stroke: none;
+  fill: var(--d05-text);
+  font-size: 11px;
+}
+[data-d1-root] .d05-panel {
+  scroll-margin-top: 80px;
+}
+[data-d1-root] .d05-readfirst a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+[data-d1-root] .d05-table-wrap {
+  max-height: none;
+}
+.d1-more {
+  display: none;
+}
+@media (max-width: 640px) {
+  .d1-more {
+    display: block;
+  }
+  .d05-marker.d1-event {
+    opacity: 0.18;
+  }
+  [data-d1-root] [data-testid="d1-equation-table"] td:last-child {
+    white-space: nowrap;
+  }
+  [data-d1-root] .d05-controls button,
+  [data-d1-root] .d05-controls input[type="range"] {
+    min-height: 44px;
+  }
+  [data-d1-root] .d05-readfirst a {
+    display: inline-flex;
+    min-height: 32px;
+    align-items: center;
+  }
+  [data-d1-root] .d05-table th,
+  [data-d1-root] .d05-table td {
+    padding-inline: 4px;
+    font-size: 11px;
+    white-space: normal;
+    letter-spacing: 0;
+  }
+  .d1-grid th {
+    padding: 2px;
+  }
+  .d1-grid td {
+    width: 22px;
+    min-width: 20px;
+  }
+}

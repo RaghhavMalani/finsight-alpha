@@ -40,14 +40,15 @@ Written and pushed before any result below was computed. The constants live in `
 ## D4: equation discovery
 - D0.5 did not publish per-origin losses, so its own SINDy equations cannot be graded by the U7 verifier network. Its US finalist (degree 2, threshold 0.05) is instead run unchanged on the nine industries D0.5 and D0.5.1 never used, with D0.5's splits, purge, target and QLIKE loss.
 - Every origin in D0.5's eight development folds and its holdout fold is out of sample here, because nothing is selected. All are scored.
-- **Claim per industry:** lower loss than persistence (20 sessions), HAR (log) and GARCH (t). Each goes through the network with nine hypotheses on the ledger. The published label is the network's own verdict. An equation needs `VERIFIED` or `VERIFIED_PARTIAL` to count as supported.
+- **Claim per industry:** lower loss than persistence (20 sessions), HAR (log) and GARCH (t). Each goes through the network with nine hypotheses on the ledger, all in one round of grading, so the family's level is 3.04% (U7 keeps the rest of the 5% for later rounds). The published label is the network's own verdict. An equation needs `VERIFIED` or `VERIFIED_PARTIAL` to count as supported.
 - The industries move with the US market on which the finalist was chosen, so this is a partial replication, not independent evidence.
 - PySR needs a Julia backend. If Julia is not already present it is skipped and logged, not installed.
 
-- Every Diebold–Mariano test here uses the U7 version: an equal-weighted-cosine variance with t critical values, which rejects a true null 5 to 6% of the time at these lengths.
+## Shared test
+Every Diebold–Mariano test here uses the U7 version: an equal-weighted-cosine variance with t critical values, which rejects a true null 5 to 6% of the time at these lengths.
 
 ## Amended before any result
-The spec was first frozen in commit `667ea85`. A review of U7 then showed that its Diebold–Mariano test rejected a true null too often on overlapping forecasts. The first run was stopped before it finished a section or wrote anything. The test was replaced, the spec frozen again, and nothing else about the questions, data, models or thresholds changed.
+The spec was first frozen in commit `667ea85`. A review of U7 then showed that its Diebold–Mariano test rejected a true null too often on overlapping forecasts. The first run was stopped before it finished a section or wrote anything. The test was replaced. Later fixes to the network, found by simulation and not by looking at this data, changed how D4 claims share the significance level and how SPA scales its inputs. The spec was then frozen again, and nothing else about the questions, data, models or thresholds changed.
 
 ## Rules
 - Each section corrects for its own tests. Nothing corrects across D1 to D4, so a single small p-value among the four sections is weaker than it looks.

@@ -12,3 +12,5 @@ src/dynamics05/data
 src/forge2/learn/data
 src/risk-depth/data
 src/forge2/worlds/data
+# SHA-pinned data: one changed byte and the page refuses it.
+src/dynamics1/data
