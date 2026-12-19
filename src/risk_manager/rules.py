@@ -2,6 +2,7 @@
 from __future__ import annotations
 from collections import defaultdict
 from .contracts import Observation, Coverage, identity, digest, utc, clock
+from .retention import retain
 
 def evaluate(evidence, witnessed_at):
     p = evidence.policy
@@ -48,7 +49,7 @@ def evaluate(evidence, witnessed_at):
             fingerprint="0"*64,previous_observation_id=None,evidence_refs=refs[:1],
             source_quality=dict(clock_quality="CAPTURE_ONLY" if category=="MODEL" else "NOT_APPLICABLE",
                 lineage_status=lineage_status or ("UNAVAILABLE" if unavailable else "VERIFIED"),permission_status="METADATA_ONLY",
-                limitation_codes=limitation_codes if limitation_codes is not None else ([code] if code else [])),remediation=remediation,origin_records=list(origins),
+                limitation_codes=limitation_codes if limitation_codes is not None else ([code] if code else [])),remediation=remediation,origin_records=retain(origins),
             assertions=[dict(assertion_id=check_id,outcome=outcome,unit=unit or rule["unit"],value=None if unavailable else value,
                 comparison="NONE" if unavailable else comparison,threshold=None if unavailable else threshold)])
         o["issue_id"] = identity(o)

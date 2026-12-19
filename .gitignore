@@ -90,3 +90,6 @@ frontend-v2/src/research/pin.generated.ts
 frontend-v2/public/terminal/data.*.json
 frontend-v2/public/terminal/history-archive.*.json
 frontend-v2/public/terminal/retained-navigation.*.json
+
+# Held only while a risk publication runs. Committed, it would block every later one.
+data/exports/risk_manager_v0_1/.publication-lock

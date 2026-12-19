@@ -200,6 +200,7 @@ export async function loadRiskSelection(
   return { state, sweep, stateSweep, manifest, stateRef, sweepRef, stateSweepRef };
 }
 const LocalRiskLab = lazy(() => import("@/components/risk/LocalRiskLab"));
+const TailRisk = lazy(() => import("@/risk-depth/TailRisk"));
 const PARTITIONS = [
   ["CURRENT_REAL", "Current real"],
   ["UNAVAILABLE", "Unavailable"],
@@ -222,8 +223,10 @@ export function RiskWorkspace() {
     status = riskView.status ?? "ALL",
     evidenceClass = riskView.evidenceClass ?? "ALL",
     query = riskView.query ?? "";
-  const [labOpen, setLabOpen] = useState(false);
-  const tab = labOpen && mode === "live" ? "lab" : (riskView.panel ?? "feed");
+  // Panels that do not depend on the selected sweep, so they are not part of the investigation URL.
+  const [extra, setExtra] = useState<"lab" | "tail" | null>(null);
+  const tab =
+    extra === "tail" || (extra === "lab" && mode === "live") ? extra : (riskView.panel ?? "feed");
   const [loaded, setLoaded] = useState<{
     bundle: RetainedRiskBundle;
     mode: string;
@@ -314,11 +317,11 @@ export function RiskWorkspace() {
   const current = issues.find((issue) => issue.issue_id === selected) ?? null;
   const close = useCallback(() => updateView({ issueId: undefined }, "push"), [updateView]);
   const choosePanel = (panel: string) => {
-    if (panel === "lab") {
-      setLabOpen(true);
+    if (panel === "lab" || panel === "tail") {
+      setExtra(panel);
       return;
     }
-    setLabOpen(false);
+    setExtra(null);
     if (panel === "coverage") setCoverageAuthorized(bundle?.sweepRef ?? null);
     updateView({ panel: panel as RiskView["panel"] }, "push");
   };
@@ -475,6 +478,7 @@ export function RiskWorkspace() {
             ["feed", "Issue console"],
             ["coverage", "Coverage"],
             ["history", "Sweep history"],
+            ["tail", "Tail risk"],
             ...(mode === "live" ? [["lab", "Local paper book / risk lab"]] : []),
           ].map(([key, label]) => (
             <button
@@ -492,7 +496,13 @@ export function RiskWorkspace() {
             </button>
           ))}
         </nav>
-        {tab === "lab" && mode === "live" ? (
+        {tab === "tail" ? (
+          <Suspense
+            fallback={<p className="p-6 text-muted-foreground">Loading the tail-risk report…</p>}
+          >
+            <TailRisk />
+          </Suspense>
+        ) : tab === "lab" && mode === "live" ? (
           <Suspense
             fallback={
               <p className="p-6 text-muted-foreground">Loading authenticated local paper lab…</p>
