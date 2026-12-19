@@ -145,6 +145,7 @@ def test_only_the_committed_seed_may_arrive_after_its_target_time(tmp_path):
 def test_a_prediction_reads_back_as_it_was_written(tmp_path):
     s = store(tmp_path)
     pid = s.add(pred(target={"source": "t", "weights": {10: "a", 2: "b"}}), recorded_at=T0)  # keys JSON turns to text
+    s.resolve(pid, resolved_at=T1, outcome={"occurred": True}, source={"source": "t", "weights": {10: 1, 2: 1}})
     assert store(tmp_path).records()[0]["prediction_id"] == pid
 
 

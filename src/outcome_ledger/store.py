@@ -216,10 +216,10 @@ class PredictionStore:
                 raise LedgerError("an event cannot be written behind a later one")
             if (self.path.stat().st_size if self.path.exists() else 0) != self._size:
                 raise LedgerError("the ledger file was changed by someone else; open it again")
-            line = {"seq": len(self._lines), "prev": self.head, **copy.deepcopy(event)}
+            line = {"seq": len(self._lines), "prev": self.head, **event}
+            line = json.loads(_dump(line))  # hash and hold exactly what the file will give back
             line["hash"] = sha256(_canon(line)).hexdigest()
             raw = _dump(line)
-            line = json.loads(raw)  # hold exactly what the file holds
             data = (raw + "\n").encode("utf-8")
             try:
                 self.path.parent.mkdir(parents=True, exist_ok=True)
