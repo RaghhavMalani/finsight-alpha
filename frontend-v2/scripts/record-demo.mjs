@@ -1,12 +1,15 @@
-// Records the ~2-minute FinSight Forge demo as a WebM video with Playwright.
+// Records the ~2½-minute FinSight Forge demo as an H.264 MP4 with Playwright.
 //
 //   node scripts/record-demo.mjs [--url https://finsight-alpha-web.vercel.app] [--out ../docs/demo]
 //
 // It drives the public Replay site through the seven-workspace tour. The captions are an overlay
 // added for the recording only: they narrate what is on screen and are never part of the app.
 // Every number shown comes from the app itself; the script does not inject data.
+// Playwright records WebM; scripts/webm-to-mp4.mjs re-encodes it to H.264 MP4 in branded Chrome
+// (LinkedIn does not accept WebM). Pass --keep-webm to keep the intermediate recording too.
 import { createRequire } from "node:module";
 import { mkdirSync, renameSync, rmSync } from "node:fs";
+import { webmToMp4 } from "./webm-to-mp4.mjs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -143,7 +146,36 @@ try {
   await closeOrigin();
   await page.keyboard.press("Escape");
 
-  // 3. F3 Global Eye.
+  // 3. F5 Dynamics: the D0.5 theory tournament, read first.
+  await go("/dynamics?program=theory-tournament&milestone=d0.5", '[data-testid="d05-read-first"]');
+  await say(
+    "F5 Dynamics, D0.5: a frozen theory tournament between market-dynamics models. Every verdict is labelled exploratory.",
+    7000,
+  );
+  await page.locator('[data-testid="d05-near-threshold"][data-near="true"]').scrollIntoViewIfNeeded();
+  await say(
+    "Read first, above the verdicts: the US result clears its threshold by a hair, and its replication disagrees.",
+    8000,
+  );
+  await page.locator('[data-testid="d05-scoreboard"]').first().scrollIntoViewIfNeeded();
+  await say(
+    "The scoreboard reads only the frozen D0.5 artifact. Each value names the file and pointer it came from.",
+    7000,
+  );
+  // The physics lab sits behind the D0.5 view tabs.
+  const tab = page.getByRole("tab", { name: "Potential landscape", exact: true });
+  if (await tab.count()) {
+    await tab.scrollIntoViewIfNeeded();
+    await tab.click();
+    await page.waitForTimeout(1500);
+  }
+  const lab = page.locator('[data-testid="d05-landscape"], [data-testid="d05-fokker"]').first();
+  if (await lab.count()) {
+    await lab.scrollIntoViewIfNeeded();
+    await say("The physics lab draws only computed output from the same artifact; nothing is illustrative.", 7000);
+  }
+
+  // 4. F3 Global Eye.
   await go("/globe", "[data-geo-propagation]");
   await say(
     "F3 Global Eye: events propagate through a knowledge graph where every edge cites its source.",
@@ -183,7 +215,7 @@ try {
     }
   }
 
-  // 4. F6 Markets.
+  // 5. F6 Markets.
   await go("/markets", 'button[data-num][data-origin-kind="replay"]');
   await say(
     "F6 Markets, here US-MKT. Click a value and it names the checked Replay artifact it came from.",
@@ -200,7 +232,7 @@ try {
   );
   await closeOrigin();
 
-  // 5. Alt 7 Risk.
+  // 6. Alt 7 Risk.
   await go("/risk", '[data-testid="risk-issue-select"]');
   await say(
     "Alt 7 Risk: checks over feeds and artifacts. Coverage is reported as partial, and no unmeasured check is assumed clear.",
@@ -210,7 +242,7 @@ try {
   await page.waitForTimeout(800);
   await say("Missing data reads 'unavailable', never zero.", 5000);
 
-  // 6. F4 Forge.
+  // 7. F4 Forge.
   await go("/runs");
   await say("F4 Forge: recorded coding-agent runs, each with its verifier grade.", 6500);
   await say("Code, verifiers and sealed evidence: github.com/RaghhavMalani/finsight-alpha", 6000);
@@ -219,9 +251,13 @@ try {
   await context.close();
   await browser.close();
   if (video) {
-    const target = resolve(outDir, "finsight-forge-demo.webm");
-    renameSync(await video.path(), target);
-    log(`saved ${target}`);
+    const webm = resolve(outDir, "finsight-forge-demo.webm");
+    renameSync(await video.path(), webm);
+    const mp4 = resolve(outDir, "finsight-forge-demo.mp4");
+    log("re-encoding to H.264 MP4 (real time)");
+    const out = await webmToMp4(webm, mp4);
+    log(`saved ${mp4}: ${JSON.stringify(out)}`);
+    if (!process.argv.includes("--keep-webm")) rmSync(webm, { force: true });
   }
   rmSync(tmp, { recursive: true, force: true });
 }

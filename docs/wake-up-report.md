@@ -1,29 +1,34 @@
-# Wake-up report — 25 Nov 2026
+# Wake-up report — 19 Dec 2026
 
-## Public demo
-- **https://finsight-alpha-web.vercel.app**: Replay of checked artifacts. A banner on every page gives the recording date.
-- Before going public, the production bundle was grepped: Local Live compiles to `false`, and there are no `VITE_` variables, backend URLs or key values. The live bundle has the same content hashes as the local build, so the Vercel project bakes in no env vars.
-- `/api` no longer proxies to the backend (#43). The public `/research` was "unavailable" until #45 let the build read the sealed exports. A CI guard now stops `.vercelignore` from hiding a build input again.
-- **2-minute video:** `docs/demo/finsight-forge-demo.webm`, recorded from the public site with `frontend-v2/scripts/record-demo.mjs`.
+## The two things you asked
+- **Vercel:** https://finsight-alpha-web.vercel.app loads for a logged-out visitor. It shows D0.5 with its exploratory label and near-threshold note.
+- **MP4 demo:** `docs/demo/finsight-forge-demo.mp4` (170 s, 1280×720, H.264, 29 MB). It now includes the D0.5 scoreboard and physics lab. The WebM is gone.
 
 ## Merged since the last report
-- **#41 U3 part 1:** Global Eye propagation arcs over the cited graph.
-- **#44 U3 part 2:** the graph grows from 44 to 125 nodes and from 7 to 22 companies.
-  - Five recorded quakes now reach securities at their own time (none did before).
-  - An independent audit re-fetched 18 source groups; none was fabricated.
-- **#42 and #46 U2:** every number on `/`, `/research`, `/markets`, `/risk` and `/data` carries a truthful origin (sealed, replay or live), enforced in CI.
-- **#43 and #45:** the public demo, as above.
+- **#56** F5 D0.5 scoreboard and physics lab, salvaged from the stopped sub-agent.
+- **#57** `dynamics-d0.5.1`: French size and HiTec portfolios under registered keys. D0.5 is untouched and still exploratory.
+- **#59** U8 world forks: fork tree, diffs and "does the thesis survive?" on `/worlds`.
+- **#58** U7 verifier network: nine independent verifiers, and a trial ledger the producer cannot write.
 
-## Open / in progress
-- **U2 slice 3:** `/dynamics`, `/observatory`, `/globe` and `/regimes`.
+## #58: was the code or the test wrong?
+- **The `family` errors:** the tests were out of date. The ledger does need to know who ran a search.
+- **`test_baseline_dominance`:** the test was right that misaligned losses must be refused. The ledger now refuses them when they are recorded.
+- **`test_spa_approves_only_the_best_tried_model`:** the test was right that a noise model beside a real one must fail. SPA cannot say that about a single model, so each claim's own corrected comparison now does.
+- Five review rounds found deeper faults, all fixed. The last: a producer who watched results come in could stop at a lucky moment. The same trick now gets noise through 1 to 4% of the time, against a 5% limit.
+
+## Next, one PR at a time
+- Built and waiting their turn: U9 outcome ledger, U11 MCP server, U12 dynamics, U13 router, U14 risk depth. U10 stays a labelled dry run.
+- **U12 ran once, as registered.** Heston densities beat a normal curve on US market returns (corrected p 0.019). The jump models, the early-warning signal, the information-flow links and all nine discovered equations did not hold up.
+- **U13's learned router failed,** and the usual offline estimate said it would do well. It is not used.
+- **U14 found a clock in the Risk state:** it would have hit a 100-record limit within months. It now keeps the newest 30 and proves what it left out.
+- `docs/ideas.md` arrives with U9.
 
 ## Needs you (≤5)
-- **Forge pages are protected evidence.** `scripts/research_archive.py` freezes `frontend-v2/src/forge` and `src/agents`. That blocks both Forge provenance (363 raw numbers) and U4 (debugger, Bench, Reality Ladder). The options are in `docs/questions-for-raghhav.md`.
 - **`FINSIGHT_SEC_CONTACT` is unset.** SEC EDGAR returns 403, so fundamentals use a labelled fixture.
-- **Spend cap is $0.** U10 will dry-run with a labelled mock.
+- **Spend cap is $0.** U10 stays a dry run until you set one.
 
-## Known flake
-- `verify-shell`'s palette step ("F6 · FACTORS") timed out twice on Linux Edge for #45 (CI run 45661545492), then passed when the failed job was re-run with no code change. It passes locally in all three browsers. Logged; not yet root-caused.
+## Known local failure
+- `test_forge_sandbox` fails its memory-limit check on this PC when run from a virtual environment, on `main` as well. The check watches the venv launcher, not the Python process it starts. It passes with the system Python and in CI.
 
 ## Spend
 - Model API: $0 of $0.
