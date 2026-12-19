@@ -69,6 +69,6 @@ Survival asks whether a thesis holds under the shocks someone thought of. A brea
 - **Two shocks** (`breaking_map`): evaluates every cell of a grid. It finds theses that hold against each shock alone but break under both.
 - **No break** in the range and **nothing decided** (the unshocked thesis abstains) are separate answers, and neither is a number.
 
-In the SYNTHETIC demo, `semis_momentum` breaks if NVDA falls 3.91%, about 1.8 typical daily moves. `easing_regime` holds under every single shock tried, and breaks when Fed funds falls 0.4 points while oil falls 6%.
+In the SYNTHETIC demo, `semis_momentum` breaks if NVDA falls 3.91%, about 1.8 typical daily moves. `easing_regime` says REJECT, and no single shock tried changes that. Two together do: with Fed funds down 0.4 points and oil down 6% it says ACCEPT. That is the nearest cell of a coarse grid (0.1 points by 3%), so a smaller pair between cells can also do it.
 
 The result describes the rule on one world. It says nothing about how likely a shock is. Reverse stress testing is standard for bank losses; applying it to a research claim is the new part here. `scripts/build_world_fork_breaking.py` builds `eval/world_forks/breaking-points.json` (`--check` takes about a minute); `/worlds` shows it.

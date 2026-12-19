@@ -24,6 +24,21 @@
 .worlds-base {
   fill: var(--ag-fg);
 }
+.worlds-joint-edge {
+  fill: none;
+  stroke: var(--ag-bg);
+  stroke-width: 6;
+}
+.worlds-key {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border: 1px solid var(--ag-muted);
+  background: var(--ag-amber);
+}
+.worlds-key[data-holds="true"] {
+  background: var(--ag-raised);
+}
 .worlds-joint {
   fill: none;
   stroke: var(--ag-fg);
@@ -37,7 +52,13 @@
   fill: var(--ag-muted);
   font-size: 11.5px;
 }
-@media (max-width: 640px) {
+@media (max-width: 480px) {
+  .worlds-axis text,
+  .worlds-axis-title {
+    font-size: 15px;
+  }
+}
+@media (max-width: 720px) {
   .agents-table.worlds-breaks {
     min-width: 0;
   }

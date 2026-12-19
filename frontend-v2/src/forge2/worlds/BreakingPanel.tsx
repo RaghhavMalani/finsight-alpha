@@ -78,7 +78,7 @@ function Break({
         v={d.breaks_at}
         label={`${axis.label}: first shock that changes the decision`}
       />
-      {d.returns ? <span className="agents-muted"> · changes back further out</span> : null}
+      {d.returns ? <span className="agents-muted"> · changes again further out</span> : null}
     </>
   );
 }
@@ -114,15 +114,18 @@ function Points({ load, thesis }: { load: Breaking; thesis: string }) {
                   {p.nearest === null ? (
                     <span className="agents-muted">no break</span>
                   ) : (
-                    <Num
-                      n={num(
-                        breakingOrigin(load, `${ptr}/nearest_in_typical_moves`),
-                        p.nearest_in_typical_moves,
-                        "x",
-                        "too few past moves to set a scale",
-                      )}
-                      label={`${axis.label}: nearest break over the column's own one-step volatility`}
-                    />
+                    <>
+                      <Num
+                        n={num(
+                          breakingOrigin(load, `${ptr}/nearest_in_typical_moves`),
+                          p.nearest_in_typical_moves,
+                          "x",
+                          "too few past moves to set a scale",
+                        )}
+                        label={`${axis.label}: nearest break over the column's own one-step volatility`}
+                      />
+                      {p.nearest_in_typical_moves === null ? null : " moves"}
+                    </>
                   )}
                 </td>
               </tr>
@@ -164,7 +167,7 @@ function Together({ load, thesis }: { load: Breaking; thesis: string }) {
         </p>
         {joint ? (
           <p className="agents-muted mt-2 mb-0">
-            Nearest break on the grid: {ax.label}{" "}
+            Nearest cell that changes it: {ax.label}{" "}
             <Shock
               load={load}
               axis={ax}
@@ -184,8 +187,10 @@ function Together({ load, thesis }: { load: Breaking; thesis: string }) {
           </p>
         ) : null}
         <p className="agents-muted mt-2 mb-0">
-          Dark cells keep the unshocked decision and amber cells change it. The dot is the unshocked
-          world; the ring is the nearest break, measured as a share of each axis's range.
+          <i className="worlds-key" data-holds="true" /> keeps the unshocked decision,{" "}
+          <i className="worlds-key" /> changes it. The dot is the unshocked world; the ring is the
+          nearest cell that changes it, measured as a share of each axis's range. The cells are
+          coarse, so a smaller shock between two of them can also change it.
         </p>
       </div>
     </div>
@@ -246,7 +251,8 @@ export function BreakingPanel() {
               )}
               label="Shock sizes tried per direction"
             />{" "}
-            sizes, so a change that starts and ends between two of them is missed.
+            sizes, so a change that starts and ends between two of them is missed. A typical move is
+            one standard deviation of the column's own past one-step changes.
           </div>
         </div>
       </InstrumentPanel>

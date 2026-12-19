@@ -70,6 +70,39 @@ def test_a_decision_that_changes_back_is_reported():
     assert r["nearest"] == pytest.approx(0.25, abs=1e-3)
 
 
+def test_the_nearer_of_two_breaks_wins_and_small_moves_set_no_scale():
+    w = world()
+    r = breaking_point(w, thesis(lambda x, y: -0.6 < y < 0.2), Y, steps=20)
+    assert r["nearest"] == pytest.approx(0.2, abs=1e-3) and r["down"]["breaks_at"] == pytest.approx(-0.6, abs=1e-3)
+    r = breaking_point(w, thesis(lambda x, y: -0.2 < y < 0.6), Y, steps=20)
+    assert r["nearest"] == pytest.approx(-0.2, abs=1e-3)
+    assert breaking_point(world(list(100.0 + np.arange(20) % 3)), thesis(lambda x, y: x > 90), X)["typical_move"] is None  # 19 moves
+    assert breaking_point(world(list(100.0 + np.arange(21) % 3)), thesis(lambda x, y: x > 90), X)["typical_move"] > 0
+
+
+def test_added_shocks_are_scaled_by_differences_not_ratios():
+    level = world(list(5.0 + 0.1 * (np.arange(40) % 2)))
+    axis = Axis("x", "X", "d", "x", "add", -1.0, 1.0)
+    assert breaking_point(level, thesis(lambda x, y: x > 4.8), axis)["typical_move"] == pytest.approx(0.1, rel=0.05)
+
+
+def test_a_second_change_inside_one_step_is_not_lost():
+    w = world()
+
+    def three(w):
+        y = last(w, "y")
+        return ThesisResult("ACCEPT" if y < 0.31 else "ABSTAIN" if y < 0.36 else "REJECT", {}, "")
+
+    up = breaking_point(w, three, Y, steps=10)["up"]  # one step runs from 0.3 to 0.4
+    assert len(up["changes"]) == 1 and up["changes"][0]["to"] in {"ABSTAIN", "REJECT"}
+    assert up["changes"][0]["x"] == pytest.approx(0.31, abs=1e-3) and up["returns"]
+
+
+def test_a_map_with_nothing_decided_has_no_share():
+    m = breaking_map(world(), lambda w: ThesisResult("ABSTAIN" if last(w, "y") <= 0 else "ACCEPT", {}, ""), X, Y, n=5)
+    assert m["share_holding"] is None and m["nearest_joint"] is None
+
+
 def test_two_shocks_can_break_what_neither_breaks_alone():
     w = world()
     start = last(w, "x")

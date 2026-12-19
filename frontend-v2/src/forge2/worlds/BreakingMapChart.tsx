@@ -3,7 +3,7 @@ import { svgProv } from "@/visual/origins";
 import { breakingOrigin, type Axis, type Breaking } from "./breaking-view";
 
 const S = 420;
-const M = { l: 54, r: 10, t: 10, b: 44 };
+const M = { l: 62, r: 10, t: 10, b: 48 };
 const W = S - M.l - M.r;
 const H = S - M.t - M.b;
 const tick = (a: Axis, v: number) =>
@@ -51,18 +51,21 @@ export function BreakingMapChart({ load, thesis }: { load: Breaking; thesis: str
         )}
       </g>
       <circle cx={cx(mid)} cy={cy(mid)} r={4.5} className="worlds-base" />
-      {joint ? (
-        <circle
-          cx={cx(map.xs.indexOf(joint.x))}
-          cy={cy(map.ys.indexOf(joint.y))}
-          r={6}
-          className="worlds-joint"
-        />
-      ) : null}
+      {joint
+        ? ["worlds-joint-edge", "worlds-joint"].map((c) => (
+            <circle
+              key={c}
+              cx={cx(map.xs.indexOf(joint.x))}
+              cy={cy(map.ys.indexOf(joint.y))}
+              r={6}
+              className={c}
+            />
+          ))
+        : null}
       <g data-num-exempt="axis" className="worlds-axis">
         {[0, mid, n - 1].map((k) => (
           <g key={k}>
-            <text x={cx(k)} y={S - M.b + 16} textAnchor="middle">
+            <text x={cx(k)} y={S - M.b + 18} textAnchor="middle">
               {tick(ax, map.xs[k])}
             </text>
             <text x={M.l - 6} y={cy(k) + 4} textAnchor="end">

@@ -15,12 +15,58 @@ AT = 200
     (lambda x: x[AT - 2: AT + 3].mean(), [1, 2]),  # a centred window
     (lambda x: (x[: AT + 1] / np.abs(x).max())[-1], None),  # scaled by a full-sample maximum
     (lambda x: (x[: AT + 1] - x.mean())[-1], [1, 99]),  # demeaned with the full sample
+    (lambda x: x[AT + 40], [40, 40]),  # one far row
+    (lambda x: x[AT + 1: AT + 51].mean(), [1, 50]),  # the whole label window
 ])
 def test_known_leaks_are_caught_and_located(leak, ahead):
     r = probe_lookahead(leak, X, AT)
     assert r["verdict"] == "LEAK" and r["moved"] >= 1
     if ahead:
-        assert r["rows_ahead"] == ahead
+        assert r["rows_ahead"] == ahead and r["every_row_tried"]
+    assert r["modes_tried"] == ["amplify", "constant", "flip", "permute"]
+
+
+PEAK = np.r_[X[: AT + 1], 0.05, X[AT + 2:]]  # the largest future value comes first
+
+
+@pytest.mark.parametrize("only,leak", [
+    ("permute", lambda f: np.abs(f).argmax()),
+    ("flip", lambda f: np.sign(f[np.abs(f).argmax()])),
+    ("amplify", lambda f: 0.1 < np.abs(f).max() < 0.5),
+    ("constant", lambda f: len(np.unique(f)) == 1),
+])
+def test_each_kind_of_change_finds_a_leak_the_others_miss(only, leak):
+    r = probe_lookahead(lambda x: x[AT] + leak(x[AT + 1:]), PEAK, AT)
+    assert r["verdict"] == "LEAK" and r["modes_that_moved_it"] == [only]
+
+
+def test_every_column_and_missing_answers_count():
+    two = np.column_stack([X, X[::-1]])
+    r = probe_lookahead(lambda x: x[AT + 2, 1], two, AT)
+    assert r["verdict"] == "LEAK" and r["rows_ahead"] == [2, 2]
+    r = probe_lookahead(lambda x: np.nan if x[AT + 1:].std() == 0 else 1.0, X, AT)  # an answer that vanishes
+    assert r["verdict"] == "LEAK" and r["largest_change"] is None
+    r = probe_lookahead(lambda x: [np.nan, x[AT]], X, AT)  # an answer missing both times
+    assert r["verdict"] == "NO_LEAK_FOUND"
+    r = probe_lookahead(lambda x: x[AT] + (x[AT + 1:] < 0).any() * 7.0, np.abs(X), AT)
+    assert r["largest_change"] == pytest.approx(7)
+
+
+def test_rounding_is_not_a_leak_but_is_reported():
+    def causal(x):  # a trailing mean through an FFT of the whole series
+        n = 2 * len(x)
+        return np.fft.irfft(np.fft.rfft(x, n) * np.fft.rfft(np.ones(5) / 5, n), n)[: AT + 1]
+
+    r = probe_lookahead(causal, X, AT)
+    assert r["verdict"] == "NO_LEAK_FOUND" and 0 < r["ignored_change"] < 1e-12
+    assert probe_lookahead(causal, X, AT, tol=0.0)["verdict"] == "LEAK"
+    tiny = probe_lookahead(lambda x: 1e-9 * x[AT + 1], X, AT)  # a small answer is not a small change
+    assert tiny["verdict"] == "LEAK"
+
+
+def test_a_long_future_says_that_not_every_row_was_tried():
+    r = probe_lookahead(lambda x: x[10:].mean(), np.random.default_rng(3).normal(size=2000), 10)
+    assert r["rows_ahead"] == [1, 1989] and not r["every_row_tried"]
 
 
 def test_one_kind_of_change_is_not_enough():
@@ -73,16 +119,20 @@ def test_no_signal_feature_reads_a_later_session():
     from src.ml.signal_features import create_signal_research_features
 
     days = pd.bdate_range("2022-01-03", periods=420)
+    measured = {}
 
     def features(x):
         close = 100 * np.exp(np.cumsum(x[:, 0]))
         frame = pd.DataFrame({"Date": days, "Open": close * 0.999, "High": close * 1.01, "Low": close * 0.99,
                               "Close": close, "Volume": 1e6 * np.exp(x[:, 1])})
-        out = create_signal_research_features(frame)
+        out = create_signal_research_features(frame, frame.assign(Close=100 * np.exp(np.cumsum(x[:, 2]))))
         numeric = out.select_dtypes("number").columns
         targets = [c for c in numeric if "target" in c or "future" in c or "forward" in c]
-        return out[numeric.difference(targets)].to_numpy(float)[: 341]
+        out = out[numeric.difference(targets)].iloc[: 341]
+        measured["all"] = out.notna().any().all()  # a column with no values would pass without being tested
+        return out.to_numpy(float)
 
-    x = np.random.default_rng(2).normal(0, [0.01, 0.2], (420, 2))
-    r = probe_lookahead(features, x, 340, trials=4, tol=1e-9)
+    x = np.random.default_rng(2).normal(0, [0.01, 0.2, 0.01], (420, 3))
+    r = probe_lookahead(features, x, 340, trials=4)
+    assert measured["all"]
     assert r["verdict"] == "NO_LEAK_FOUND", r

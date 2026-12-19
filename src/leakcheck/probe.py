@@ -1,8 +1,8 @@
 """Find lookahead by changing the future.
 
 ``fn(data)`` is run on the real series, then again with every row after ``at`` altered. An honest
-answer about row ``at`` cannot move. If it moves, that is proof of a leak, and the probe then finds
-which future row it read. If it does not move, no leak was found in the trials made: that is not a
+answer about row ``at`` cannot move. If it moves by more than rounding, that is proof of a leak, and the
+probe then finds which future rows it read. If it does not move, no leak was found in the trials made: that is not a
 proof that there is none.
 
 Truncating the series is the usual check. It misses a function that behaves well on short input but
@@ -26,17 +26,29 @@ MODES: dict[str, Callable[[np.ndarray, np.random.Generator], np.ndarray]] = {
 }
 
 
-def _same(a: np.ndarray, b: np.ndarray, tol: float) -> bool:
-    return a.shape == b.shape and bool(np.allclose(a, b, rtol=tol, atol=tol, equal_nan=True))
+def _gap(a: np.ndarray, b: np.ndarray) -> float:
+    """The largest change, as a share of the largest finite answer in ``a``; infinite if a value appears or vanishes."""
+    if a.shape != b.shape:
+        return np.inf
+    differ = ~((a == b) | (np.isnan(a) & np.isnan(b)))
+    if not differ.any():
+        return 0.0
+    if not (np.isfinite(a[differ]) & np.isfinite(b[differ])).all():
+        return np.inf
+    size = np.abs(a[np.isfinite(a)]).max()
+    return float(np.abs(a - b)[differ].max() / size) if size else np.inf
 
 
 def probe_lookahead(fn: Callable[[np.ndarray], Any], data: Any, at: int, *, trials: int = 8, seed: int = 0,
-                    tol: float = 0.0) -> dict[str, Any]:
+                    tol: float = 1e-12) -> dict[str, Any]:
     """Does ``fn(data)`` depend on rows after ``at``? ``fn`` must return its answer about rows <= ``at``.
 
     Verdicts: LEAK, NO_LEAK_FOUND, or NOT_REPEATABLE when ``fn`` differs on identical input, in which
-    case a changed answer would prove nothing. ``rows_ahead`` is the nearest and the furthest future
-    row that changes the answer on its own (None when only a joint change does).
+    case a changed answer would prove nothing. A change of at most ``tol`` of the answer's size is taken
+    for rounding (an FFT over the whole series moves the last digits of honest answers) and is reported
+    as ``ignored_change``. ``rows_ahead`` is the nearest and the furthest future row that changes the
+    answer on its own, or None when only a joint change does. It is exact when ``every_row_tried``;
+    with more than 512 future rows only some are tried, and the true range may be wider.
     """
     x = np.array(data, dtype=float)
     n_future = len(x) - 1 - at
@@ -49,9 +61,9 @@ def probe_lookahead(fn: Callable[[np.ndarray], Any], data: Any, at: int, *, tria
         return np.atleast_1d(np.asarray(fn(values.copy()), dtype=float))
 
     base = run(x)
-    out: dict[str, Any] = {"at": at, "future_rows": n_future, "tolerance": tol, "trials": 0, "moved": 0,
-                           "modes_that_moved_it": [], "largest_change": None, "rows_ahead": None}
-    if not _same(base, run(x), tol):
+    out: dict[str, Any] = {"at": at, "future_rows": n_future, "tolerance": tol, "trials": 0, "moved": 0, "modes_tried": [],
+                           "modes_that_moved_it": [], "largest_change": None, "ignored_change": None, "rows_ahead": None}
+    if _gap(base, run(x)) > tol:
         return out | {"verdict": "NOT_REPEATABLE"}
     rng = np.random.default_rng(seed)
     moved: set[str] = set()
@@ -63,32 +75,32 @@ def probe_lookahead(fn: Callable[[np.ndarray], Any], data: Any, at: int, *, tria
         if np.array_equal(y, x, equal_nan=True):
             continue  # this future cannot be altered this way, so nothing was tried
         out["trials"] += 1
+        out["modes_tried"] = sorted({*out["modes_tried"], name})
         got = run(y)
-        if _same(base, got, tol):
+        if (gap := _gap(base, got)) <= tol:
+            out["ignored_change"] = max(gap, out["ignored_change"] or 0.0) or None
             continue
         moved.add(name)
         out["moved"] += 1
-        gap = np.abs(got - base) if got.shape == base.shape else np.array([np.nan])
-        largest = max(largest, float(np.nanmax(gap)) if np.isfinite(gap).any() else 0.0)
+        change = np.abs(got - base) if got.shape == base.shape else np.array([np.nan])
+        largest = max(largest, float(change[np.isfinite(change)].max()) if np.isfinite(change).any() else 0.0)
     if not out["trials"]:
         raise ValueError("no trial could change the future rows")
     if not moved:
         return out | {"verdict": "NO_LEAK_FOUND"}
-    ahead = []
-    for k in _rows_to_try(n_future):
+    ahead, rows = [], _rows_to_try(n_future)
+    for k in rows:
         y = x.copy()
         y[at + k] = np.where(np.isfinite(y[at + k]), y[at + k] * -2.0 + 1.0, 1.0)
-        if not _same(base, run(y), tol):
+        if _gap(base, run(y)) > tol:
             ahead.append(k)
     return out | {"verdict": "LEAK", "modes_that_moved_it": sorted(moved), "largest_change": largest or None,
-                  "rows_ahead": [min(ahead), max(ahead)] if ahead else None, "rows_tried": len(_rows_to_try(n_future))}
+                  "rows_ahead": [min(ahead), max(ahead)] if ahead else None, "every_row_tried": len(rows) == n_future}
 
 
-def _rows_to_try(n: int, dense: int = 32) -> list[int]:
-    """Every near row, then a doubling grid, then the last row."""
-    out = list(range(1, min(n, dense) + 1))
-    k = dense * 2
-    while k < n:
-        out.append(k)
-        k *= 2
-    return sorted({*out, n})
+def _rows_to_try(n: int, most: int = 512) -> list[int]:
+    """Every row if there are at most ``most``; else the nearest half of that, and the rest spread to the last row."""
+    if n <= most:
+        return list(range(1, n + 1))
+    near = most // 2
+    return sorted({*range(1, near + 1), *(int(k) for k in np.linspace(near + 1, n, near))})

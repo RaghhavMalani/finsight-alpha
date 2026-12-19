@@ -70,7 +70,7 @@ def _search(probe: Callable[..., str], axis: Axis, end: float, steps: int, tol: 
     """Every decision change from zero out to ``end``, each refined by bisection."""
     xs = np.linspace(0.0, end, steps + 1)
     seen = [probe((axis, x)) for x in xs]
-    changes = []
+    changes, again = [], False
     for i in range(steps):
         if seen[i] == seen[i + 1]:
             continue
@@ -81,8 +81,10 @@ def _search(probe: Callable[..., str], axis: Axis, end: float, steps: int, tol: 
             d = probe((axis, mid))
             near, far, after = (mid, far, after) if d == seen[i] else (near, mid, d)
         changes.append({"x": far, "holds_to": near, "from": seen[i], "to": after})
+        again = again or after != seen[i + 1]  # a second change inside this step
     return {"searched_to": end, "step": abs(end) / steps, "changes": changes,
-            "breaks_at": changes[0]["x"] if changes else None, "returns": len(changes) > 1}
+            "breaks_at": changes[0]["x"] if changes else None,
+            "returns": len(changes) > 1 or again}
 
 
 def breaking_point(world: MarketWorld, thesis: Thesis, axis: Axis, *, steps: int = 60,
@@ -134,5 +136,6 @@ def breaking_map(world: MarketWorld, thesis: Thesis, ax: Axis, ay: Axis, *, n: i
 
         i, j = min(broken, key=lambda ij: (far(ij), ij))
         joint = {"x": xs[i], "y": ys[j], "to": grid[j][i], "share_of_range": far((i, j))}
+    nothing = base == "ABSTAIN"  # no decision to hold or to break
     return {"x": ax.key, "y": ay.key, "xs": xs, "ys": ys, "grid": grid, "base_decision": base,
-            "share_holding": 1 - len(broken) / (n * n), "nearest_joint": joint}
+            "share_holding": None if nothing else 1 - len(broken) / (n * n), "nearest_joint": None if nothing else joint}

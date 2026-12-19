@@ -2,8 +2,8 @@
 
 `src/leakcheck/probe.py` tests for lookahead by experiment. It runs a function, changes every row after a chosen time, and runs it again. An honest answer about the past cannot move.
 
-- **LEAK**: the answer moved. This is proof. The probe also reports the nearest and furthest future row that changes the answer on its own.
-- **NO_LEAK_FOUND**: nothing moved in the trials made. This is not proof that there is no leak.
+- **LEAK**: the answer moved by more than rounding (by default, one part in 10¹² of its size). For a function that gives the same answer twice, this is proof. The probe also reports the nearest and furthest future row that changes the answer on its own. It tries every future row up to 512; beyond that it tries a spread of them, says so, and the true range may be wider.
+- **NO_LEAK_FOUND**: nothing moved by more than rounding in the trials made. This is not proof that there is no leak. A smaller change is reported as `ignored_change`: an FFT over the whole series, for example, moves the last digits of honest answers.
 - **NOT_REPEATABLE**: the function differs on identical input, so a changed answer would prove nothing.
 
 The future is reordered, sign-flipped, amplified and flattened in turn, because each kind of leak hides from at least one of them. For example, a full-sample standard deviation does not move when the future is only reordered.
