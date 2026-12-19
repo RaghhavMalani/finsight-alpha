@@ -318,9 +318,11 @@ function Learn({ load }: { load: LearnSource }) {
       >
         <OpenPredictions load={load} />
         <div className="agents-card-foot">
-          Each one carries a published <span data-num-exempt="id">D0.5</span> holdout result forward
-          to the registered prospective window. The registration declared no probability, so these
-          score as hit or miss, with no Brier score.
+          <p>
+            Each one carries a published <span data-num-exempt="id">D0.5</span> holdout result
+            forward to the registered prospective window. The registration declared no probability,
+            so these score as hit or miss, with no Brier score.
+          </p>
         </div>
       </InstrumentPanel>
       <InstrumentPanel title="Reliability by component">
