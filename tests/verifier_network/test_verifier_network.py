@@ -76,12 +76,11 @@ def test_deflated_sharpe_by_hand():
     r = _rng(2).normal(0.1, 1, 500)
     sr, g3, g4 = r.mean() / r.std(ddof=1), sps.skew(r, bias=False), sps.kurtosis(r, fisher=False, bias=False)
     z = sr * math.sqrt(499) / math.sqrt(1 - g3 * sr + (g4 - 1) / 4 * sr**2)
-    assert stats.deflated_sharpe(r, [sr], 1)["dsr"] == pytest.approx(sps.norm.cdf(z))
-    trials = [0.0, 0.2, -0.2, 0.1]
+    assert stats.deflated_sharpe(r, 1)["dsr"] == pytest.approx(sps.norm.cdf(z))
     z1, z2 = sps.norm.ppf(1 - 1 / 4), sps.norm.ppf(1 - 1 / (4 * math.e))
-    expected = np.std(trials, ddof=1) * ((1 - stats.EULER_GAMMA) * z1 + stats.EULER_GAMMA * z2)
-    assert stats.expected_max_sharpe(trials, 4, 500) == pytest.approx(expected)
-    assert stats.expected_max_sharpe([0.1, 0.1, 0.1, 0.1], 4, 500) == pytest.approx(expected / np.std(trials, ddof=1) / math.sqrt(499))
+    assert stats.expected_max_sharpe(4, 500) == pytest.approx(((1 - stats.EULER_GAMMA) * z1 + stats.EULER_GAMMA * z2) / math.sqrt(499))
+    noise = _rng(3).normal(size=(4000, 50, 250))  # the largest of 50 noise Sharpes, 4,000 times
+    assert (noise.mean(2) / noise.std(2, ddof=1)).max(1).mean() == pytest.approx(stats.expected_max_sharpe(50, 250), rel=0.02)
 
 
 def test_holm_and_bh_by_hand():
@@ -178,12 +177,14 @@ def test_every_statistic_pays_for_tries_in_sibling_searches():
     rng = _rng(40)
     naive = rng.normal(1, 0.3, 400)
     facts = {"returns": rng.normal(0.1, 1, 400), "losses": naive - 0.006 + rng.normal(0, 0.1, 400)}
-    alone = _adjusted(_grade(_search({"h": facts}, baselines={"naive": naive}), "h"))
+    alone = _grade(_search({"h": facts}, baselines={"naive": naive}), "h")
     reg = _search({"h": facts}, baselines={"naive": naive})
     for i in range(4):
         _search({"x": {"p_value": 0.5}}, scope=f"sibling{i}", registry=reg)
-    with_siblings = _adjusted(_grade(reg, "h"))
-    assert set(alone) == {"deflated_sharpe", "mean_return", "beats_baselines", "spa"}
+    sr0 = [c.details["sr0"] for a in (alone, _grade(reg, "h")) for c in a.by_name()["multiple_testing"].checks if c.code == "deflated_sharpe"]
+    assert sr0[0] == 0 and sr0[1] == pytest.approx(stats.expected_max_sharpe(5, 400), rel=1e-4)
+    alone, with_siblings = _adjusted(alone), _adjusted(_grade(reg, "h"))
+    assert set(alone) == {"mean_return", "beats_baselines", "spa"}
     for code, p in alone.items():
         assert 0 < p < 0.2 and with_siblings[code] == pytest.approx(5 * p, rel=1e-4), code
 
@@ -223,7 +224,7 @@ def test_a_series_shared_by_two_searches_does_not_join_them():
 
 
 def test_a_producer_can_raise_n_but_not_lower_it():
-    reg = _search({f"h{i}": {"p_value": 0.004 if i == 0 else 0.5} for i in range(10)})
+    reg = _search({f"h{i}": {"p_value": 0.004 if i == 0 else 0.5} for i in range(5)})
     assert _status(_grade(reg, "h0"), "multiple_testing") == S.PASS
     assert _status(_grade(reg, "h0", declared_hypotheses=1), "multiple_testing") == S.PASS
     assert _status(_grade(reg, "h0", declared_hypotheses=100), "multiple_testing") == S.FAIL
@@ -254,9 +255,27 @@ def test_padding_a_search_with_near_copies_does_not_shrink_the_correction():
     clones = {f"c{i}": {"returns": base * (1 + i / 1000) + 1e-9 * rng.normal(size=250)} for i in range(500)}
     plain = _grade(_search(r), best).by_name()["multiple_testing"].checks
     padded = _grade(_search(r | clones), best).by_name()["multiple_testing"].checks
-    for a, b in zip(plain, padded):
-        assert b.details["p_adjusted"] >= a.details["p_adjusted"]
+    assert padded[0].details["sr0"] > plain[0].details["sr0"] and padded[1].details["p_adjusted"] >= plain[1].details["p_adjusted"]
     assert not padded[0].passed
+
+
+def test_a_sound_strategy_is_not_punished_for_bad_neighbours():
+    """The spread of genuinely losing trials is not luck (a published deflated Sharpe reads it as such)."""
+    rng, passed = _rng(43), 0
+    for _ in range(20):
+        trials = {f"bad{i}": {"returns": rng.normal(rng.uniform(-0.3, 0), 1, 1000)} for i in range(49)}
+        passed += _grade(_search(trials | {"good": {"returns": rng.normal(0.22, 1, 1000)}}), "good").verdict == "VERIFIED_PARTIAL"
+    assert passed >= 18
+
+
+def test_a_sound_model_is_not_hidden_by_a_noisy_neighbour():
+    rng, passed = _rng(44), 0
+    for _ in range(20):
+        naive = rng.normal(1, 0.3, 500)
+        good = naive - 0.05 + rng.normal(0, 0.15, 500)
+        junk = naive + rng.normal(0, 1.5, 500)
+        passed += not _failed(_grade(_search({"good": {"losses": good}, "junk": {"losses": junk}}, baselines={"naive": naive}), "good"), "multiple_testing")
+    assert passed >= 18
 
 
 def test_the_best_of_many_noise_forecasters_is_rejected():
@@ -339,13 +358,12 @@ def test_a_missing_input_is_named_and_never_passes(facts, baselines, what):
     assert not report.verdict.startswith("VERIFIED")
 
 
-def test_every_trial_needs_the_statistic_the_claim_is_graded_on():
+def test_spa_needs_the_losses_of_every_trial():
     rng = _rng(16)
     naive = rng.normal(1, 0.1, 200)
-    for facts, baselines in (({"returns": rng.normal(1, 1, 200)}, {}), ({"losses": naive - 1}, {"naive": naive})):
-        report = _grade(_search({"h": facts, "other": {"p_value": 0.5}}, baselines=baselines), "h")
-        assert "every evaluated hypothesis (1 lack" in " ".join(report.by_name()["multiple_testing"].missing)
-        assert report.verdict == "INCOMPLETE"
+    report = _grade(_search({"h": {"losses": naive - 1}, "other": {"p_value": 0.5}}, baselines={"naive": naive}), "h")
+    assert "every evaluated hypothesis (1 lack" in " ".join(report.by_name()["multiple_testing"].missing)
+    assert report.verdict == "INCOMPLETE"
 
 
 def test_a_horizon_needs_twenty_separate_windows():
@@ -382,11 +400,18 @@ def test_power_uses_the_recorded_sample_and_effect():
         return _grade(_search({"h": {"returns": _rng(20).normal(size=n)}}, horizon=horizon, effect=effect), "h", **kw)
 
     assert _status(power(1000), "statistical_power") == S.PASS
-    assert _failed(power(100), "statistical_power") == {"power"}
-    assert "power" in _failed(power(1000, horizon=20), "statistical_power")  # 50 separate windows, not 1000
-    assert _failed(power(29, effect=5), "statistical_power") == {"min_sample"}
-    assert _status(power(1000, effect=None), "statistical_power") == S.NOT_MEASURED
-    assert "null_mde" in _failed(power(100, direction="null"), "statistical_power")
+    for report, short_of in ((power(100), "power 0.5"), (power(1000, horizon=20), "power 0.2"),  # 50 separate windows, not 1000
+                             (power(29, effect=5), "29 separate"), (power(1000, effect=None), "smallest effect"),
+                             (power(100, direction="null"), "smallest detectable")):
+        result = report.by_name()["statistical_power"]
+        assert result.status == S.NOT_MEASURED and short_of in " ".join(result.missing), short_of
+
+
+def test_declaring_a_smallest_effect_never_hurts_a_claim():
+    naive = _rng(45).normal(1, 0.3, 5000)
+    facts = {"h": {"losses": naive - 0.2 + _rng(46).normal(0, 0.1, 5000)}}
+    verdicts = {_grade(_search(facts, baselines={"naive": naive}, horizon=20, effect=d), "h").verdict for d in (None, 0.1)}
+    assert verdicts == {"VERIFIED_PARTIAL"}
 
 
 def _ar1(rng, phi, n=400):
@@ -450,6 +475,10 @@ def test_identifiability():
     assert _parameter(estimate=2.0, lower_bound=2.0, se=0.1).status == S.FAIL  # on its only bound
     assert _parameter(estimate=2.0, upper_bound=2.0, se=0.1).status == S.FAIL
     assert _parameter(se=math.nan).status == S.FAIL
+    # A small parameter known precisely is off its bound; one as near as its own error is not.
+    for bounds in ({"lower_bound": 0.0}, box):
+        assert _parameter(**bounds, estimate=2e-6, se=3e-7).status == S.PASS
+        assert _parameter(**bounds, estimate=2e-6, se=3e-5).status == S.FAIL
     assert _parameter(**box).status == S.NOT_MEASURED  # inside its box says nothing about uncertainty
 
 
@@ -522,9 +551,62 @@ def test_a_claim_needs_a_closed_recorded_search():
     assert _status(_grade(reg, key), "ledger_provenance") == S.PASS
     assert _failed(_grade(reg, "never run"), "ledger_provenance") == {"recorded"}
     assert _grade(reg, key, "elsewhere").verdict == _grade(None, key).verdict == "INCOMPLETE"
-    # A sibling search of the same family that is still running would change N.
-    reg.open("s2", "lab")
-    assert _status(_grade(reg, key), "ledger_provenance") == S.NOT_MEASURED
+    # A sibling search of the same family still running at the first grading would change N.
+    other = _search({"a": {"p_value": 0.5}})
+    other.open("s2", "lab")
+    assert _status(_grade(other, "a"), "ledger_provenance") == S.NOT_MEASURED
+
+
+def _round(report) -> tuple[int, int]:
+    d = report.by_name()["ledger_provenance"].checks[0].details
+    return d["round"], d["n_hypotheses"]
+
+
+def test_a_verdict_never_changes_and_later_tries_pay_more():
+    reg = _search({f"h{i}": {"p_value": 0.002 if i == 0 else 0.5} for i in range(10)})
+    first = _grade(reg, "h0")
+    assert _round(first) == (1, 10) and _status(first, "multiple_testing") == S.PASS
+    seen = []
+    for k in range(30):
+        _search({"h": {"p_value": 0.5}}, scope=f"later{k}", registry=reg)
+        seen.append(_round(_grade(reg, "h", f"later{k}")))
+    assert seen == [(2, 20)] * 10 + [(3, 40)] * 20  # room at least doubles, so a new round is rare
+    assert _grade(reg, "h0").to_dict()["verdict"] == first.verdict and _round(_grade(reg, "h0")) == (1, 10)
+    # The first round's winner, run again alone, pays for everything tried since.
+    _search({"again": {"p_value": 0.002}}, scope="again", registry=reg)
+    assert _failed(_grade(reg, "again", "again"), "multiple_testing") == {"fwer"}
+
+
+def test_the_rounds_never_spend_more_than_alpha():
+    reg, spent = LedgerRegistry(), {}
+    for k in range(300):
+        _search({"h": {"p_value": 0.5}}, scope=f"s{k}", registry=reg)
+        r, _ = reg.grade(f"s{k}")
+        spent[k] = r.spend / r.capacity  # the level of this one test
+    assert 0.7 < sum(spent.values()) <= 1
+
+
+def test_grading_as_you_go_does_not_beat_the_correction():
+    """A family that records one noise strategy, grades it and repeats still gets few false passes."""
+    rng, lucky = _rng(47), 0
+    for _ in range(60):
+        reg = LedgerRegistry()
+        for k in range(30):
+            _search({"h": {"returns": rng.normal(size=250)}}, scope=f"s{k}", registry=reg)
+            if _grade(reg, "h", f"s{k}").verdict.startswith("VERIFIED"):
+                lucky += 1
+                break
+    assert lucky <= 7  # 5% of 60 is 3; 8 or more would happen 1% of the time
+
+
+@pytest.mark.parametrize("copy", [lambda x: x.astype(np.float32), lambda x: -x, lambda x: 3 * x + 1, lambda x: np.round(x, 3)])
+def test_a_disguised_copy_of_a_trial_still_links_two_families(copy):
+    reg, x = LedgerRegistry(), _rng(48).normal(size=1000)
+    _search({"a": {"returns": x}}, scope="a", family="A", registry=reg)
+    _search({"b": {"losses": copy(x)}}, scope="b", family="B", registry=reg)
+    _search({"c": {"returns": x + _rng(49).normal(0, 0.1, 1000)}}, scope="c", family="C", registry=reg)
+    _search({"d": {"returns": np.full(1000, 0.1)}}, scope="d", family="D", registry=reg)
+    assert reg.related("a") == ["a", "b"] and reg.related("d") == ["d"]
 
 
 def test_the_network_owns_alpha_and_refuses_self_grading():
