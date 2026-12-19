@@ -45,7 +45,13 @@ export type SeedRecord = {
   issued_at: string;
   valid_at: string;
   forecast: { kind: "label"; expected: string; probability: number | null };
-  target: { series: string; vintage_rule: string };
+  target: {
+    series: string;
+    quantity: string;
+    vintage_rule: string;
+    config_id?: string;
+    benchmark?: string;
+  };
   model: string;
   state: string;
   note: string;

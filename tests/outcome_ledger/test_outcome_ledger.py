@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from src.outcome_ledger import (LedgerError, Outcome, Pending, Prediction, PredictionStore, default_sources, import_seed,
-                                parse_instant, reliability, resolve_due, score)
+from src.outcome_ledger import (SEED_HEAD, LedgerError, LedgerWriteError, Outcome, Pending, Prediction, PredictionStore,
+                                default_sources, parse_instant, reliability, resolve_due, score)
 from src.outcome_ledger.resolver import D05_REPORT, D05_REPORT_SCHEMA
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -52,7 +52,7 @@ def test_editing_the_file_breaks_the_chain(tmp_path, edit):
     s.resolve(pid, resolved_at=T1, outcome={"occurred": True}, source={"source": "test"})
     lines = [json.loads(x) for x in s.path.read_text(encoding="utf-8").splitlines()]
     edit(lines)
-    s.path.write_text("\n".join(json.dumps(x) for x in lines) + "\n", encoding="utf-8")
+    s.path.write_text("\n".join(json.dumps(x, sort_keys=True, ensure_ascii=False) for x in lines) + "\n", encoding="utf-8")
     with pytest.raises(LedgerError, match="chain is broken"):
         store(tmp_path)
 
@@ -69,7 +69,7 @@ def test_a_rehashed_score_edit_is_still_caught(tmp_path):
     lines = [json.loads(x) for x in s.path.read_text(encoding="utf-8").splitlines()]
     lines[1]["scores"]["brier"] = 0.0
     lines[1]["hash"] = sha256(_canon({k: v for k, v in lines[1].items() if k != "hash"})).hexdigest()
-    s.path.write_text("\n".join(json.dumps(x) for x in lines) + "\n", encoding="utf-8")
+    s.path.write_text("\n".join(json.dumps(x, sort_keys=True, ensure_ascii=False) for x in lines) + "\n", encoding="utf-8")
     with pytest.raises(LedgerError, match="scores do not follow"):
         store(tmp_path)
 
@@ -99,6 +99,98 @@ def test_time_order_is_enforced(tmp_path):
     s.resolve(pid, resolved_at=T1, outcome={"occurred": True}, source={"source": "t"})
     with pytest.raises(LedgerError, match="already resolved"):
         s.resolve(pid, resolved_at=T1, outcome={"occurred": False}, source={"source": "t"})
+
+
+def test_a_hindsight_prediction_cannot_be_slipped_in_behind_an_outcome(tmp_path):
+    from src.outcome_ledger.store import _canon
+    from hashlib import sha256
+
+    s = store(tmp_path)
+    pid = s.add(pred(), recorded_at=T0)
+    s.resolve(pid, resolved_at="2025-03-01T00:00:00Z", outcome={"occurred": True}, source={"source": "t"})
+    late = pred(forecast={"kind": "probability", "p": 0.999})
+    with pytest.raises(LedgerError, match="behind a later one"):
+        s.add(late, recorded_at=T0)
+    # Writing the line by hand, correctly hashed, does not help either.
+    line = {"seq": 2, "prev": s.head, "type": "prediction", "prediction_id": late.prediction_id, "recorded_at": T0,
+            "prediction": late.body()}
+    line["hash"] = sha256(_canon(line)).hexdigest()
+    with s.path.open("a", encoding="utf-8", newline="\n") as fh:
+        fh.write(json.dumps(line, sort_keys=True, ensure_ascii=False) + "\n")
+    with pytest.raises(LedgerError, match="behind a later event"):
+        store(tmp_path)
+
+
+def test_an_import_says_when_it_arrived_and_when_it_was_first_recorded(tmp_path):
+    first = store(tmp_path, "a.jsonl")
+    first.add(pred(), recorded_at=T0)
+    s = store(tmp_path, "b.jsonl")
+    with pytest.raises(LedgerError, match="before it was"):
+        s.import_from(first, now="2024-12-31T00:00:00Z")
+    with pytest.raises(LedgerError, match="only from the pinned seed"):  # a throwaway ledger written in hindsight
+        s.import_from(first, now=T1)
+    s.import_from(first, now="2025-01-20T00:00:00Z")
+    row = store(tmp_path, "b.jsonl").records()[0]
+    assert row["recorded_at"] == "2025-01-20T00:00:00Z"
+    assert row["imported"] == {"recorded_at": T0, "hash": first.head, "head": first.head}
+
+
+def test_only_the_committed_seed_may_arrive_after_its_target_time(tmp_path):
+    seed = PredictionStore(SEED)
+    assert seed.head == SEED_HEAD
+    assert store(tmp_path).import_from(seed, now="2028-03-01T00:00:00Z") == 16
+    assert all(r["imported"]["head"] == SEED_HEAD for r in store(tmp_path).records())
+
+
+def test_a_prediction_reads_back_as_it_was_written(tmp_path):
+    s = store(tmp_path)
+    pid = s.add(pred(target={"source": "t", "weights": {10: "a", 2: "b"}}), recorded_at=T0)  # keys JSON turns to text
+    s.resolve(pid, resolved_at=T1, outcome={"occurred": True}, source={"source": "t", "weights": {10: 1, 2: 1}})
+    assert store(tmp_path).records()[0]["prediction_id"] == pid
+
+
+def test_a_ledger_that_lost_its_last_newline_is_refused(tmp_path):
+    s = store(tmp_path)
+    s.add(pred(), recorded_at=T0)
+    s.path.write_bytes(s.path.read_bytes()[:-1])
+    with pytest.raises(LedgerError, match="not finished"):
+        store(tmp_path)
+
+
+def test_bytes_that_hide_behind_the_parser_are_refused(tmp_path):
+    s = store(tmp_path)
+    s.add(pred(), recorded_at=T0)
+    s.path.write_bytes(s.path.read_bytes().replace(b'{"hash"', b'{"seq": 7, "hash"', 1))  # a duplicate key
+    with pytest.raises(LedgerError, match="did not write"):
+        store(tmp_path)
+
+
+def test_a_second_writer_cannot_fork_the_chain(tmp_path):
+    a, b = store(tmp_path), store(tmp_path)
+    a.add(pred(1), recorded_at=T0)
+    with pytest.raises(LedgerError, match="someone else"):
+        b.add(pred(2), recorded_at=T0)
+    assert len(store(tmp_path).predictions()) == 1
+
+
+def test_a_failed_write_stops_the_store_until_it_is_reopened(tmp_path, monkeypatch):
+    from src.outcome_ledger import store as module
+
+    s = store(tmp_path)
+    s.add(pred(1, target={"source": "good"}), recorded_at=T0)
+    s.add(pred(2, target={"source": "good"}), recorded_at=T0)
+    real = module.os.fsync
+    good = {"good": lambda *_: Outcome({"occurred": True}, {"source": "good"})}
+    with monkeypatch.context() as m:
+        m.setattr(module.os, "fsync", lambda fd: (_ for _ in ()).throw(OSError("disk")))
+        with pytest.raises(LedgerWriteError):
+            resolve_due(s, good, now=DUE)
+    assert module.os.fsync is real
+    with pytest.raises(LedgerWriteError, match="open the ledger again"):
+        resolve_due(s, good, now=DUE)
+    again = store(tmp_path)  # the line did reach the disk; nothing is written twice
+    assert len(resolve_due(again, good, now=DUE)["resolved"]) == 1
+    assert store(tmp_path).verify() == [] and len(store(tmp_path).resolutions()) == 2
 
 
 def test_reads_are_copies(tmp_path):
@@ -158,11 +250,10 @@ def test_brier_and_log_are_proper():
 
 def test_reliability_keeps_pending_and_unscored_apart_from_zero(tmp_path):
     s = store(tmp_path)
-    for i in range(20):
-        pid = s.add(pred(i, {"kind": "probability", "p": 0.75}, model="m"), recorded_at=T0)
-        if i < 16:
-            s.resolve(pid, resolved_at=T1, outcome={"occurred": i < 12}, source={"source": "t"})
+    pids = [s.add(pred(i, {"kind": "probability", "p": 0.75}, model="m"), recorded_at=T0) for i in range(20)]
     s.add(pred(99, {"kind": "label", "expected": "A"}, model="pending-only"), recorded_at=T0)
+    for i, pid in enumerate(pids[:16]):
+        s.resolve(pid, resolved_at=T1, outcome={"occurred": i < 12}, source={"source": "t"})
     r = reliability(s.records())
     assert (r["m"]["n"], r["m"]["resolved"], r["m"]["pending"]) == (20, 16, 4)
     filled = [b for b in r["m"]["curve"] if b["n"]]
@@ -172,6 +263,14 @@ def test_reliability_keeps_pending_and_unscored_apart_from_zero(tmp_path):
     assert all(b["observed"] is None for b in r["m"]["curve"] if not b["n"])
     p = r["pending-only"]
     assert p["resolved"] == 0 and p["mean_brier"] is None and p["label"] == {"n": 0, "hits": None, "hit_ci95": None} and p["interval"]["covered"] is None
+
+
+def test_synthetic_and_real_predictions_are_never_scored_together(tmp_path):
+    s = store(tmp_path)
+    s.add(pred(1, labels=("SYNTHETIC",)), recorded_at=T0)
+    s.add(pred(2), recorded_at=T0)
+    with pytest.raises(ValueError, match="never scored together"):
+        reliability(s.records())
 
 
 # ------------------------------------------------------------------ resolver and seed
@@ -189,7 +288,8 @@ def report(tmp_path, **change):
 
 def live_copy(tmp_path):
     s = store(tmp_path)
-    assert import_seed(s, PredictionStore(SEED)) == 16 and import_seed(s, PredictionStore(SEED)) == 0
+    now = "2026-12-19T00:00:00Z"
+    assert s.import_from(PredictionStore(SEED), now=now) == 16 and s.import_from(PredictionStore(SEED), now=now) == 0
     return s
 
 
@@ -243,11 +343,46 @@ def test_a_published_report_resolves_only_the_series_it_scores(tmp_path):
     ({"schema": "x"}, "schema"),
     ({"series": {"us_market": {"vintage_last_session": "2027-11-30", "label": "BEATS_PERSISTENCE"}}}, "ends before"),
     ({"series": {"us_market": {"vintage_last_session": "2028-01-31"}}}, "holds no"),
+    ({"series": {"us_market": {"vintage_last_session": "unknown", "label": "BEATS_PERSISTENCE"}}}, "no readable"),
+    ({"series": {"us_market": {"vintage_last_session": "2028-06-02", "label": "BEATS_PERSISTENCE"}}}, "in the future"),
+    ({"series": {"us_market": {"vintage_last_session": "2028-01-31", "label": "NOT_SCORED"}}}, "not a registered label"),
 ])
 def test_a_report_that_does_not_qualify_leaves_everything_pending(tmp_path, change, reason):
     report(tmp_path, **change)
     r = resolve_due(live_copy(tmp_path), default_sources(tmp_path), now=DUE)
     assert not r["resolved"] and any(reason in p["reason"] for p in r["pending"])
+
+
+@pytest.mark.parametrize("bad", [math.nan, None, "0.3", True, 10**400])
+def test_a_loss_that_is_not_a_number_is_never_a_miss(tmp_path, bad):
+    reg = json.loads((ROOT / "eval/dynamics_d05/prospective-registration.json").read_text(encoding="utf-8"))
+    s = reg["series"]["us_market"]
+    for broken in (s["benchmark"], s["finalists"]["har"]):
+        losses = {c: 0.3 for c in s["finalists"].values()} | {s["benchmark"]: 0.4, broken: bad}
+        (tmp_path / broken).mkdir()
+        report(tmp_path / broken, series={"us_market": {"vintage_last_session": "2028-01-31", "qlike": losses}})
+        ledger = live_copy(tmp_path / broken)
+        resolve_due(ledger, default_sources(tmp_path / broken), now=DUE)
+        got = {r["target"]["config_id"] for r in ledger.records() if r["resolved"]}
+        assert got == (set() if broken == s["benchmark"] else set(s["finalists"].values()) - {broken, s["benchmark"]})
+
+
+def test_every_registered_verdict_resolves(tmp_path):
+    """The labels are those the frozen D0.5 runner can give; none may leave a prediction waiting."""
+    import re
+
+    from src.outcome_ledger.resolver import D05_VERDICTS
+
+    source = (ROOT / "src/dynamics_d05/runner.py").read_text(encoding="utf-8")
+    given = set(re.findall(r'"([A-Z_]*_PERSISTENCE[A-Z_]*)"', source))
+    assert D05_VERDICTS == given - {"GENERAL_BEATS_PERSISTENCE"}  # that one is for all series together
+    for verdict in D05_VERDICTS:
+        (tmp_path / verdict).mkdir()
+        report(tmp_path / verdict, series={"us_market": {"vintage_last_session": "2028-01-31", "label": verdict}})
+        ledger = live_copy(tmp_path / verdict)
+        resolve_due(ledger, default_sources(tmp_path / verdict), now=DUE)
+        done = [r for r in ledger.records() if r["resolved"]]
+        assert [r["resolution"]["scores"]["hit"] for r in done] == [verdict == "BEATS_PERSISTENCE"]
 
 
 def test_one_broken_source_does_not_stop_the_others(tmp_path):
@@ -256,11 +391,11 @@ def test_one_broken_source_does_not_stop_the_others(tmp_path):
     s.add(pred(2, target={"source": "good"}), recorded_at=T0)
     s.add(pred(3, target={"source": "empty"}), recorded_at=T0)
 
-    def bad(_):
+    def bad(*_):
         raise ValueError("boom")
 
-    r = resolve_due(s, {"bad": bad, "good": lambda _: Outcome({"occurred": True}, {"source": "good"}),
-                        "empty": lambda _: Pending("not yet")}, now=DUE)
+    r = resolve_due(s, {"bad": bad, "good": lambda *_: Outcome({"occurred": True}, {"source": "good"}),
+                        "empty": lambda *_: Pending("not yet")}, now=DUE)
     assert len(r["resolved"]) == 1 and [p["state"] for p in r["pending"]] == ["SOURCE_ERROR", "AWAITING_SOURCE"]
 
 
@@ -280,7 +415,19 @@ def test_the_view_labels_its_synthetic_part_and_shows_no_score_for_the_seed():
 
 
 # ------------------------------------------------------------------ live wiring and API
-def test_the_live_service_seeds_and_resolves_without_touching_the_repository(tmp_path):
+def client():
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+
+    from backend.routes import outcomes
+
+    app = FastAPI()
+    app.include_router(outcomes.router)
+    return TestClient(app)
+
+
+def test_the_live_service_seeds_and_resolves_without_touching_the_repository(tmp_path, monkeypatch):
+    from src.live import runtime
     from src.live.runtime import LiveService
     from src.live.store import LiveStore
 
@@ -308,6 +455,9 @@ def test_the_live_service_seeds_and_resolves_without_touching_the_repository(tmp
         await service.start()
         try:
             assert service.health()["outcomes"]["state"] == "ERROR"
+            monkeypatch.setattr(runtime, "_service", service)
+            assert client().get("/outcomes/ledger").status_code == 503  # not quietly the seed
+            assert client().get("/outcomes/reliability").status_code == 503
         finally:
             await service.stop()
 
@@ -316,14 +466,7 @@ def test_the_live_service_seeds_and_resolves_without_touching_the_repository(tmp
 
 
 def test_api_is_read_only_and_reports_its_origin():
-    from fastapi import FastAPI
-    from fastapi.testclient import TestClient
-
-    from backend.routes import outcomes
-
-    app = FastAPI()
-    app.include_router(outcomes.router)
-    c = TestClient(app)
+    c = client()
     body = c.get("/outcomes/ledger", params={"limit": 5}).json()
     assert body["origin"] == "seed" and body["total"] == 16 and len(body["items"]) == 5
     assert c.get("/outcomes/ledger", params={"resolved": True}).json()["total"] == 0

@@ -2473,16 +2473,19 @@
       ]
      },
      "label": {
-      "hit_ci95": null,
-      "hits": null,
-      "n": 0
+      "hit_ci95": [
+       0.5306298022,
+       0.6926464458
+      ],
+      "hits": 83,
+      "n": 135
      },
      "mean_brier": 0.1969557804,
      "mean_log": 0.5737292593,
      "mean_pinball": null,
-     "n": 550,
-     "pending": 55,
-     "resolved": 495
+     "n": 700,
+     "pending": 70,
+     "resolved": 630
     }
    ],
    "model": [
@@ -2637,6 +2640,131 @@
      "n": 400,
      "pending": 40,
      "resolved": 360
+    },
+    {
+     "component": "synthetic-label-only",
+     "curve": [
+      {
+       "bin": [
+        0.0,
+        0.1
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.1,
+        0.2
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.2,
+        0.3
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.3,
+        0.4
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.4,
+        0.5
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.5,
+        0.6
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.6,
+        0.7
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.7,
+        0.8
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.8,
+        0.9
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.9,
+        1.0
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      }
+     ],
+     "interval": {
+      "coverage_ci95": null,
+      "covered": null,
+      "n": 0,
+      "nominal": null
+     },
+     "label": {
+      "hit_ci95": [
+       0.5306298022,
+       0.6926464458
+      ],
+      "hits": 83,
+      "n": 135
+     },
+     "mean_brier": null,
+     "mean_log": null,
+     "mean_pinball": null,
+     "n": 150,
+     "pending": 15,
+     "resolved": 135
     },
     {
      "component": "synthetic-narrow-interval",
@@ -3065,16 +3193,19 @@
       ]
      },
      "label": {
-      "hit_ci95": null,
-      "hits": null,
-      "n": 0
+      "hit_ci95": [
+       0.5306298022,
+       0.6926464458
+      ],
+      "hits": 83,
+      "n": 135
      },
      "mean_brier": 0.2114681598,
      "mean_log": 0.6514323284,
      "mean_pinball": null,
-     "n": 950,
-     "pending": 95,
-     "resolved": 855
+     "n": 1100,
+     "pending": 110,
+     "resolved": 990
     }
    ],
    "tool": [
@@ -3508,14 +3639,139 @@
      "n": 150,
      "pending": 15,
      "resolved": 135
+    },
+    {
+     "component": "tool-d",
+     "curve": [
+      {
+       "bin": [
+        0.0,
+        0.1
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.1,
+        0.2
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.2,
+        0.3
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.3,
+        0.4
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.4,
+        0.5
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.5,
+        0.6
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.6,
+        0.7
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.7,
+        0.8
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.8,
+        0.9
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.9,
+        1.0
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      }
+     ],
+     "interval": {
+      "coverage_ci95": null,
+      "covered": null,
+      "n": 0,
+      "nominal": null
+     },
+     "label": {
+      "hit_ci95": [
+       0.5306298022,
+       0.6926464458
+      ],
+      "hits": 83,
+      "n": 135
+     },
+     "mean_brier": null,
+     "mean_log": null,
+     "mean_pinball": null,
+     "n": 150,
+     "pending": 15,
+     "resolved": 135
     }
    ]
   },
   "label": "SYNTHETIC",
   "note": "Seeded random forecasts and outcomes. They describe no market and no real model.",
-  "pending": 95,
-  "predictions": 950,
-  "resolved": 855,
+  "pending": 110,
+  "predictions": 1100,
+  "resolved": 990,
   "seed": 909
  }
 }

@@ -681,3 +681,8 @@
 .agents-table tr[data-selected="true"] th {
   box-shadow: inset 2px 0 0 var(--ag-amber);
 }
+@media (max-width: 640px) {
+  .agents-tabs button {
+    min-height: 44px;
+  }
+}
