@@ -5,6 +5,7 @@ import { Link } from "@tanstack/react-router";
 import { worldsQuery } from "@/forge/data/forge-queries";
 import { AgentsShell } from "@/forge2/shared/AgentsShell";
 import { useForgeProv } from "@/forge2/shared/forge-prov";
+import { BreakingPanel } from "./BreakingPanel";
 import { ForkTreePanel } from "./ForkTreePanel";
 import {
   InstrumentPanel,
@@ -120,6 +121,7 @@ export function WorldIndex() {
         </InstrumentPanel>
       )}
       <ForkTreePanel />
+      <BreakingPanel />
     </AgentsShell>
   );
 }

@@ -294,6 +294,7 @@ try {
     { name: "D0.5", ts: "dynamics05/d05-pin.generated.ts", needs: "/dynamics" },
     { name: "D1", ts: "dynamics1/d1-pin.generated.ts", needs: "/dynamics" },
     { name: "world-fork", ts: "forge2/worlds/worlds-pin.generated.ts", needs: "/worlds" },
+    { name: "breaking-point", ts: "forge2/worlds/breaking-pin.generated.ts", needs: "/worlds" },
     { name: "learn", ts: "forge2/learn/learn-pin.generated.ts", needs: "/learn" },
     { name: "tail risk", ts: "risk-depth/risk-depth-pin.generated.ts", needs: "/risk" },
     { name: "router", ts: "forge2/learn/router-pin.generated.ts", needs: "/learn" },
