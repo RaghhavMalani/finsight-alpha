@@ -28,6 +28,7 @@ from src.verifier_network import Claim, LedgerRegistry, VerifierNetwork
 from src.verifier_network import stats
 
 MIN_PERIODS = 60
+MIN_ACTIVE = 10
 MEANING = {
     "VERIFIED": "every check was measured and passed",
     "VERIFIED_PARTIAL": "it survives the count of tries and nothing failed, but some checks had nothing to read",
@@ -46,9 +47,12 @@ def read_trials(path: str | Path, fewest: int = MIN_PERIODS) -> pd.DataFrame:
         lines = Path(path).read_text(encoding="utf-8-sig").splitlines()
     except (OSError, UnicodeDecodeError) as error:
         raise InputError(f"cannot read {path}: {error}") from None
-    while lines and lines[0].startswith("#"):
-        lines.pop(0)
-    rows = [r for r in csv.reader(lines) if r]
+    rows = list(csv.reader(lines))
+    while rows and not rows[-1]:
+        rows.pop()
+    width = len(rows[-1]) if rows else 0
+    while rows and lines[0].startswith("# ") and (width == 1 or len(rows[0]) != width):
+        rows, lines = rows[1:], lines[1:]  # a comment, not a name such as "#1"
     if len(rows) < 2:
         raise InputError("no returns in the file")
     names, body = [n.strip() for n in rows[0]], rows[1:]
@@ -61,6 +65,8 @@ def read_trials(path: str | Path, fewest: int = MIN_PERIODS) -> pd.DataFrame:
         raise InputError("no returns in the file")
     if "" in names or len(set(names)) < len(names):
         raise InputError("every column needs a name of its own")
+    if all(map(_number, names)) and any(float(n) != int(float(n)) for n in names):
+        raise InputError("the first row holds numbers: it must name each column, for example threshold_0.05")
     if len(body) < fewest:
         raise InputError(f"{len(body)} periods; at least {fewest} are needed")
     return pd.DataFrame({n: _returns(n, c) for n, c in zip(names, columns)})
@@ -110,8 +116,8 @@ def _returns(name: str, column: list[str]) -> np.ndarray:
 
 
 def _moves(x: np.ndarray) -> bool:
-    """False for a constant, rounding apart."""
-    return bool(np.ptp(x) > 1e-9 * np.abs(x).max())
+    """Does it differ from its usual value, rounding apart, in enough periods to say anything?"""
+    return int((np.abs(x - np.median(x)) > 1e-9 * np.abs(x).max()).sum()) >= MIN_ACTIVE
 
 
 def grade(table: pd.DataFrame, *, pick: str | None = None, also_tried: int = 0, smallest_effect: float | None = None,
@@ -125,7 +131,7 @@ def grade(table: pd.DataFrame, *, pick: str | None = None, also_tried: int = 0, 
         raise InputError("--per-year must be positive")
     moving = [c for c in table if _moves(table[c].to_numpy(float))]
     if not moving:
-        raise InputError("no configuration ever moves")
+        raise InputError(f"no configuration moves in {MIN_ACTIVE} periods or more")
     ranked = sorted(moving, key=lambda c: -stats.sharpe(table[c].to_numpy(float)))
     if pick is not None and pick not in moving:
         raise InputError(f"no configuration {pick!r} with returns that move; the file has {', '.join(table.columns[:8])}")
@@ -139,7 +145,7 @@ def grade(table: pd.DataFrame, *, pick: str | None = None, also_tried: int = 0, 
         if c in moving:
             ledger.record(c, returns=r, series=r)  # the series lets the break and stationarity checks run
         else:
-            ledger.record(c, "failed")  # it never traded, but it was tried
+            ledger.record(c, "failed")  # it hardly traded, but it was tried
     for i in range(also_tried):
         ledger.record(f"tried, returns not kept, {i + 1}", "failed")
     ledger.close()

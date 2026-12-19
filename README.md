@@ -17,7 +17,7 @@ pip install -e . -c constraints.txt
 python -m finsight verify
 ```
 
-`verify` takes about ten seconds. It checks every file behind the results against its recorded hash, works out the tournament's selections, corrections and verdicts again, rebuilds the synthetic worlds and the prediction ledger byte for byte, and checks that the web pages show the same numbers. It also tests the grader on 40 strategies without skill, which it must refuse, and on a planted edge, which it must pass. It does not refit the models, because the licensed prices and the loss of each forecast are not published.
+`verify` takes about ten seconds. It checks the results, their recorded inputs and the code that made them against recorded hashes, works out the tournament's selections, corrections and verdicts again, rebuilds the synthetic worlds and the prediction ledger byte for byte, and checks that the web pages show the same numbers. It also tests the grader on 40 strategies without skill, which it must refuse, and on a planted edge, which it must pass. It does not refit the models, because the licensed prices and the loss of each forecast are not published.
 
 ## Grade your own backtest
 
