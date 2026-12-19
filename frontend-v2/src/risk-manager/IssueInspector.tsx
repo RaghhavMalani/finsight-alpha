@@ -314,8 +314,8 @@ export function IssueInspector({
               (o) => Math.max(issue.origin_records.length, o.evidence.length) >= RETAINED,
             ) && (
               <p className="mt-2 text-[10px] text-faint">
-                Only the newest records and evidence IDs are kept here. The Data issues artifact this Issue
-                cites holds them all.
+                Only the newest records and evidence IDs are kept here. The Data issues artifact
+                this Issue cites holds them all.
               </p>
             )}
             {issue.origin_records.map((o, index) => (

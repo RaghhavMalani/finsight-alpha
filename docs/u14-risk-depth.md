@@ -42,3 +42,21 @@ another is likelier than it says.
 
 Change over time matters more than these decimals: the same calculation gives a dependence three times
 higher on one window than on the other.
+
+## Where it shows
+
+The Risk workspace has a **Tail risk** tab. It reads a SHA-pinned copy of the report
+(`scripts/export_risk_depth_view.py`) and says at the top that this is an example portfolio.
+
+Contagion has a model and tests but no result. It needs a real network, and the D3 test of information
+flow between these industries found none.
+
+## The Risk state no longer fills up
+
+The 1 MiB limit was not the real clock. Each Issue copied every source record behind it, up to a limit
+of 100, and the fastest grew from 6 to 19 in 13 days. Each record's list of evidence ids had no limit.
+
+`src/risk_manager/retention.py` now keeps the newest 30 records of an Issue, and the newest 30 ids of a
+record. Nothing is lost: the sealed Data issues artifact that the Issue cites still holds them all.
+`scripts/risk_archive.py` checks this on every state. A record may be missing only if its Issue is full
+of newer ones, and the counts must match. Deleting, changing or duplicating a record is refused.
