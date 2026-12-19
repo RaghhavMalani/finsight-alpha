@@ -366,6 +366,7 @@ function Report({ load }: { load: Source }) {
             </>
           }
         >
+          <p className="text-[12px] text-muted-foreground sm:hidden">Scroll the grid sideways →</p>
           <div
             className="overflow-x-auto"
             tabIndex={0}
@@ -375,7 +376,7 @@ function Report({ load }: { load: Source }) {
             <table className="text-[11px]" data-testid="tail-joint">
               <thead>
                 <tr>
-                  <td />
+                  <td className="sticky left-0 z-10 bg-background" />
                   {r.industries.map((name) => (
                     <th
                       key={name}
@@ -394,7 +395,7 @@ function Report({ load }: { load: Source }) {
                   <tr key={r.industries[i]}>
                     <th
                       scope="row"
-                      className="sticky left-0 bg-background pr-2 text-left font-normal text-muted-foreground"
+                      className="sticky left-0 z-10 bg-background pr-2 text-left font-normal text-muted-foreground"
                     >
                       {industry(r.industries[i])}
                     </th>
