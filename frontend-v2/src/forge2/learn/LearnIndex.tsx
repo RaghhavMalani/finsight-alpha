@@ -11,6 +11,7 @@ import {
 import { Hash, Num, Src, Stamp, type NumFormat } from "@/visual/Num";
 import { num, ref } from "@/visual/origins";
 import { CalibrationChart } from "./CalibrationChart";
+import { RouterPanel } from "./RouterPanel";
 import {
   DIMENSIONS,
   learnOrigin,
@@ -370,6 +371,7 @@ export function LearnIndex() {
       ) : (
         <Learn load={load} />
       )}
+      <RouterPanel />
     </AgentsShell>
   );
 }

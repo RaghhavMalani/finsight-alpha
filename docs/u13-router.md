@@ -90,3 +90,9 @@ logged models (reduction -0.080, interval -0.401 to 0.256).
 
 **Decision:** no learned router is used anywhere in Forge. A fair retry needs logs in which
 experiments were sometimes chosen at random, and new tasks nobody tuned a rule on.
+
+## In the app
+
+`/learn` (F4) shows this result: each policy's regret, the path it took on every held-out task beside
+the cheapest valid one, and the offline estimate beside the exact value. The page draws a pinned copy
+made by `scripts/export_router_view.py`.

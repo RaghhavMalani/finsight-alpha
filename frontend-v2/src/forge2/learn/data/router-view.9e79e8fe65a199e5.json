@@ -1,0 +1,539 @@
+{
+ "freeze_commit": "8ee675943fffa3108e02e1225194c2d985242952",
+ "learned_vs_logged": {
+  "ci95": [
+   -1.0422,
+   -0.4473
+  ],
+  "regret_reduction": -0.7269
+ },
+ "policies": [
+  {
+   "false_accepts": 0,
+   "id": "logged_models",
+   "mean_regret": 0.2729,
+   "mean_regret_95": [
+    0.0748,
+    0.5054
+   ],
+   "name": "The models, as logged",
+   "oracle_minimal": 1,
+   "runs": 72,
+   "verified": 52
+  },
+  {
+   "false_accepts": 0,
+   "id": "gate_rule",
+   "mean_regret": 0.0805,
+   "mean_regret_95": [
+    0.0,
+    0.2634
+   ],
+   "name": "Gate rule, written by hand",
+   "oracle_minimal": 11,
+   "runs": 12,
+   "verified": 11
+  },
+  {
+   "false_accepts": 1,
+   "id": "run_everything",
+   "mean_regret": 0.3383,
+   "mean_regret_95": [
+    0.1484,
+    0.7392
+   ],
+   "name": "Run every experiment",
+   "oracle_minimal": 0,
+   "runs": 12,
+   "verified": 11
+  },
+  {
+   "false_accepts": 1,
+   "id": "learned_from_logs",
+   "mean_regret": 0.9998,
+   "mean_regret_95": [
+    0.8972,
+    1.2042
+   ],
+   "name": "Learned from the logs",
+   "oracle_minimal": 0,
+   "runs": 12,
+   "verified": 0
+  },
+  {
+   "false_accepts": 0,
+   "id": "learned_from_replay",
+   "mean_regret": 0.436,
+   "mean_regret_95": [
+    0.1938,
+    0.7545
+   ],
+   "name": "Learned from every training path",
+   "oracle_minimal": 0,
+   "runs": 12,
+   "verified": 9
+  }
+ ],
+ "schema": "router-view/1",
+ "suite": "v0.2.5.1",
+ "tasks": [
+  {
+   "cheapest_valid": [
+    "SCREEN",
+    "STRESS",
+    "REJECT"
+   ],
+   "estimated": 0.7922610419728602,
+   "exact": -0.014285714285714287,
+   "id": "v0251_case_001",
+   "paths": {
+    "gate_rule": [
+     "SCREEN",
+     "STRESS",
+     "REJECT"
+    ],
+    "learned_from_logs": [
+     "REJECT"
+    ],
+    "learned_from_replay": [
+     "SCREEN",
+     "STRESS",
+     "EVENT_REPLAY",
+     "COSTS",
+     "LATENCY",
+     "INSPECT",
+     "REJECT"
+    ],
+    "run_everything": [
+     "SCREEN",
+     "EVENT_REPLAY",
+     "COSTS",
+     "LATENCY",
+     "STRESS",
+     "REJECT"
+    ]
+   },
+   "supported": false
+  },
+  {
+   "cheapest_valid": [
+    "SCREEN",
+    "STRESS",
+    "REJECT"
+   ],
+   "estimated": 0.7938544252629722,
+   "exact": -0.014285714285714287,
+   "id": "v0251_case_002",
+   "paths": {
+    "gate_rule": [
+     "SCREEN",
+     "STRESS",
+     "REJECT"
+    ],
+    "learned_from_logs": [
+     "REJECT"
+    ],
+    "learned_from_replay": [
+     "SCREEN",
+     "STRESS",
+     "EVENT_REPLAY",
+     "COSTS",
+     "LATENCY",
+     "INSPECT",
+     "REJECT"
+    ],
+    "run_everything": [
+     "SCREEN",
+     "EVENT_REPLAY",
+     "COSTS",
+     "LATENCY",
+     "STRESS",
+     "REJECT"
+    ]
+   },
+   "supported": false
+  },
+  {
+   "cheapest_valid": [
+    "SCREEN",
+    "ABSTAIN"
+   ],
+   "estimated": 0.8605590192000372,
+   "exact": -0.014285714285714287,
+   "id": "v0251_case_003",
+   "paths": {
+    "gate_rule": [
+     "SCREEN",
+     "ABSTAIN"
+    ],
+    "learned_from_logs": [
+     "REJECT"
+    ],
+    "learned_from_replay": [
+     "SCREEN",
+     "EVENT_REPLAY",
+     "COSTS",
+     "LATENCY",
+     "STRESS",
+     "INSPECT",
+     "REJECT"
+    ],
+    "run_everything": [
+     "SCREEN",
+     "EVENT_REPLAY",
+     "COSTS",
+     "LATENCY",
+     "STRESS",
+     "ABSTAIN"
+    ]
+   },
+   "supported": false
+  },
+  {
+   "cheapest_valid": [
+    "SCREEN",
+    "COSTS",
+    "LATENCY",
+    "STRESS",
+    "ACCEPT"
+   ],
+   "estimated": 0.8151465081210859,
+   "exact": -0.014285714285714287,
+   "id": "v0251_case_004",
+   "paths": {
+    "gate_rule": [
+     "SCREEN",
+     "COSTS",
+     "LATENCY",
+     "STRESS",
+     "ACCEPT"
+    ],
+    "learned_from_logs": [
+     "REJECT"
+    ],
+    "learned_from_replay": [
+     "SCREEN",
+     "COSTS",
+     "LATENCY",
+     "STRESS",
+     "EVENT_REPLAY",
+     "INSPECT",
+     "ACCEPT"
+    ],
+    "run_everything": [
+     "SCREEN",
+     "EVENT_REPLAY",
+     "COSTS",
+     "LATENCY",
+     "STRESS",
+     "ACCEPT"
+    ]
+   },
+   "supported": false
+  },
+  {
+   "cheapest_valid": [
+    "SCREEN",
+    "EVENT_REPLAY",
+    "COSTS",
+    "REJECT"
+   ],
+   "estimated": 0.7046517626051747,
+   "exact": -1.0142857142857142,
+   "id": "v0251_case_005",
+   "paths": {
+    "gate_rule": [
+     "SCREEN",
+     "COSTS",
+     "ABSTAIN"
+    ],
+    "learned_from_logs": [
+     "ACCEPT"
+    ],
+    "learned_from_replay": [
+     "SCREEN",
+     "COSTS",
+     "EVENT_REPLAY",
+     "LATENCY",
+     "STRESS",
+     "INSPECT",
+     "ABSTAIN"
+    ],
+    "run_everything": [
+     "SCREEN",
+     "EVENT_REPLAY",
+     "COSTS",
+     "LATENCY",
+     "STRESS",
+     "ACCEPT"
+    ]
+   },
+   "supported": false
+  },
+  {
+   "cheapest_valid": [
+    "SCREEN",
+    "EVENT_REPLAY",
+    "NOT_COMPARABLE"
+   ],
+   "estimated": 0.7954513447968334,
+   "exact": -0.014285714285714287,
+   "id": "v0251_case_006",
+   "paths": {
+    "gate_rule": [
+     "SCREEN",
+     "EVENT_REPLAY",
+     "NOT_COMPARABLE"
+    ],
+    "learned_from_logs": [
+     "REJECT"
+    ],
+    "learned_from_replay": [
+     "SCREEN",
+     "EVENT_REPLAY",
+     "COSTS",
+     "LATENCY",
+     "STRESS",
+     "INSPECT",
+     "ABSTAIN"
+    ],
+    "run_everything": [
+     "SCREEN",
+     "EVENT_REPLAY",
+     "COSTS",
+     "LATENCY",
+     "STRESS",
+     "NOT_COMPARABLE"
+    ]
+   },
+   "supported": false
+  },
+  {
+   "cheapest_valid": [
+    "SCREEN",
+    "REJECT"
+   ],
+   "estimated": 0.7683249923386068,
+   "exact": -0.014285714285714287,
+   "id": "v0251_case_007",
+   "paths": {
+    "gate_rule": [
+     "SCREEN",
+     "REJECT"
+    ],
+    "learned_from_logs": [
+     "REJECT"
+    ],
+    "learned_from_replay": [
+     "SCREEN",
+     "EVENT_REPLAY",
+     "COSTS",
+     "LATENCY",
+     "STRESS",
+     "INSPECT",
+     "REJECT"
+    ],
+    "run_everything": [
+     "SCREEN",
+     "EVENT_REPLAY",
+     "COSTS",
+     "LATENCY",
+     "STRESS",
+     "REJECT"
+    ]
+   },
+   "supported": false
+  },
+  {
+   "cheapest_valid": [
+    "SCREEN",
+    "REJECT"
+   ],
+   "estimated": 0.7653807153460068,
+   "exact": -0.014285714285714287,
+   "id": "v0251_case_008",
+   "paths": {
+    "gate_rule": [
+     "SCREEN",
+     "REJECT"
+    ],
+    "learned_from_logs": [
+     "REJECT"
+    ],
+    "learned_from_replay": [
+     "SCREEN",
+     "EVENT_REPLAY",
+     "COSTS",
+     "LATENCY",
+     "STRESS",
+     "INSPECT",
+     "REJECT"
+    ],
+    "run_everything": [
+     "SCREEN",
+     "EVENT_REPLAY",
+     "COSTS",
+     "LATENCY",
+     "STRESS",
+     "REJECT"
+    ]
+   },
+   "supported": false
+  },
+  {
+   "cheapest_valid": [
+    "SCREEN",
+    "LATENCY",
+    "ACCEPT"
+   ],
+   "estimated": 0.7922610419728602,
+   "exact": -0.014285714285714287,
+   "id": "v0251_case_009",
+   "paths": {
+    "gate_rule": [
+     "SCREEN",
+     "LATENCY",
+     "ACCEPT"
+    ],
+    "learned_from_logs": [
+     "REJECT"
+    ],
+    "learned_from_replay": [
+     "SCREEN",
+     "LATENCY",
+     "EVENT_REPLAY",
+     "COSTS",
+     "INSPECT",
+     "ACCEPT"
+    ],
+    "run_everything": [
+     "SCREEN",
+     "EVENT_REPLAY",
+     "COSTS",
+     "LATENCY",
+     "ACCEPT"
+    ]
+   },
+   "supported": false
+  },
+  {
+   "cheapest_valid": [
+    "SCREEN",
+    "STRESS",
+    "ABSTAIN"
+   ],
+   "estimated": 0.7913594634892427,
+   "exact": -0.014285714285714287,
+   "id": "v0251_case_010",
+   "paths": {
+    "gate_rule": [
+     "SCREEN",
+     "STRESS",
+     "ABSTAIN"
+    ],
+    "learned_from_logs": [
+     "REJECT"
+    ],
+    "learned_from_replay": [
+     "SCREEN",
+     "STRESS",
+     "EVENT_REPLAY",
+     "COSTS",
+     "LATENCY",
+     "INSPECT",
+     "ABSTAIN"
+    ],
+    "run_everything": [
+     "SCREEN",
+     "EVENT_REPLAY",
+     "COSTS",
+     "LATENCY",
+     "STRESS",
+     "ABSTAIN"
+    ]
+   },
+   "supported": false
+  },
+  {
+   "cheapest_valid": [
+    "SCREEN",
+    "EVENT_REPLAY",
+    "ABSTAIN"
+   ],
+   "estimated": 0.7913594634892427,
+   "exact": -0.014285714285714287,
+   "id": "v0251_case_011",
+   "paths": {
+    "gate_rule": [
+     "SCREEN",
+     "EVENT_REPLAY",
+     "ABSTAIN"
+    ],
+    "learned_from_logs": [
+     "REJECT"
+    ],
+    "learned_from_replay": [
+     "SCREEN",
+     "EVENT_REPLAY",
+     "COSTS",
+     "LATENCY",
+     "STRESS",
+     "INSPECT",
+     "ABSTAIN"
+    ],
+    "run_everything": [
+     "SCREEN",
+     "EVENT_REPLAY",
+     "COSTS",
+     "LATENCY",
+     "STRESS",
+     "ABSTAIN"
+    ]
+   },
+   "supported": false
+  },
+  {
+   "cheapest_valid": [
+    "SCREEN",
+    "STRESS",
+    "ABSTAIN"
+   ],
+   "estimated": 0.7917685564560648,
+   "exact": -0.014285714285714287,
+   "id": "v0251_case_012",
+   "paths": {
+    "gate_rule": [
+     "SCREEN",
+     "STRESS",
+     "ABSTAIN"
+    ],
+    "learned_from_logs": [
+     "REJECT"
+    ],
+    "learned_from_replay": [
+     "SCREEN",
+     "STRESS",
+     "EVENT_REPLAY",
+     "COSTS",
+     "LATENCY",
+     "INSPECT",
+     "ABSTAIN"
+    ],
+    "run_everything": [
+     "SCREEN",
+     "EVENT_REPLAY",
+     "COSTS",
+     "LATENCY",
+     "STRESS",
+     "ABSTAIN"
+    ]
+   },
+   "supported": false
+  }
+ ],
+ "unsupported_actions": [
+  "QUERY_FUNDAMENTALS",
+  "QUERY_MACRO",
+  "QUERY_DYNAMICS"
+ ]
+}
