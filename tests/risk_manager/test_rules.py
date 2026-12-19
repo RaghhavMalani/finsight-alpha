@@ -3,6 +3,7 @@ from collections import Counter
 from src.risk_manager.evidence import EvidenceReaders,forbidden_calls
 from src.risk_manager.rules import evaluate
 from src.risk_manager.reducer import reduce
+from src.risk_manager.retention import RETAINED,trim
 from src.risk_manager.contracts import now,partition,clock,utc,canonical,decode
 ROOT=Path(__file__).resolve().parents[2]
 
@@ -47,7 +48,11 @@ def test_actual_retained_counts_and_all_origins():
         if age>45:expected[("MODEL","HIGH" if age>120 else "MEDIUM")]+=1
     assert Counter((x["category"],x["severity"]) for x in real)==expected
     origins=[x for row in i for x in row["origin_records"] if x["source"]!="phase2-fixture"]
-    assert Counter(canonical(x) for x in origins)==Counter(canonical(x) for x in data)
+    # Every record is carried once and unaltered. One may be absent only where newer ones filled its Issue.
+    kept,all_rows=Counter(canonical(x) for x in origins),Counter(canonical(trim(x)) for x in data)
+    assert not kept-all_rows
+    full={(row["origin_records"][0]["source"],row["origin_records"][0]["kind"]) for row in i if len(row["origin_records"])==RETAINED}
+    assert {(x["source"],x["kind"]) for x in data if canonical(trim(x)) not in kept}<=full
     # The sealed October 23 publication remains exact. New current inputs can
     # add a required-source check without rewriting that historical coverage.
     state_entry=e.manifest["artifacts"]["risk:state:70ac82fde3f0f115fa4eda0beda7451f1b4d17bbecf260fd1e5534f761a2be0f"]

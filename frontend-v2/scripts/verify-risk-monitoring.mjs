@@ -6,8 +6,8 @@ import { deriveMonitoringCatalog } from "./generate-risk-monitoring.mjs";
 export function verifyFutureMonitoringAdmission(manifest, readArtifact) {
   const hash = (raw) => createHash("sha256").update(raw).digest("hex");
   const kinds = ["issues", "health", "coverage", "disagreement", "lineage"];
-  const currentCutoff = manifest.artifacts[manifest.routes["/data/issues"]].as_of;
-  const futureCutoff = new Date(Date.parse(currentCutoff) + 86400000).toISOString();
+  // After every publication so far: a Risk sweep can be newer than the last Data epoch.
+  const futureCutoff = new Date(Date.parse(manifest.as_of) + 86400000).toISOString();
   const futureInput = hash("SYNTHETIC_TEST_ONLY future retained monitoring fixture");
   const diagnostic = hash("SYNTHETIC_TEST_ONLY later health diagnostic");
   const origin = hash(JSON.stringify([diagnostic, "health"]));
