@@ -88,6 +88,24 @@ def test_density_scores_never_read_past_their_origin():
     assert probe_lookahead(scores, r, 999, trials=1)["verdict"] == "NO_LEAK_FOUND"
 
 
+def test_each_origin_is_fitted_and_benchmarked_on_its_own_past(monkeypatch):
+    """Records what score_origins hands to each fit, and rebuilds the benchmark from the past alone."""
+    r, seen = _jumpy(1100), []
+    fit_m, fit_h = density.fit_merton, density.fit_heston
+    monkeypatch.setattr(density, "fit_merton", lambda past: (seen.append(("merton", past.copy())), fit_m(past))[1])
+    monkeypatch.setattr(density, "fit_heston", lambda past, v: (seen.append(("heston", past.copy(), v.copy())), fit_h(past, v))[1])
+    rows = density.score_origins(r)["rows"]
+    assert len(seen) == 2 * len(rows) > 0
+    for i, row in enumerate(rows):
+        t, past = row["origin"], r[row["origin"] - spec.FIT_WINDOW + 1: row["origin"] + 1]
+        v = density.ewma_variance(r[: t + 1])[-1]
+        assert np.array_equal(seen[2 * i][1], past) and np.array_equal(seen[2 * i + 1][1], past)
+        assert len(seen[2 * i + 1][2]) == len(past) and seen[2 * i + 1][2][-1] == pytest.approx(v)
+        realised = r[t + 1: t + 1 + spec.HORIZON].sum()
+        assert row["realised"] == pytest.approx(realised)
+        assert row["normal"] == pytest.approx(stats.norm.logpdf(realised, spec.HORIZON * past.mean(), math.sqrt(spec.HORIZON * v)))
+
+
 def test_scoring_covers_every_origin_once():
     out = density.score_origins(_jumpy(1100))
     assert out["n_origins"] == len(out["rows"]) + len(out["failures"]) == len(range(999, 1080, 20))
@@ -168,6 +186,33 @@ def test_no_warning_is_found_in_independent_days():
     assert out["n_test"] > 0 and all(v["label"] != "RISES_BEFORE_RISK_OFF" for v in out["predictors"].values())
 
 
+def test_the_warning_model_is_fitted_and_scaled_before_the_test_period():
+    x, m = _panel(3500)
+    whole = ising.run_test(x, m)
+    dev, test = whole["dev"], whole["test"]
+    assert test[0] > dev[-1] + spec.EVENT_HORIZON
+    later = x.copy()
+    later[test[0]:] = later[test[0]:][::-1] * 3  # a different future, same length
+    other = ising.run_test(later, m)
+    assert np.array_equal(other["dev"], dev) and other["result"]["baseline_log_loss"] != whole["result"]["baseline_log_loss"]
+    for k, row in whole["result"]["predictors"].items():
+        assert other["result"]["predictors"][k]["coefficient"] == row["coefficient"]
+
+
+def test_the_warning_label_needs_the_right_sign_and_enough_events(monkeypatch):
+    monkeypatch.setattr(ising, "diebold_mariano", lambda *a: {"stat": -9.0, "p": 1e-6, "df": 9})
+    signs = set()
+    for seed in range(3, 9):
+        rows = ising.run_test(*_panel(3500, seed=seed))["result"]["predictors"].values()
+        for row in rows:
+            signs.add(row["coefficient"] > 0)
+            assert (row["label"] == "RISES_BEFORE_RISK_OFF") is (row["coefficient"] > 0)
+    assert signs == {True, False}
+    monkeypatch.setattr(spec, "MIN_CLUSTERS", 10 ** 6)
+    rows = ising.run_test(*_panel(3500))["result"]["predictors"].values()
+    assert {row["label"] for row in rows} == {"TOO_FEW_EVENTS"}
+
+
 # -- D3 -----------------------------------------------------------------------------------------
 def test_transfer_entropy_matches_the_definition():
     rng = np.random.default_rng(5)
@@ -205,6 +250,27 @@ def test_the_surrogate_test_has_the_right_size_with_persistent_series():
 def test_an_independent_panel_confirms_nothing():
     out = transfer.run_test(*_panel(2500), n=1999)
     assert out["n_pairs"] == 90 and out["n_confirmed"] == 0
+
+
+def test_links_are_scaled_by_the_past_found_after_holm_and_confirmed_on_the_other_half(monkeypatch):
+    x, m = _panel(2500)
+    e = ising.market_adjusted(x, m)
+    e = e[int(np.argmax(np.isfinite(e).all(axis=1))):]
+    w = spec.SD_WINDOW
+    z = np.array([e[t] / e[t - w: t].std(axis=0, ddof=1) for t in range(w, len(e))])
+    half, calls = len(z) // 2, []
+
+    def fake(s, pairs, rng, n):
+        calls.append((s.copy(), list(pairs)))
+        # One strong pair, and one that passes only without a correction.
+        p = {pr: 1e-6 if pr == (0, 1) else 0.01 if pr == (2, 3) else 1.0 for pr in pairs}
+        return {pr: {"te_bits": 0.0, "surrogate_mean": 0.0, "p": p[pr]} for pr in pairs}
+
+    monkeypatch.setattr(transfer, "p_values", fake)
+    out = transfer.run_test(x, m, n=9)
+    assert np.array_equal(calls[0][0], transfer.symbols(z[:half])) and len(calls[0][1]) == 90
+    assert np.array_equal(calls[1][0], transfer.symbols(z[half:])) and calls[1][1] == [(0, 1)]
+    assert out["n_discovered"] == out["n_confirmed"] == 1
 
 
 # -- D4 -----------------------------------------------------------------------------------------

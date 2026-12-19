@@ -8,6 +8,7 @@ import { Num, ProvenanceProvider, Src } from "@/visual/Num";
 import { num, svgProv } from "@/visual/origins";
 import { pinnedOrigin, usePinned, type Pinned } from "@/visual/pinned";
 import { D1_PIN } from "./d1-pin.generated";
+import { industry } from "./industries";
 import "./d1.css";
 
 type Model = { label: string; gain_over_normal: number; p_holm: number };
@@ -68,19 +69,6 @@ const MODEL_END: Record<string, string> = {
   merton: "Merton",
   merton_scaled: "Matched",
 };
-const INDUSTRY: Record<string, string> = {
-  NoDur: "Nondurables",
-  Durbl: "Durables",
-  Manuf: "Manufacturing",
-  Enrgy: "Energy",
-  HiTec: "Technology",
-  Telcm: "Telecoms",
-  Shops: "Shops",
-  Hlth: "Health",
-  Utils: "Utilities",
-  Other: "Other",
-};
-const industry = (code: string) => INDUSTRY[code] ?? code;
 const MODEL_CLS: Record<string, string> = {
   heston: "c-p10",
   merton: "c-p90",
@@ -150,7 +138,12 @@ function P({ load, ptr, v }: { load: Source; ptr: string; v: number }) {
   );
 }
 
-const year = (date: string) => Number(date.slice(0, 4)) + (Number(date.slice(5, 7)) - 1) / 12;
+/** A date as a fraction of its year, to the day: the charts show what came before what. */
+const year = (date: string) => {
+  const y = Number(date.slice(0, 4));
+  const start = Date.UTC(y, 0, 1);
+  return y + (Date.parse(date) - start) / (Date.UTC(y + 1, 0, 1) - start);
+};
 
 function Densities({ load }: { load: Source }) {
   const d = load.body.densities;
@@ -352,8 +345,8 @@ function Warning({ load }: { load: Source }) {
       />
       <p className="d05-note d1-key">
         <span className="d1-swatch" data-k="event" aria-hidden /> broad sell-off
-        <span className="d1-swatch" data-k="test" aria-hidden /> the test starts here; everything to
-        its left was used for fitting
+        <span className="d1-swatch" data-k="test" aria-hidden /> the test starts here. The models
+        were fitted on the sessions before it, less a gap of twenty
       </p>
       <div className="d05-table-wrap">
         <table className="d05-table" data-testid="d1-predictors">
@@ -368,7 +361,7 @@ function Warning({ load }: { load: Source }) {
           </thead>
           <tbody>
             <tr>
-              <th scope="row">No model: always the average rate</th>
+              <th scope="row">No model: always the fitting years’ rate</th>
               <td>Better than the baseline</td>
               <td>
                 <N
@@ -438,7 +431,7 @@ function Warning({ load }: { load: Source }) {
         />{" "}
         separate events. A small p with a negative coefficient means the predictor helps in the
         other direction. That was seen after the fact and needs its own test on new data. The
-        baseline is weak too: always forecasting the average rate beats it.
+        baseline is weak too: always forecasting the average rate of the fitting years beats it.
       </p>
     </Panel>
   );
@@ -565,10 +558,10 @@ function Equations({ load }: { load: Source }) {
   return (
     <Panel title="Do equations found by machine hold up elsewhere?" testid="d1-equations">
       <p className="d05-lede" data-testid="d1-equations-verdict">
-        No. The recipe that did best on the US market was run unchanged on nine industries it had
+        No. D0.5’s best SINDy recipe for the US market was run unchanged on nine industries it had
         never seen. The verifier network rejected every one, because a standard GARCH model
-        forecasts better each time. They are not useless: the equation beats a plain average of the
-        last twenty sessions in eight of the nine.
+        forecasts better each time. They are not useless: on average the equation beats the last
+        twenty sessions’ average in eight of the nine, and clearly in six.
       </p>
       <p className="d05-note d1-more">Scroll the table sideways for the rest →</p>
       <div className="d05-table-wrap">

@@ -20,6 +20,12 @@ def test_the_published_view_is_the_frozen_report():
     ising = view["ising"]
     assert ising["constant_rate_log_loss"] < ising["baseline_log_loss"]  # "a weak baseline"
     assert sum(e["loss"]["sindy"] < e["loss"]["naive"] for e in view["equations"]) == 8
+    def beats_naive(row):
+        checks = [c for r in row["verifiers"]["results"] for c in r.get("checks", []) if c["code"] == "beats:naive"]
+        assert len(checks) == 1
+        return checks[0]["passed"]
+
+    assert sum(beats_naive(v) for v in report["d4_equations"]["industries"].values()) == 6  # "clearly in six"
     # The page's sentences: one density model wins, no warning sign, no link, no equation.
     assert [m for m, r in d["models"].items() if r["label"] == "BEATS_NORMAL"] == ["heston"]
     assert all(r["label"] == "NO_EVIDENCE" and r["coefficient"] < 0 for r in view["ising"]["predictors"].values())
