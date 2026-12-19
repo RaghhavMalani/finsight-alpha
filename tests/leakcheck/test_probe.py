@@ -90,6 +90,13 @@ def test_the_size_of_the_data_changes_no_verdict(scale):
         assert probe_lookahead(lambda x: x[AT + 1], x, AT, seed=seed)["rows_ahead"] == [1, 1]
 
 
+def test_no_value_is_left_unaltered_by_the_row_search():
+    x = X.copy()
+    x[AT + 1:] = 3.0
+    x[AT + 3] = 1.0  # -2 * 1 + 3 is 1 again
+    assert probe_lookahead(lambda x: x[AT + 3], x, AT)["rows_ahead"] == [3, 3]
+
+
 def test_a_long_future_says_that_not_every_row_was_tried():
     r = probe_lookahead(lambda x: x[10:].mean(), np.random.default_rng(3).normal(size=2000), 10)
     assert r["rows_ahead"] == [1, 1989] and not r["every_row_tried"]

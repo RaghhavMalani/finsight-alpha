@@ -106,7 +106,8 @@ def probe_lookahead(fn: Callable[[np.ndarray], Any], data: Any, at: int, *, tria
     ahead, rows, step = [], _rows_to_try(n_future), _step(x[at + 1:])[0]
     for k in rows:
         y = x.copy()
-        y[at + k] = np.where(np.isfinite(y[at + k]), y[at + k] * -2.0 + step, step)
+        new = np.where(np.isfinite(x[at + k]), x[at + k] * -2.0 + step, step)
+        y[at + k] = np.where(new == x[at + k], x[at + k] + step, new)  # a third of the step maps to itself
         if _gap(base, run(y), unit, tol) > tol:
             ahead.append(k)
     return out | {"verdict": "LEAK", "modes_that_moved_it": sorted(moved), "largest_change": largest or None,
