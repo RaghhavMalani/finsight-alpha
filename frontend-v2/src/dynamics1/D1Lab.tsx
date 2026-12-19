@@ -152,8 +152,8 @@ function Densities({ load }: { load: Source }) {
       <p className="d05-lede" data-testid="d1-density-verdict">
         One does. Over{" "}
         <N load={load} ptr="/densities/n_scored" v={d.n_scored} label="Origins scored" /> separate
-        20-session forecasts of the US market, a model with random volatility scored better than a
-        plain normal curve. Adding jumps did not help.
+        twenty-session forecasts of the US market, a model with random volatility scored better than
+        a plain normal curve. Adding jumps did not help.
       </p>
       <Chart
         title="Running total of log score above the normal curve, by model"
@@ -537,7 +537,7 @@ function Equations({ load }: { load: Source }) {
       </div>
       <p className="d05-note">
         Columns show mean forecast loss; lower is better and the best is bright. x is the log
-        variance of the last 20 sessions, standardised; next x is that of the coming 20.
+        variance of the last twenty sessions, standardised; next x is that of the coming twenty.
       </p>
     </Panel>
   );
