@@ -1,6 +1,7 @@
 // Forge v2 successor of frontend-v2/src/forge/shared/AgentsShell.tsx.
 // Kept separate because v1 is frozen phase evidence (scripts/research_archive.py SHARED_PATHS).
 import type { ReactNode } from "react";
+import { Link } from "@tanstack/react-router";
 import { ForgeShell } from "@/app/shell/ForgeShell";
 import { useDataMode } from "@/replay/mode";
 import { ProvenanceProvider } from "@/visual/Num";
@@ -31,6 +32,14 @@ export function AgentsShell({
           </span>
           <span>{label}</span>
           <span className="agents-muted">Read only · no model execution</span>
+          {/* ForgeShell's section tabs are frozen phase evidence, so Learn is linked from here. */}
+          <Link
+            to="/learn"
+            className="agents-link ml-auto"
+            aria-current={evidence === "learn" ? "page" : undefined}
+          >
+            Learn · outcome ledger
+          </Link>
         </aside>
         <ProvenanceProvider>{children}</ProvenanceProvider>
       </div>

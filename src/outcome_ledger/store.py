@@ -4,8 +4,10 @@ A prediction is written once and never edited. Its resolution is a separate, lat
 record of what was claimed (and when) cannot be rewritten after the outcome is known. Every line
 names the hash of the line before it; ``verify`` walks the chain, and recomputes every score.
 
-A chain cannot show that its newest lines were cut off. Anything that must prove completeness
-pins ``head`` elsewhere (the committed seed does).
+A chain cannot show that its newest lines were cut off, and it trusts the clock of the caller that
+writes to it: times may only move forward, so a late entry cannot be slipped in behind an existing
+one, but a wrong clock is not detected. Anything that must prove completeness or time pins ``head``
+elsewhere (the committed seed does).
 """
 
 from __future__ import annotations
@@ -14,6 +16,7 @@ import copy
 import json
 import math
 import os
+import threading
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from hashlib import sha256
@@ -23,11 +26,17 @@ from typing import Any, Iterator, Literal
 from .scoring import score
 
 GENESIS = "0" * 64
+# Head of the committed seed, eval/outcome_ledger/seed.jsonl. Only its predictions may join a ledger late.
+SEED_HEAD = "1dd914bac5a4710f56127bfe2a10567c8ce26e5b1964c4edfd7bf81a8252eb24"
 FORECAST_KINDS = {"probability", "quantiles", "interval", "label"}
 
 
 class LedgerError(ValueError):
     pass
+
+
+class LedgerWriteError(RuntimeError):
+    """A write did not complete, so memory and file may differ. Open the ledger again."""
 
 
 def _canon(obj: Any) -> bytes:
@@ -42,7 +51,14 @@ def parse_instant(value: str) -> datetime:
 
 
 def _real(x: Any) -> bool:
-    return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
+    try:
+        return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
+    except OverflowError:  # an integer too large for a float
+        return False
+
+
+def _dump(line: dict[str, Any]) -> str:
+    return json.dumps(line, sort_keys=True, ensure_ascii=False, allow_nan=False)
 
 
 def _check_forecast(f: dict[str, Any]) -> None:
@@ -122,30 +138,63 @@ class Prediction:
         out = asdict(self)
         out["evidence_refs"] = list(self.evidence_refs)
         out["labels"] = list(self.labels)
-        return out
+        return json.loads(json.dumps(out, allow_nan=False))  # exactly what a ledger file would give back
 
     @property
     def prediction_id(self) -> str:
         return sha256(_canon(self.body())).hexdigest()
 
 
+def _check_recorded(prediction: Prediction, recorded_at: str) -> None:
+    at = parse_instant(recorded_at)
+    if at < parse_instant(prediction.issued_at):
+        raise LedgerError("a prediction cannot be recorded before it was issued")
+    if at >= parse_instant(prediction.valid_at):
+        raise LedgerError("a prediction must be recorded before its target time")
+
+
+def _check_import(prediction: Prediction, now: str, imported: dict[str, Any]) -> None:
+    _check_recorded(prediction, imported["recorded_at"])
+    if parse_instant(now) < parse_instant(imported["recorded_at"]):
+        raise LedgerError("a prediction cannot be imported before it was recorded")
+    if parse_instant(now) >= parse_instant(prediction.valid_at) and imported["head"] != SEED_HEAD:
+        raise LedgerError("after its target time, a prediction is imported only from the pinned seed")
+
+
+def _written_at(line: dict[str, Any]) -> datetime:
+    return parse_instant(line["recorded_at"] if line["type"] == "prediction" else line["resolved_at"])
+
+
 @dataclass
 class PredictionStore:
-    """One writer per file. Reads return copies, so a caller cannot edit the record in memory."""
+    """One writer per file, which the caller must ensure (the live spine locks its root).
+
+    As a safety net, a store whose file changed size underneath it refuses to write. Reads return copies, so a caller cannot edit the record in memory.
+    """
 
     path: Path
     _lines: list[dict[str, Any]] = field(default_factory=list, init=False)
     _preds: dict[str, dict[str, Any]] = field(default_factory=dict, init=False)
     _res: dict[str, dict[str, Any]] = field(default_factory=dict, init=False)
+    _size: int = field(default=0, init=False)  # bytes of the file as this store knows it
+    _failed: bool = field(default=False, init=False)
+    _lock: threading.RLock = field(default_factory=threading.RLock, init=False, repr=False)
 
     def __post_init__(self) -> None:
         self.path = Path(self.path)
         if not self.path.exists():
             return
+        data = self.path.read_bytes()
+        self._size = len(data)
         try:
-            self._lines = [json.loads(raw) for raw in self.path.read_text(encoding="utf-8").split("\n") if raw.strip()]
+            raws = data.decode("utf-8").replace("\r\n", "\n").split("\n")
+            self._lines = [json.loads(raw) for raw in raws[:-1]]
+            if raws[-1]:
+                raise ValueError("the last line was not finished")
         except ValueError as error:
             raise LedgerError(f"ledger has an unreadable line: {error}") from error
+        if any(_dump(line) != raw for line, raw in zip(self._lines, raws)):
+            raise LedgerError("ledger has a line this code did not write (its bytes differ from its content)")
         problems = self.verify()
         if problems:
             raise LedgerError("ledger chain is broken: " + "; ".join(problems[:3]))
@@ -160,36 +209,64 @@ class PredictionStore:
 
     # -- writing ------------------------------------------------------------------------------
     def _append(self, event: dict[str, Any]) -> dict[str, Any]:
-        line = {"seq": len(self._lines), "prev": self.head, **copy.deepcopy(event)}
-        line["hash"] = sha256(_canon(line)).hexdigest()
-        raw = json.dumps(line, sort_keys=True, ensure_ascii=False, allow_nan=False)
-        line = json.loads(raw)  # hold exactly what the file holds
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        with self.path.open("a", encoding="utf-8", newline="\n") as fh:
-            fh.write(raw + "\n")
-            fh.flush()
-            os.fsync(fh.fileno())
-        self._lines.append(line)
-        self._index(line)
-        return copy.deepcopy(line)
+        with self._lock:
+            if self._failed:
+                raise LedgerWriteError("an earlier write failed; open the ledger again")
+            if self._lines and _written_at(event) < _written_at(self._lines[-1]):
+                raise LedgerError("an event cannot be written behind a later one")
+            if (self.path.stat().st_size if self.path.exists() else 0) != self._size:
+                raise LedgerError("the ledger file was changed by someone else; open it again")
+            line = {"seq": len(self._lines), "prev": self.head, **event}
+            line = json.loads(_dump(line))  # hash and hold exactly what the file will give back
+            line["hash"] = sha256(_canon(line)).hexdigest()
+            raw = _dump(line)
+            data = (raw + "\n").encode("utf-8")
+            try:
+                self.path.parent.mkdir(parents=True, exist_ok=True)
+                with self.path.open("ab") as fh:
+                    fh.write(data)
+                    fh.flush()
+                    os.fsync(fh.fileno())
+            except OSError as error:
+                self._failed = True  # the line may or may not be on disk
+                raise LedgerWriteError(f"the ledger write failed: {error}") from error
+            self._size += len(data)
+            self._lines.append(line)
+            self._index(line)
+            return copy.deepcopy(line)
 
-    def add(self, prediction: Prediction, *, recorded_at: str, imported_from: str | None = None) -> str:
+    def add(self, prediction: Prediction, *, recorded_at: str) -> str:
         """Record a prediction once. Re-adding the same prediction is a no-op, never a second entry.
 
         It must be recorded before its target time: a "prediction" written down afterwards is a
         backtest and is refused.
         """
         pid = prediction.prediction_id
-        if pid in self._preds:
-            return pid
-        at = parse_instant(recorded_at)
-        if at < parse_instant(prediction.issued_at):
-            raise LedgerError("a prediction cannot be recorded before it was issued")
-        if at >= parse_instant(prediction.valid_at):
-            raise LedgerError("a prediction must be recorded before its target time")
-        event = {"type": "prediction", "prediction_id": pid, "recorded_at": recorded_at, "prediction": prediction.body()}
-        self._append(event | ({"imported_from": imported_from} if imported_from else {}))
+        if pid not in self._preds:
+            _check_recorded(prediction, recorded_at)
+            self._append({"type": "prediction", "prediction_id": pid, "recorded_at": recorded_at,
+                          "prediction": prediction.body()})
         return pid
+
+    def import_from(self, other: "PredictionStore", *, now: str) -> int:
+        """Copy the predictions of another verified ledger that this one lacks.
+
+        Each is entered at ``now`` and names the line it came from and when that line was recorded,
+        so an imported prediction never looks as if it had been written here at the time. After its
+        target time, a prediction is taken only from the pinned seed: any other ledger could have
+        been written yesterday.
+        """
+        n = 0
+        for line in other.events("prediction"):
+            if line["prediction_id"] in self._preds:
+                continue
+            first = line.get("imported", {}).get("recorded_at", line["recorded_at"])
+            imported = {"recorded_at": first, "hash": line["hash"], "head": other.head}
+            _check_import(Prediction.from_body(line["prediction"]), now, imported)
+            self._append({"type": "prediction", "prediction_id": line["prediction_id"], "recorded_at": now,
+                          "imported": imported, "prediction": line["prediction"]})
+            n += 1
+        return n
 
     def resolve(self, prediction_id: str, *, resolved_at: str, outcome: dict[str, Any],
                 source: dict[str, Any]) -> dict[str, Any]:
@@ -209,21 +286,24 @@ class PredictionStore:
 
     # -- reading ------------------------------------------------------------------------------
     def events(self, kind: Literal["prediction", "resolution"] | None = None) -> Iterator[dict[str, Any]]:
-        for line in self._lines:
+        for line in tuple(self._lines):
             if kind is None or line["type"] == kind:
                 yield copy.deepcopy(line)
 
     def predictions(self) -> dict[str, dict[str, Any]]:
-        return copy.deepcopy(self._preds)
+        with self._lock:
+            return copy.deepcopy(self._preds)
 
     def resolutions(self) -> dict[str, dict[str, Any]]:
-        return copy.deepcopy(self._res)
+        with self._lock:
+            return copy.deepcopy(self._res)
 
     def records(self) -> list[dict[str, Any]]:
-        """One row per prediction, with its resolution (or None) attached."""
-        res = self.resolutions()
-        return [{"prediction_id": pid, **p, "resolved": pid in res, "resolution": res.get(pid)}
-                for pid, p in self.predictions().items()]
+        """One row per prediction: when it was recorded, where it was imported from, and its resolution or None."""
+        with self._lock:
+            lines, res = list(self.events("prediction")), self.resolutions()
+        return [{"prediction_id": (pid := x["prediction_id"]), **x["prediction"], "recorded_at": x["recorded_at"],
+                 "imported": x.get("imported"), "resolved": pid in res, "resolution": res.get(pid)} for x in lines]
 
     def verify(self) -> list[str]:
         out: list[str] = []
@@ -237,6 +317,8 @@ class PredictionStore:
                     out.append(f"line {i}: prev does not name the line before")
                 if sha256(_canon(body)).hexdigest() != line.get("hash"):
                     out.append(f"line {i}: hash does not match its content")
+                if i and _written_at(line) < _written_at(self._lines[i - 1]):
+                    out.append(f"line {i}: written behind a later event")
                 pid = line["prediction_id"]
                 if line["type"] == "prediction":
                     pred = Prediction.from_body(line["prediction"])
@@ -244,9 +326,10 @@ class PredictionStore:
                         out.append(f"line {i}: prediction id does not match its body")
                     if pid in seen:
                         out.append(f"line {i}: prediction recorded twice")
-                    if not (parse_instant(pred.issued_at) <= parse_instant(line["recorded_at"])
-                            < parse_instant(pred.valid_at)):
-                        out.append(f"line {i}: recorded outside issued_at..valid_at")
+                    if "imported" in line:
+                        _check_import(pred, line["recorded_at"], line["imported"])
+                    else:
+                        _check_recorded(pred, line["recorded_at"])
                     seen[pid] = pred
                 elif line["type"] == "resolution":
                     if pid not in seen:
