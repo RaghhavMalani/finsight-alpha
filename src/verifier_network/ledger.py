@@ -177,7 +177,7 @@ class LedgerRegistry:
 
     def __init__(self) -> None:
         self._ledgers: dict[str, TrialLedger] = {}
-        self._rounds: dict[str, Round] = {}
+        self._graded: dict[str, tuple[Round, list[str]]] = {}  # a scope's round, and the scopes it corrected for
 
     def open(self, scope: str, family: str, *, loss_horizon: int = 1, smallest_effect: float | None = None) -> TrialLedger:
         if scope in self._ledgers:
@@ -210,20 +210,20 @@ class LedgerRegistry:
 
     def grade(self, scope: str) -> tuple[Round | None, list[str]]:
         """The round a scope is graded in, and the related scopes. None while a related search is open."""
+        if scope in self._graded:
+            return self._graded[scope]
         related = self.related(scope)
-        if scope in self._rounds:
-            return self._rounds[scope], related
         if not all(self._ledgers[s].closed for s in related):
             return None, related
         n = sum(self._ledgers[s].n_hypotheses for s in related)
-        earlier = {self._rounds[s] for s in related if s in self._rounds}
+        earlier = {self._graded[s][0] for s in related if s in self._graded}
         latest = max(earlier, key=lambda r: r.capacity, default=None)
         if latest is None:
             latest = Round(1, n)
         elif n > latest.capacity:
             latest = Round(1 + max(len(earlier), *(r.number for r in earlier)), max(n, 2 * latest.capacity))
         for s in related:
-            self._rounds.setdefault(s, latest)
+            self._graded.setdefault(s, (latest, related))
         return latest, related
 
     def ledgers(self, scopes: list[str]) -> list[TrialLedger]:

@@ -571,7 +571,7 @@ def test_a_verdict_never_changes_and_later_tries_pay_more():
         _search({"h": {"p_value": 0.5}}, scope=f"later{k}", registry=reg)
         seen.append(_round(_grade(reg, "h", f"later{k}")))
     assert seen == [(2, 20)] * 10 + [(3, 40)] * 20  # room at least doubles, so a new round is rare
-    assert _grade(reg, "h0").to_dict()["verdict"] == first.verdict and _round(_grade(reg, "h0")) == (1, 10)
+    assert _grade(reg, "h0").to_dict() == first.to_dict()
     # The first round's winner, run again alone, pays for everything tried since.
     _search({"again": {"p_value": 0.002}}, scope="again", registry=reg)
     assert _failed(_grade(reg, "again", "again"), "multiple_testing") == {"fwer"}
