@@ -17,9 +17,9 @@ VerifierNetwork(registry).run(Claim(key, "agent-7", "momentum-2026")).verdict
 ## The ledger
 
 - **Written once.** Recording other data for the same hypothesis is refused. A run with another seed is another hypothesis, so a lucky re-run cannot replace a bad one.
-- **N counts everything tried**, failed fits included. It covers every scope reachable through a shared family or a shared trial, however many steps away. Two trials are the same when their correlation passes 0.99999 in size, so a rescaled, shifted, flipped or rounded copy still matches. So splitting a search into one-entry scopes, or re-running the winner under another name, does not lower N.
+- **N counts everything tried**, failed fits included. It covers every scope reachable through a shared family or a shared trial, however many steps away. Two trials are the same when their correlation passes 0.99999 in size, so a rescaled, shifted or flipped copy still matches, and so does one rounded to 1% of its spread. So splitting a search into one-entry scopes, or re-running the winner under another name, does not lower N.
 - **Closed before grading.** An open search in any related scope leaves the claim INCOMPLETE.
-- **When you grade does not matter.** A producer who watches results come in can stop at a lucky moment, so the correction depends on N alone. A family says before its first trial how many it plans: `open(..., planned=100)`, or one if it does not say. Up to that many, a claim pays for 100 tries at 61% of alpha. Beyond it the room doubles (200, 400, ...) and the share falls (15%, 7%, ...). The shares add up to one, so a family's chance of any false pass from the corrected tests stays within alpha.
+- **When you grade does not matter.** A producer who watches results come in can stop at a lucky moment, so the correction depends on N alone. A family says before its first trial how many it plans: `open(..., planned=100)`, or one if it does not say. Up to that many, a claim pays for 100 tries at 61% of alpha. Where families are linked, the smallest plan counts, so a second family cannot choose its plan after seeing the first one's winner. Beyond the plan the room doubles (200, 400, ...) and the share falls (15%, 7%, ...). The shares add up to one, so a family's chance of any false pass from the corrected tests stays within alpha.
 - **Verdicts never change.** A scope keeps the correction it was first graded with.
 - **No gaps.** A missing or infinite value is refused on entry, and all losses in a scope must cover the same origins.
 
@@ -80,7 +80,7 @@ SPA divides each loss difference by its own standard error. Without that, one us
 
 ## Tests
 
-`tests/verifier_network` pairs sound claims with sabotaged twins, checks the false-alarm rate of the mean test and of grading as you go, and grades the best of many noise strategies and forecasters. Breaking each of 65 guards and formulas in turn made at least one test fail.
+`tests/verifier_network` pairs sound claims with sabotaged twins, checks the false-alarm rate of the mean test and of grading as you go, and grades the best of many noise strategies and forecasters. Breaking each of 79 guards and formulas in turn made at least one test fail.
 
 ## Not done here
 
