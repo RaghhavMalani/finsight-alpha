@@ -668,7 +668,8 @@
 .agents-tabs button {
   border: 1px solid var(--ag-line-2);
   border-radius: 6px;
-  padding: 4px 10px;
+  padding: 6px 12px;
+  min-height: 36px;
   color: var(--ag-muted);
 }
 .agents-tabs button[aria-pressed="true"] {

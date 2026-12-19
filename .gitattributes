@@ -1,6 +1,7 @@
 # Content-addressed Forge experiment records must retain their exact bytes.
 data/exports/forge_v0_2_baseline/** -text
 data/exports/forge_v0_2_reward_calibration/** -text
+data/exports/forge_v0_2_5_1_behavioral_hardening/** -text whitespace=cr-at-eol
 
 # Forge v0.2.5 mostly seals LF bytes. The explicit overrides below retain
 # its CRLF records while keeping all frozen Git blobs untouched.

@@ -43,6 +43,41 @@
   stroke: var(--ag-bg);
   stroke-width: 1.5;
 }
+.router-lead {
+  max-width: 72ch;
+  padding: 16px;
+  line-height: 1.6;
+}
+.router-bar {
+  display: block;
+  width: 180px;
+  height: 12px;
+  stroke: var(--ag-amber);
+  stroke-width: 2;
+}
+.router-bar line {
+  vector-effect: non-scaling-stroke;
+}
+.router-bar .router-bar-track {
+  stroke: var(--ag-line-2);
+  stroke-width: 1;
+}
+.router-path {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.router-path li {
+  border: 1px solid var(--ag-line-2);
+  border-radius: 4px;
+  padding: 1px 6px;
+  white-space: nowrap;
+  color: var(--ag-muted);
+}
+.router-path li[data-verdict] {
+  border-color: var(--ag-faint);
+  color: var(--ag-fg);
+}
 .learn-lead {
   display: grid;
   gap: 8px;
@@ -109,5 +144,89 @@
   .learn-split .agents-table thead th {
     white-space: normal;
     letter-spacing: 0;
+  }
+}
+.router-more {
+  display: none;
+}
+@media (max-width: 640px) {
+  .router-more {
+    display: block;
+    padding: 8px 16px 0;
+    font-size: 12px;
+    color: var(--ag-muted);
+  }
+}
+.router-note {
+  max-width: 80ch;
+  padding: 0 16px 12px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ag-muted);
+}
+.router-note strong {
+  color: var(--ag-fg);
+}
+.router-interval {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  white-space: nowrap;
+}
+.agents-tabs + .router-note {
+  padding-top: 12px;
+}
+[data-testid="router-policies"] thead th,
+.router-decisions thead th {
+  color: var(--ag-muted);
+}
+.agents-table.router-decisions {
+  table-layout: fixed;
+}
+.router-decisions th:first-child {
+  width: 9%;
+}
+.router-decisions th:nth-child(2) {
+  width: 31%;
+}
+.router-decisions th:nth-child(n + 4) {
+  width: 10%;
+}
+@media (max-width: 640px) {
+  .router-bar {
+    width: 90px;
+  }
+}
+@media (max-width: 900px) {
+  .agents-table.router-decisions,
+  .router-decisions tbody,
+  .router-decisions tr,
+  .router-decisions tbody th,
+  .router-decisions td {
+    display: block;
+    width: auto;
+    min-width: 0;
+  }
+  .router-decisions thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .agents-table.router-decisions tr {
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--ag-line);
+  }
+  .agents-table.router-decisions tbody th,
+  .agents-table.router-decisions td {
+    padding: 2px 0;
+    border: 0;
+    text-align: left;
+  }
+  .router-decisions td::before {
+    content: attr(data-label) " ";
+    font-size: 12px;
+    color: var(--ag-muted);
   }
 }
