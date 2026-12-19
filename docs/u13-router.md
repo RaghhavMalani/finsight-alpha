@@ -49,3 +49,44 @@ minus the policy's.
   router works on a new kind of task.
 - The logged models hardly vary: in most states all six runs did the same thing. Logs like that say
   little about what else would have worked.
+
+## Result
+
+Scored once, after the freeze commit. `eval/router/report.json`, twelve held-out tasks.
+
+| Policy | Verified | At zero regret | Mean regret (95%) |
+| --- | ---: | ---: | ---: |
+| Logged models | 52 of 72 | 1 | 0.273 (0.075 to 0.505) |
+| Logged models, `inspect` removed | 52 of 72 | 52 | 0.259 (0.061 to 0.491) |
+| Hand-written gate rule | 11 of 12 | 11 | 0.081 (0.000 to 0.263) |
+| Run every experiment | 11 of 12 | 0 | 0.338 (0.148 to 0.739) |
+| **Learned from logs** | **0 of 12** | **0** | **1.000 (0.897 to 1.204)** |
+| Learned from every training path | 9 of 12 | 0 | 0.436 (0.194 to 0.755) |
+
+**The learned router failed.** It answers eleven tasks with "reject" and one with "accept", and never
+runs an experiment. Its regret is 0.727 worse than the logged models (0.447 to 1.042).
+
+Why: in the logs, "reject" mostly followed evidence and was mostly right. No model rejected an idea
+before testing it, so nothing in the logs says that this fails, and a formula fills the gap with
+optimism.
+
+**The offline estimate did not see it.** From the logs alone, the direct and doubly robust estimates
+put this router at about 0.79 per task. Exact replay gives -0.10 on average. No logged run follows its path, so
+the importance-weighted estimate does not exist for any task. That missing number was the only
+warning.
+
+**What does help needs no learning.** The prompt already contains everything `inspect` returns.
+Without that call, all 52 verified runs would have been on the cheapest valid path instead of 1. The other
+20 runs lose on the verdict or its evidence, not on spend.
+
+The gate rule's reduction against the logged models is 0.192, with an interval that includes zero
+(-0.120 to 0.477). It was also written by someone who had read these tasks.
+
+### Follow-up, designed after seeing the above
+
+`eval/router/followup.json` is exploratory. A router limited to actions the logs support in the same
+kind of state verifies 9 of 12 tasks with no false accepts. Its regret is 0.353, no better than the
+logged models (reduction -0.080, interval -0.401 to 0.256).
+
+**Decision:** no learned router is used anywhere in Forge. A fair retry needs logs in which
+experiments were sometimes chosen at random, and new tasks nobody tuned a rule on.
