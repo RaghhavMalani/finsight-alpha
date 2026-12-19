@@ -13,6 +13,9 @@ Ranked by how much each one adds over what is already here, and how soon it can 
 | 7 | **Graveyard**: a public page of rejected hypotheses with the reason each one died | Research tools show winners. The rejected list is the better evidence of care. | U7, U9 | Not started |
 | 8 | **Claim certificate**: one file that lets a stranger re-check a claim offline | Holds the hashes, ledger head, code version and a short check script. Trust stops depending on this site. | U2, U9 | Not started |
 | 9 | **Disagreement map**: where the models disagree most, and whether disagreement predicted error | It uses model spread as information instead of averaging it away. | D0.5, U9 | Needs per-origin losses |
+| 10 | **Logs worth learning from**: let the agent pick a random valid experiment in a small, declared share of runs | U13 failed because every logged model did nearly the same thing, so the logs never showed what a bad choice costs. Randomness with a recorded probability fixes that. | U13 | Waits for a spend cap |
+| 11 | **Estimator exam**: grade offline estimators against an exact replay before trusting them anywhere | Usually nobody can check an offline estimate. Forge's sealed tasks can: U13's estimate said 0.79 and the truth was -0.10. | U13 | Started in U13 |
+| 12 | **Drop `inspect`** from the agent's tools | It returns what the prompt already said. Without it, all 52 verified runs would sit on the cheapest path if the models otherwise behaved the same. | U13 | Waits for a spend cap |
 
 ## Notes on the top four
 
