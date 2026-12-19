@@ -27,8 +27,9 @@ MODES: dict[str, Callable[[np.ndarray, np.random.Generator], np.ndarray]] = {
 
 
 def _gap(a: np.ndarray, b: np.ndarray, unit: float, tol: float) -> float:
-    """The largest change, as a share of the largest answer in its own column (of ``unit``, the
-    size of the data, if that column holds nothing but zeros or rounding), so a large column cannot hide a change in a small one. Infinite if a value appears or vanishes."""
+    """The largest change, as a share of the largest answer in its own column, so a large column cannot hide
+    a change in a small one. A column of zeros or rounding is measured against ``unit``, the size of the
+    smallest column of the data. Infinite if a value appears or vanishes."""
     if a.shape != b.shape:
         return np.inf
     differ = ~((a == b) | (np.isnan(a) & np.isnan(b)))
@@ -67,8 +68,8 @@ def probe_lookahead(fn: Callable[[np.ndarray], Any], data: Any, at: int, *, tria
     base = run(x)
     out: dict[str, Any] = {"at": at, "future_rows": n_future, "tolerance": tol, "trials": 0, "moved": 0, "modes_tried": [],
                            "modes_that_moved_it": [], "largest_change": None, "rounding_change": None, "rows_ahead": None}
-    finite = np.abs(x[np.isfinite(x)])
-    unit = float(finite.max()) if finite.size and finite.max() > 0 else 1.0
+    largest_by_column = np.where(np.isfinite(x), np.abs(x), 0.0).reshape(len(x), -1).max(axis=0)
+    unit = float(min(largest_by_column[largest_by_column > 0], default=1.0))  # the smallest column sets the scale
     if _gap(base, run(x), unit, tol) > tol:
         return out | {"verdict": "NOT_REPEATABLE"}
     rng = np.random.default_rng(seed)

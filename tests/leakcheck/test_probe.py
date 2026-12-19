@@ -71,6 +71,9 @@ def test_rounding_is_not_a_leak_but_is_reported():
 def test_a_large_column_does_not_hide_a_leak_in_a_small_one():
     r = probe_lookahead(lambda x: np.column_stack([np.full(AT + 1, 3e12), x[1: AT + 2]]), X, AT)  # market cap beside next return
     assert r["verdict"] == "LEAK" and r["rows_ahead"] == [1, 1]
+    wide = np.column_stack([np.full(300, 3e12), X])  # nor does a large column of the input
+    for leak in (lambda x: x[AT + 1, 1], lambda x: float(x[AT + 1, 1] > 0), lambda x: x[AT + 1, 1] > X[AT + 1]):
+        assert probe_lookahead(leak, wide, AT)["verdict"] == "LEAK"
     flat = probe_lookahead(lambda x: [1.7e18, x[AT + 1]], X, AT)  # one list of unlike things: not called clean
     assert flat["verdict"] == "ONLY_ROUNDING" and flat["rounding_change"] > 0.01
 
