@@ -75,7 +75,7 @@ export function Panel({
   testid?: string;
 }) {
   return (
-    <section className="d05-panel" data-testid={testid}>
+    <section className="d05-panel" id={testid} data-testid={testid}>
       <header className="d05-panel-head">
         <h3>{title}</h3>
         {code && <span className="d05-code">{code}</span>}

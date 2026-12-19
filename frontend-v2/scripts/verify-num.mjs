@@ -292,6 +292,7 @@ try {
   const pins = [
     { name: "geo", ts: "components/globe/geo-pin.generated.ts", pointers: false },
     { name: "D0.5", ts: "dynamics05/d05-pin.generated.ts", needs: "/dynamics" },
+    { name: "D1", ts: "dynamics1/d1-pin.generated.ts", needs: "/dynamics" },
     { name: "world-fork", ts: "forge2/worlds/worlds-pin.generated.ts", needs: "/worlds" },
     { name: "learn", ts: "forge2/learn/learn-pin.generated.ts", needs: "/learn" },
   ].map((pin) => {
@@ -701,6 +702,19 @@ try {
         },
       })),
     ),
+    {
+      route: "/dynamics",
+      name: "D1",
+      root: "[data-d1-root]",
+      run: async (p) => {
+        await p.goto(`${base}/dynamics?program=market-physics&milestone=d1`, {
+          waitUntil: "networkidle",
+        });
+        await until(p, '[data-d1-root] [data-testid="d1-exploratory"]', 30000);
+        for (const s of await p.locator("[data-d1-root] details summary").all()) await s.click();
+        await p.waitForTimeout(800);
+      },
+    },
     {
       route: "/risk",
       name: "coverage",
