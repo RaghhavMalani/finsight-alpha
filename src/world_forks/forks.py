@@ -206,7 +206,7 @@ def separating_interventions(a: MarketWorld, b: MarketWorld, tree: WorldTree | N
 def _differs(u: Any, v: Any) -> bool:
     try:
         return bool(u != v)
-    except (TypeError, ValueError):  # array-valued cells, or instants that do not compare
+    except (TypeError, ValueError, ArithmeticError):  # array-valued cells, or instants that do not compare
         return repr(u) != repr(v)
 
 
@@ -214,6 +214,7 @@ def _delta(u: Any, v: Any) -> float | None:
     """|v - u| for two numbers, however the column stores them; None for text, flags and non-finite values."""
     if any(isinstance(z, (bool, np.bool_)) or not isinstance(z, (Number, np.number)) for z in (u, v)):
         return None
+    u, v = (z.item() if isinstance(z, np.generic) else z for z in (u, v))  # fixed-width integers wrap around
     try:
         d = float(abs(v - u))
     except (TypeError, ValueError, ArithmeticError):  # e.g. Decimal against float

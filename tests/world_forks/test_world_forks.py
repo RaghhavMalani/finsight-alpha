@@ -146,6 +146,8 @@ def test_values_are_compared_as_stored():
     assert _column_diff(pd.Series([1.0, 2.0]), pd.Series([np.inf, 5.0]))["max_abs_delta"] == 3.0
     for numbers in (lambda v: pd.Series(v, dtype=object), lambda v: pd.Series([Decimal(str(x)) for x in v])):
         assert _column_diff(numbers([100.0, 101.0]), numbers([100.0, 80.0]))["max_abs_delta"] == 21.0
+    small = [pd.Series([np.uint8(n)], dtype=object) for n in (5, 3)]
+    assert _column_diff(*small)["max_abs_delta"] == 2.0
     assert _column_diff(pd.Series([True, False]), pd.Series([True, True]))["max_abs_delta"] is None
     cells = _column_diff(pd.Series([np.array([1, 2]), 5]), pd.Series([np.array([1, 3]), 5]))
     assert (cells["changed_rows"], cells["max_abs_delta"]) == (1, None)
