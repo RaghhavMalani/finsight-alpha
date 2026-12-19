@@ -14,7 +14,7 @@ python -m finsight watch live.csv --worst-loss 0.10   # is this live strategy re
 | --- | --- | --- |
 | #58, #59 | U7 verifier network, U8 world forks | |
 | #61 | U9 outcome ledger | Holds the 16 D0.5 predictions |
-| #62 | U11 MCP server | **I merged this one while CI was red.** It was fixed next, and a script now refuses a merge unless every check passed |
+| #62 | U11 MCP server | **I merged this one while CI was red.** One sandbox test had hit its memory limit. I did not find out why, but the same code passed on `main` straight after, as has every run there since. A script now refuses a merge unless every check passed |
 | #63 | U12, D1 to D4 | Heston beats a normal curve (p 0.019). Nothing else held up |
 | #64 | U13 router | The learned router failed, 0 of 12, so it is not used |
 | #65 | U14 tail risk | The textbook forecast broke 300 times where 206 were expected. The Risk state no longer fills up |
@@ -34,7 +34,7 @@ python -m finsight watch live.csv --worst-loss 0.10   # is this live strategy re
 3. **The spend cap is $0.** U10 stays a dry run until you set one.
 
 ## Known problems
-- `test_forge_sandbox` fails its memory check on this PC from a virtual environment, on `main` as well. It passes in CI. It failed there once without a known cause; the file it tests is frozen.
+- `test_forge_sandbox` fails its memory check on this PC from a virtual environment, on `main` as well. It passes in CI, where a related test failed once (#62, above). The file it tests is frozen.
 - `scripts/verify_engine_certification.py` reports `SOURCE_DRIFT`. That old certificate covers v0.2.4, and files around it have changed since.
 
 ## Checked
