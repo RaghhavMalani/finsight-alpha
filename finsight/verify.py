@@ -4,7 +4,8 @@
     python -m finsight verify --json verify.json
 
 Every check runs the script that CI runs, on the committed files. Nothing is downloaded, no model is
-called and nothing is written. It shows that the published numbers follow from the files. It does not
+called and nothing is written. It shows that the published numbers follow from the files. It does not refit
+the models: the prices and the losses per forecast are not published. It does not
 show that a strategy makes money: every claim flag in the repository is false.
 """
 
@@ -20,12 +21,14 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
+from . import evidence
+
 ROOT = Path(__file__).resolve().parents[1]
 
 # (script and arguments, what a pass means)
 CHECKS: tuple[tuple[str, str], ...] = (
-    ("verify_dynamics_d0_5.py", "Volatility tournament: selections, p-values and verdicts follow from the frozen scores"),
-    ("verify_dynamics_d0_5_1.py", "The two added US series: licences, labels and the families not chosen"),
+    ("verify_dynamics_d0_5.py", "Volatility tournament: selections, the Holm correction and verdicts, worked out again"),
+    ("verify_dynamics_d0_5_1.py", "The two added US series: labels, correction, licences and the families not chosen"),
     ("export_dynamics_d05_view.py --check", "The tournament page shows the frozen numbers"),
     ("export_dynamics_d1_view.py --check", "The D1 to D4 page shows its frozen numbers"),
     ("export_router_view.py --check", "The router page shows the corrected report"),
@@ -33,7 +36,7 @@ CHECKS: tuple[tuple[str, str], ...] = (
     ("build_outcome_ledger_seed.py --check", "The 16 open predictions rebuild byte for byte, with their hash chain"),
     ("build_world_fork_demo.py --check", "The synthetic what-if worlds rebuild byte for byte"),
     ("export_world_fork_view.py --check", "The what-if page shows those worlds"),
-    ("verify_forge_baseline_bytes.py", "The recorded agent runs still match their hashes"),
+    ("verify_forge_baseline_bytes.py", "The first recorded agent runs match their own manifest"),
 )
 
 
@@ -65,11 +68,19 @@ def _grader() -> dict[str, Any]:
             "seconds": round(time.perf_counter() - started, 1), "said": f"luck: {luck}; planted edge: {edge}"}
 
 
+def _evidence() -> dict[str, Any]:
+    started = time.perf_counter()
+    wrong = evidence.differences(json.loads(evidence.RECORD.read_text(encoding="utf-8")), evidence.current())
+    return {"check": "finsight/evidence.json", "passed": not wrong, "seconds": round(time.perf_counter() - started, 1),
+            "said": "; ".join(wrong[:5]) + (f"; and {len(wrong) - 5} more" if len(wrong) > 5 else "")}
+
+
 def verify(workers: int = 4) -> list[dict[str, Any]]:
     with ThreadPoolExecutor(workers) as pool:
         done = list(pool.map(_script, (line for line, _ in CHECKS)))
     out = [{"shows": shows, **row} for (_, shows), row in zip(CHECKS, done)]
-    return [*out, {"shows": "The grader refuses the luckiest of 40 strategies without skill, and passes a planted edge", **_grader()}]
+    return [{"shows": "Every file behind the results below has its recorded hash", **_evidence()}, *out,
+            {"shows": "The grader refuses the luckiest of 40 strategies without skill, and passes a planted edge", **_grader()}]
 
 
 def main(argv: list[str]) -> int:

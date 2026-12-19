@@ -4,7 +4,7 @@
     python -m finsight grade trials.csv --pick fast_20 --also-tried 60 --json grade.json
 
 ``trials.csv`` has one row per period and one column per configuration tried, each holding that
-configuration's returns as decimals (0.01 is 1%). A first column of dates is optional. Put in every
+configuration's returns as decimals (0.01 is 1%). A first column of dates or row numbers is optional. Put in every
 configuration you tried, the bad ones too: the best of many tries looks good by luck, and the
 correction is only as honest as the count. ``--also-tried`` adds tries whose returns were not kept.
 
@@ -14,6 +14,7 @@ Nothing is uploaded. No network, model or account is used.
 from __future__ import annotations
 
 import argparse
+import csv
 import json
 import math
 from pathlib import Path
@@ -40,34 +41,77 @@ class InputError(ValueError):
 
 
 def read_trials(path: str | Path) -> pd.DataFrame:
+    """One column per configuration. Anything that could hide a try or misread a return is refused."""
     try:
-        table = pd.read_csv(path, comment="#")
-    except (OSError, UnicodeDecodeError, pd.errors.ParserError, pd.errors.EmptyDataError) as error:
+        lines = Path(path).read_text(encoding="utf-8-sig").splitlines()
+    except (OSError, UnicodeDecodeError) as error:
         raise InputError(f"cannot read {path}: {error}") from None
-    first = table.columns[0]
-    if not pd.api.types.is_numeric_dtype(table[first]):
-        when = pd.to_datetime(table[first], errors="coerce", format="ISO8601")
-        if when.isna().any():
-            raise InputError(f"column {first!r} is neither numbers nor ISO dates (2026-01-31)")
-        if not when.is_monotonic_increasing or when.duplicated().any():
-            raise InputError(f"the dates in {first!r} must increase, with no repeats")
-        table = table.drop(columns=first)
-    if table.empty or not len(table.columns):
+    while lines and lines[0].startswith("#"):
+        lines.pop(0)
+    rows = [r for r in csv.reader(lines) if r]
+    if len(rows) < 2:
         raise InputError("no returns in the file")
-    for name in table:
-        column = table[name]
-        if not pd.api.types.is_numeric_dtype(column):
-            raise InputError(f"column {name!r} holds something other than numbers")
-        bad = int((~np.isfinite(column.to_numpy(float))).sum())
-        if bad:
-            raise InputError(f"column {name!r} has {bad} missing value(s). A gap is not a zero return: fill it from the "
-                             "source, or drop the row for every configuration")
-        if (column <= -1).any():
-            raise InputError(f"column {name!r} loses 100% or more in one period. Returns must be decimals: 0.01 is 1%")
-    if len(table) < MIN_PERIODS:
-        raise InputError(f"{len(table)} periods; at least {MIN_PERIODS} are needed")
-    table.columns = [str(c) for c in table.columns]
-    return table
+    names, body = [n.strip() for n in rows[0]], rows[1:]
+    if wrong := [i for i, r in enumerate(body, 1) if len(r) != len(names)]:
+        raise InputError(f"row {wrong[0]} has {len(body[wrong[0] - 1])} values under {len(names)} names")
+    columns = [[cell.strip() for cell in column] for column in zip(*body)]
+    if _labels_rows(names[0], columns[0]):
+        names, columns = names[1:], columns[1:]
+    if not names:
+        raise InputError("no returns in the file")
+    if "" in names or len(set(names)) < len(names):
+        raise InputError("every column needs a name of its own")
+    if len(body) < MIN_PERIODS:
+        raise InputError(f"{len(body)} periods; at least {MIN_PERIODS} are needed")
+    return pd.DataFrame({n: _returns(n, c) for n, c in zip(names, columns)})
+
+
+def _labels_rows(name: str, column: list[str]) -> bool:
+    """Is the first column dates or row numbers, rather than returns?"""
+    try:
+        numbers = [float(v) for v in column]
+    except ValueError:
+        when = pd.Series(pd.to_datetime(column, errors="coerce", format="ISO8601", utc=True))
+        if when.isna().any():
+            if any(_number(v) for v in column):
+                return False  # returns with something odd among them: refused below, with the reason
+            raise InputError(f"column {name!r} is neither numbers nor ISO dates (2026-01-31)") from None
+        if not when.is_monotonic_increasing or when.duplicated().any():
+            raise InputError(f"the dates in {name!r} must increase, with no repeats") from None
+        return True
+    whole = all(math.isfinite(v) and v == int(v) for v in numbers)
+    if whole and all(a < b for a, b in zip(numbers, numbers[1:])):
+        return True  # 0, 1, 2 or 20240102, 20240103
+    if whole and any(numbers):
+        raise InputError(f"column {name!r} holds whole numbers that are neither returns nor increasing dates")
+    return False
+
+
+def _number(text: str) -> bool:
+    try:
+        return math.isfinite(float(text))
+    except ValueError:
+        return False
+
+
+def _returns(name: str, column: list[str]) -> np.ndarray:
+    missing = sum(v.lower() in ("", "nan", "na", "n/a", "null", "none", "inf", "-inf") for v in column)
+    if missing:
+        raise InputError(f"column {name!r} has {missing} missing value(s). A gap is not a zero return: fill it from the "
+                         "source, or drop the row for every configuration")
+    if not all(map(_number, column)):
+        raise InputError(f"column {name!r} holds something other than numbers")
+    x = np.array(column, dtype=float)
+    if (x <= -1).any():
+        raise InputError(f"column {name!r} loses 100% or more in one period. Returns must be decimals: 0.01 is 1%")
+    if np.median(np.abs(x)) > 0.2:
+        raise InputError(f"column {name!r} moves by more than 20% in most periods. Returns must be decimals: 0.01 is 1%")
+    return x
+
+
+def _moves(x: np.ndarray) -> bool:
+    """False for a constant, rounding apart."""
+    return bool(np.ptp(x) > 1e-9 * np.abs(x).max())
 
 
 def grade(table: pd.DataFrame, *, pick: str | None = None, also_tried: int = 0, smallest_effect: float | None = None,
@@ -79,7 +123,7 @@ def grade(table: pd.DataFrame, *, pick: str | None = None, also_tried: int = 0, 
         raise InputError("--smallest-effect is in standard deviations per period, above 0 and at most 0.5")
     if not per_year > 0:
         raise InputError("--per-year must be positive")
-    moving = [c for c in table if table[c].std() > 0]
+    moving = [c for c in table if _moves(table[c].to_numpy(float))]
     if not moving:
         raise InputError("no configuration ever moves")
     ranked = sorted(moving, key=lambda c: -stats.sharpe(table[c].to_numpy(float)))
@@ -92,7 +136,10 @@ def grade(table: pd.DataFrame, *, pick: str | None = None, also_tried: int = 0, 
     ledger = registry.open("trials", "you", planned=tried, smallest_effect=smallest_effect)
     for c in table:
         r = table[c].to_numpy(float)
-        ledger.record(c, returns=r, series=r)  # the series lets the break and stationarity checks run
+        if c in moving:
+            ledger.record(c, returns=r, series=r)  # the series lets the break and stationarity checks run
+        else:
+            ledger.record(c, "failed")  # it never traded, but it was tried
     for i in range(also_tried):
         ledger.record(f"tried, returns not kept, {i + 1}", "failed")
     ledger.close()
@@ -104,6 +151,7 @@ def grade(table: pd.DataFrame, *, pick: str | None = None, also_tried: int = 0, 
     return {
         "configuration": name, "chosen": "by you" if pick else "highest Sharpe ratio in the file", "rank": ranked.index(name) + 1,
         "periods": len(x), "tried": tried, "returns_not_kept": also_tried,
+        "typical_move": float(x.std(ddof=1)),
         "sharpe_per_year": stats.sharpe(x) * math.sqrt(per_year),
         "luck_alone_per_year": stats.expected_max_sharpe(tried, len(x)) * math.sqrt(per_year) if tried > 1 else 0.0,
         "p_if_it_were_the_only_try": float(student_t.sf(alone["stat"], alone["df"])),
@@ -116,7 +164,8 @@ NEEDS_MORE = {"parameter_identifiability", "baseline_dominance", "economic_plaus
 
 
 def render(g: dict[str, Any]) -> str:
-    facts = (("Sharpe ratio, per year", f"{g['sharpe_per_year']:.2f}"),
+    facts = (("Typical move, per period", f"{g['typical_move']:.2%}"),
+             ("Sharpe ratio, per year", f"{g['sharpe_per_year']:.2f}"),
              (f"Best of {g['tried']} by luck alone, per year", f"{g['luck_alone_per_year']:.2f}"),
              ("One-sided p if it were the only try", f"{g['p_if_it_were_the_only_try']:.4f}"),
              ("Deepest loss from a peak", f"{g['max_drawdown']:.1%}"))

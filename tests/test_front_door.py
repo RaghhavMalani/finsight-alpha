@@ -5,6 +5,7 @@ import json
 import re
 import subprocess
 import sys
+from hashlib import sha256
 from pathlib import Path
 
 import numpy as np
@@ -12,7 +13,7 @@ import pandas as pd
 import pytest
 
 from finsight import __main__ as cli
-from finsight import verify
+from finsight import evidence, verify
 from finsight.grade import InputError, grade, read_trials, render
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -64,6 +65,9 @@ def test_drawdown_and_sharpe_are_the_textbook_ones():
 @pytest.mark.parametrize("change, reason", [
     (lambda t: t.assign(c0=t.c0.where(t.index != 9)), "1 missing value"),
     (lambda t: t.assign(c0="x"), "neither numbers nor ISO dates"),
+    (lambda t: t.assign(c0=[1, 0] * 252), "whole numbers"),
+    (lambda t: t.assign(c0=t.c0 * 30), "more than 20%"),
+    (lambda t: t.rename(columns={"c1": "c0"}), "name of its own"),
     (lambda t: t.assign(c1="x"), "something other than numbers"),
     (lambda t: t.assign(c0=t.c0 * 100 - 5), "loses 100%"),
     (lambda t: t.head(59), "at least 60"),
@@ -81,6 +85,44 @@ def test_dates_must_increase(tmp_path):
     assert list(read_trials(_csv(tmp_path / "ok.csv", table)).columns) == ["c0", "c1"]
     with pytest.raises(InputError, match="must increase"):
         read_trials(_csv(tmp_path / "back.csv", table.iloc[::-1]))
+
+
+def test_no_layout_can_hide_a_try_or_grade_the_row_numbers(tmp_path):
+    table = _noise(k=60)
+    hashes = table.set_axis([f"sma #{i}" for i in range(60)], axis=1)
+    assert list(read_trials(_csv(tmp_path / "a.csv", hashes)).columns) == list(hashes.columns)
+    table.to_csv(tmp_path / "b.csv")  # pandas writes its row numbers first
+    compact = table.set_axis(pd.bdate_range("2024-01-01", periods=504).strftime("%Y%m%d"))
+    compact.to_csv(tmp_path / "c.csv", index_label="day")
+    for name in ("b.csv", "c.csv"):
+        assert list(read_trials(tmp_path / name).columns) == list(table.columns)
+    lines = (tmp_path / "b.csv").read_text().splitlines()
+    for row, width in ((lines[0].rsplit(",", 1)[0], "values under"), (lines[0] + ",more", "values under")):
+        (tmp_path / "d.csv").write_text("\n".join([row, *lines[1:]]))
+        with pytest.raises(InputError, match=width):
+            read_trials(tmp_path / "d.csv")
+    (tmp_path / "e.csv").write_text("\n".join([*lines[:50], "#" + lines[50], *lines[51:]]))  # a row commented out
+    with pytest.raises(InputError):
+        read_trials(tmp_path / "e.csv")
+
+
+def test_a_strategy_that_never_traded_still_counts():
+    table = _noise(k=3)
+    table["flat"], table["nearly"] = 0.0, 0.001 + np.random.default_rng(0).normal(0, 1e-18, len(table))
+    assert grade(table)["tried"] == 5
+    with pytest.raises(InputError, match="move"):
+        grade(table, pick="flat")
+
+
+def test_the_options_do_something():
+    table = _noise()
+    power = {c["verifier"]: c["status"] for c in grade(table, smallest_effect=0.2)["checks"]}["statistical_power"]
+    assert power == "pass"
+    ranks = [grade(table, pick=c)["rank"] for c in table]
+    assert sorted(ranks) == list(range(1, 41))
+    for wrong in (dict(also_tried=-1), dict(smallest_effect=0), dict(per_year=0), dict(pick="nobody")):
+        with pytest.raises(InputError):
+            grade(table, **wrong)
 
 
 def test_exit_codes_and_json(tmp_path, capsys):
@@ -105,7 +147,31 @@ def test_every_check_exists_and_a_failing_one_fails_the_command(monkeypatch, cap
     assert not bad["passed"] and "no-such-option" in bad["said"]
     monkeypatch.setattr(verify, "CHECKS", (("export_dynamics_d1_view.py --no-such-option", "nothing"),))
     assert verify.main([]) == 1
-    assert "1 of 2 checks passed" in capsys.readouterr().out
+    assert "2 of 3 checks passed" in capsys.readouterr().out
+
+
+def test_verify_covers_every_published_result():
+    run = {line.split()[0] for line, _ in verify.CHECKS}
+    assert run >= {"verify_dynamics_d0_5.py", "verify_dynamics_d0_5_1.py", "build_outcome_ledger_seed.py", "build_world_fork_demo.py"}
+    views = {p.name for p in (ROOT / "scripts").glob("export_*_view.py") if "pinned_view" in p.read_text(encoding="utf-8")}
+    assert views <= run, views - run
+
+
+def test_a_changed_missing_or_unrecorded_evidence_file_is_reported(monkeypatch, tmp_path):
+    assert verify._evidence()["passed"]
+    record = json.loads(evidence.RECORD.read_text(encoding="utf-8"))
+    for name in ("eval/dynamics_d1/report.json", "eval/dynamics_d1/freeze.json", "eval/router/report.json", "src/router/env.py",
+                 "eval/dynamics_d05/freeze.json", "eval/outcome_ledger/seed.jsonl",
+                 "data/exports/forge_v0_2_5_1_behavioral_hardening/episodes.jsonl"):
+        assert evidence.differences(record, {**record, name: "0"}) == [f"{name}: changed"]
+        assert evidence.differences(record, {k: v for k, v in record.items() if k != name}) == [f"{name}: missing"]
+        assert evidence.differences({k: v for k, v in record.items() if k != name}, record) == [f"{name}: not recorded"]
+    (tmp_path / "eval/router").mkdir(parents=True)
+    (tmp_path / "eval/router/report.json").write_bytes(b"{}\r\n")
+    assert evidence.current(tmp_path) == {"eval/router/report.json": sha256(b"{}\n").hexdigest()}
+    monkeypatch.setattr(evidence, "RECORD", tmp_path / "empty.json")
+    evidence.RECORD.write_text("{}")
+    assert not verify._evidence()["passed"]
 
 
 def test_the_grader_control_notices_a_grader_that_says_yes_to_everything(monkeypatch):

@@ -8,7 +8,7 @@ Most backtests look good because many were tried and one was kept. Forge counts 
 
 ## Check it yourself
 
-You need Python 3.11 or 3.12. Everything below runs offline, without an account or a key.
+You need a current Python 3.11 or 3.12. Everything below runs offline, without an account or a key.
 
 ```bash
 git clone https://github.com/RaghhavMalani/finsight-alpha && cd finsight-alpha
@@ -17,7 +17,7 @@ pip install -e . -c constraints.txt
 python -m finsight verify
 ```
 
-`verify` takes about ten seconds. It recomputes the published verdicts and p-values from the frozen scores, rebuilds the synthetic worlds and the prediction ledger byte for byte, and checks that the web pages show those same numbers. It also tests the grader on 40 strategies without skill, which it must refuse, and on a planted edge, which it must pass.
+`verify` takes about ten seconds. It checks every file behind the results against its recorded hash, works out the tournament's selections, corrections and verdicts again, rebuilds the synthetic worlds and the prediction ledger byte for byte, and checks that the web pages show the same numbers. It also tests the grader on 40 strategies without skill, which it must refuse, and on a planted edge, which it must pass. It does not refit the models, because the licensed prices and the loss of each forecast are not published.
 
 ## Grade your own backtest
 
@@ -30,6 +30,7 @@ The file has one column of returns for each version you tried, the bad ones too.
 ```
 rule_05  (highest Sharpe ratio in the file; 504 periods, 40 tried)
 
+  Typical move, per period              0.98%
   Sharpe ratio, per year                2.10
   Best of 40 by luck alone, per year    1.55
   One-sided p if it were the only try   0.0026
@@ -39,7 +40,7 @@ rule_05  (highest Sharpe ratio in the file; 504 periods, 40 tried)
 REJECTED: at least one check failed.
 ```
 
-The grader is strict, and [its error rates are measured](docs/u17-front-door.md#how-often-the-grader-is-wrong). It refused all 200 searches without an edge, and also about one real edge in ten (strong) to one in four (weak).
+The grader is strict, and [its error rates are measured](docs/u17-front-door.md#how-often-the-grader-is-wrong). It refused all 200 searches without an edge. With 40 tries and five years of daily returns it also refused a real edge 95 times in 100 at a Sharpe ratio of 1, and 37 times in 100 at a ratio of 2. So REJECTED means "not shown", not "no edge".
 
 ## Results so far
 
@@ -50,7 +51,7 @@ None of these is evidence that a strategy makes money. Every such claim flag in 
 | Can eight model families forecast 20-day volatility better than persistence? | **US: barely.** Corrected p = 0.0498 against a limit of 0.05, and a second US series disagreed. **India: no evidence.** | [Exploratory](docs/dynamics-d0-5-results.md). 16 [predictions](docs/u9-outcome-ledger.md) are sealed for data up to the end of 2027 |
 | Does a Heston model describe US returns better than a normal curve? | Yes, slightly (corrected p = 0.019), but 5 falls out of 412 forecasts supply most of the gain | [Exploratory](docs/dynamics-d1-results.md) |
 | Do jump models, an Ising early-warning signal, or information flow between industries help? | No. None of the 90 links between industries survived correction | [Exploratory](docs/dynamics-d1-results.md) |
-| Do equations discovered in one industry hold in others? | No. All 9 were rejected | [Exploratory](docs/dynamics-d1-results.md) |
+| Does the best equation-finding recipe for the US market, refitted to other industries, forecast better there? | No. All 9 were rejected | [Exploratory](docs/dynamics-d1-results.md) |
 | Can a router learned from logs choose an agent's next experiment? | No. It solved 0 of 12 tasks, though the usual offline estimate said it would do well | [Not used](docs/u13-router.md) |
 
 ## What is inside
@@ -86,7 +87,7 @@ The API alone: `uvicorn backend.main:app`, with its reference at `/docs`. Keys a
 
 ## How the work is done
 
-Each question is written down and frozen before it is run. Frozen files never change: a correction is a new version beside the old one. Every pull request gets an adversarial review, and the tests include sabotage cases that must fail. CI runs all of it on the [pinned versions](constraints.txt).
+Each question is written down and frozen before it is run. Frozen evidence never changes: a correction is a new version beside the old one. Every pull request gets an adversarial review, and the tests include sabotage cases that must fail. CI runs all of it on the [pinned versions](constraints.txt).
 
 ```bash
 pip install -e . -r requirements-test.txt -c constraints.txt
