@@ -13,7 +13,7 @@ You need a current Python 3.11 or 3.12. Everything below runs offline, without a
 ```bash
 git clone https://github.com/RaghhavMalani/finsight-alpha && cd finsight-alpha
 python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
-pip install -e . -c constraints.txt
+pip install -e ".[research]" -c constraints.txt
 python -m finsight verify
 ```
 
