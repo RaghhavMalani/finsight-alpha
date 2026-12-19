@@ -1,49 +1,40 @@
-"""Run every verifier on a claim and combine their grades without letting any of them be skipped.
+"""Run every verifier on a claim and combine their grades without letting any be skipped.
 
-The producer of a claim may not grade it: a claim whose ``produced_by`` names a verifier in
-the network is refused. That guard is name-based: it stops a producer that labels itself as a
-verifier, and the real separation is structural (verifiers read the claim's data and never call
-the producer's code).
+The network looks the claim's ledger up in the harness's registry by ``scope``; a claim carries no
+data of its own. N covers every related scope, and each of those searches must be closed, so it
+cannot grow after the verdict.
 
-The ledger comes from the harness, never from the claim: the network looks it up in its
-``LedgerRegistry`` by the claim's ``scope`` and overwrites whatever ledger the claim carried. A
-``ledger_provenance`` result records where it came from; it FAILs when the claim brought a
-different ledger, and without a registry it is NOT_MEASURED. N is never smaller than the number
-of hypotheses across the related scopes: every scope of the same family (who ran the search),
-plus every scope that fingerprinted the claim's data. So neither a search spread over one-entry
-scopes nor a mined winner re-run alone in a fresh scope shrinks the correction.
+Verdicts:
+- REJECTED: any verifier failed.
+- VERIFIED: every verifier was measured and passed.
+- VERIFIED_PARTIAL: none failed; ``ledger_provenance`` and ``multiple_testing`` passed, and so did
+  at least one other verifier that reads the ledger.
+- INCOMPLETE: anything else.
+Parameters, plausibility values and equation likelihoods are declared by the producer. Those
+verifiers can reject a claim but never help lift it above INCOMPLETE.
 
-Verdicts: any FAIL is REJECTED. VERIFIED needs every verifier measured (at least
-``min_measured``). VERIFIED_PARTIAL needs ``min_measured`` and both mandatory results measured:
-``ledger_provenance`` and ``multiple_testing``, which passes only when a significance check (Holm
-or Bonferroni over the ledger p, deflated Sharpe, or SPA) ran and passed. A claim with nothing
-tested is therefore INCOMPLETE. A verifier with any missing check is NOT_MEASURED, never a pass.
-Otherwise INCOMPLETE, with what is missing listed. Significance is graded at the claim's alpha,
-capped at ``POLICY_ALPHA``; fail-to-reject tests (KPSS, CUSUM, QLR) use the policy alpha.
-
-Some inputs are only declared by the producer and cannot be checked against the ledger: fitted
-parameters and profiles, plausibility values and equation log-likelihoods. Those verifiers can
-reject a claim, but no verdict above INCOMPLETE is reachable without the mandatory, ledger-backed
-significance check.
+A claim whose ``produced_by`` names a verifier is refused. That guard goes by name only; the real
+separation is that verifiers never call the producer's code.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
-from typing import Any, Iterable
+from dataclasses import dataclass
+from typing import Any
 
 from src.verifiers.core import CheckResult, VerificationStatus
 
 from .claim import POLICY_ALPHA, Claim, alpha_ok
 from .ledger import LedgerRegistry
-from .verifiers import DEFAULT_VERIFIERS, NetworkResult
+from .verifiers import DEFAULT_VERIFIERS, Evidence, NetworkResult
 
 PROVENANCE = "ledger_provenance"
-MANDATORY = (PROVENANCE, "multiple_testing")
+MANDATORY = frozenset({PROVENANCE, "multiple_testing"})
+LEDGER_BACKED = frozenset({"statistical_power", "stationarity", "structural_break", "baseline_dominance"})
 
 
 class SelfGradingError(PermissionError):
-    pass
+    """A producer tried to grade its own claim."""
 
 
 @dataclass(frozen=True)
@@ -62,47 +53,30 @@ class NetworkReport:
 
 
 class VerifierNetwork:
-    def __init__(self, verifiers: Iterable[Any] | None = None, *, registry: LedgerRegistry | None = None,
-                 min_measured: int = 3) -> None:
-        self.verifiers = tuple(verifiers or DEFAULT_VERIFIERS)
-        names = [v.name for v in self.verifiers] + [PROVENANCE]
-        if len(set(names)) != len(names):
-            raise ValueError("verifier names must be unique")
+    def __init__(self, registry: LedgerRegistry | None = None) -> None:
         self.registry = registry
-        self.min_measured = min_measured
+        self.verifiers = DEFAULT_VERIFIERS
 
     @property
     def names(self) -> tuple[str, ...]:
-        return tuple(v.name for v in self.verifiers) + (PROVENANCE,)
+        return (PROVENANCE, *(v.name for v in self.verifiers))
 
-    def _provenance(self, claim: Claim) -> tuple[Claim, NetworkResult]:
-        """Swap in the harness's ledger for the claim's scope and check where the claim's data was seen."""
-        if self.registry is None:
-            return replace(claim, ledger=None), NetworkResult.not_measured(
-                PROVENANCE, "a harness ledger registry (a ledger the claim carries is not trusted)")
-        ledger = self.registry.get(claim.scope)
-        checks: list[CheckResult] = []
-        if claim.ledger is not None:
-            ok = claim.ledger is ledger
-            checks.append(CheckResult("ledger_is_registered", ok, "the claim's ledger " + ("is" if ok else "is not")
-                                      + f" the registry's ledger for scope {claim.scope!r}", {"scope": claim.scope}))
+    def _evidence(self, claim: Claim) -> tuple[Evidence | None, NetworkResult]:
+        ledger = self.registry.get(claim.scope) if self.registry is not None else None
         if ledger is None:
-            return replace(claim, ledger=None), NetworkResult.of(
-                PROVENANCE, checks, [f"a registered ledger for scope {claim.scope!r}"])
-        fps = ledger.fingerprint_sets.get(claim.claim_id, set())
-        if not fps:
-            return replace(claim, ledger=ledger), NetworkResult.of(
-                PROVENANCE, checks, ["the ledger's data fingerprint for the claim (needed to trace re-runs across scopes)"])
-        related = self.registry.related(claim.scope, fps)
-        n_total = self.registry.n_hypotheses(related)
-        checks.append(CheckResult("registered_scope", True,
-                                  f"ledger for scope {claim.scope!r} (family {ledger.family!r}) from the registry; "
-                                  f"N = {n_total} across {len(related)} related scope(s)",
-                                  {"scope": claim.scope, "family": ledger.family, "related": related,
-                                   "n_hypotheses": n_total, "digest": ledger.digest()[:16]}))
-        declared = max(claim.n_hypotheses_declared or 0, n_total)
-        return (replace(claim, ledger=ledger, n_hypotheses_declared=declared),
-                NetworkResult.of(PROVENANCE, checks))
+            return None, NetworkResult.not_measured(PROVENANCE, f"a ledger the harness registered for scope {claim.scope!r}")
+        if claim.claim_id not in ledger:
+            return None, NetworkResult.of(PROVENANCE, [CheckResult(
+                "recorded", False, "the claim is not a hypothesis the harness recorded in this scope", {"scope": claim.scope})])
+        related = self.registry.related(ledger.scope)
+        ledgers = self.registry.ledgers(related)
+        still_open = [L.scope for L in ledgers if not L.closed]
+        if still_open:
+            return None, NetworkResult.not_measured(PROVENANCE, "the end of the search: still open in " + ", ".join(still_open[:5]))
+        n = max(sum(L.n_hypotheses for L in ledgers), claim.declared_hypotheses)
+        return Evidence(ledger, n), NetworkResult.of(PROVENANCE, [CheckResult(
+            "registered_scope", True, f"N = {n} over {len(related)} related scope(s)",
+            {"scope": ledger.scope, "family": ledger.family, "related": related, "n_hypotheses": n, "digest": ledger.digest()[:16]})])
 
     def run(self, claim: Claim) -> NetworkReport:
         if type(claim) is not Claim:
@@ -111,18 +85,14 @@ class VerifierNetwork:
             raise ValueError(f"alpha {claim.alpha} is looser than the policy alpha {POLICY_ALPHA}")
         if claim.produced_by in self.names:
             raise SelfGradingError(f"{claim.produced_by} produced this claim and may not verify it")
-        claim, provenance = self._provenance(claim)
-        results = (provenance,) + tuple(v.verify(claim) for v in self.verifiers)
-        statuses = [r.status for r in results]
-        measured = sum(s != VerificationStatus.NOT_MEASURED for s in statuses)
-        by = {r.verifier: r.status for r in results}
-        mandatory_ok = all(by.get(m, VerificationStatus.NOT_MEASURED) != VerificationStatus.NOT_MEASURED
-                           for m in MANDATORY)
-        if VerificationStatus.FAIL in statuses:
+        evidence, provenance = self._evidence(claim)
+        results = (provenance, *(v.verify(claim, evidence) for v in self.verifiers))
+        passed = {r.verifier for r in results if r.status == VerificationStatus.PASS}
+        if any(r.status == VerificationStatus.FAIL for r in results):
             verdict = "REJECTED"
-        elif measured >= self.min_measured and measured == len(statuses):
+        elif len(passed) == len(results):
             verdict = "VERIFIED"
-        elif measured >= self.min_measured and mandatory_ok:
+        elif MANDATORY <= passed and passed & LEDGER_BACKED:
             verdict = "VERIFIED_PARTIAL"
         else:
             verdict = "INCOMPLETE"

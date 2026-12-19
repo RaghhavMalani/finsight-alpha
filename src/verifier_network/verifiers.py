@@ -1,7 +1,8 @@
-"""The eight independent verifiers. Each reads a Claim and grades one property of it.
+"""The eight independent verifiers. Each grades one property of a claim.
 
-Status: PASS when every check passes, FAIL when any fails, NOT_MEASURED when an input the
-verifier needs is absent (the result names it). No verifier calls the producer's code.
+Status: PASS when every check passes, FAIL when any fails, NOT_MEASURED when an input is absent
+(the result names it). Data comes from the harness's ledger, through ``Evidence``; no verifier
+reads a producer's copy of it or calls the producer's code.
 """
 
 from __future__ import annotations
@@ -18,7 +19,20 @@ from src.verifiers.core import CheckResult, VerificationStatus
 
 from . import stats
 from .claim import POLICY_ALPHA, Claim, Parameter
-from .ledger import fingerprint
+from .ledger import TrialLedger
+
+
+@dataclass(frozen=True)
+class Evidence:
+    """The harness's ledger for a claim's scope, and N over every related scope."""
+
+    ledger: TrialLedger
+    n_hypotheses: int
+
+    @property
+    def outside(self) -> int:
+        """Bonferroni factor for the tries a within-scope correction does not see."""
+        return 1 + max(0, self.n_hypotheses - self.ledger.n_hypotheses)
 
 
 @dataclass(frozen=True)
@@ -53,288 +67,177 @@ class NetworkResult:
         return out
 
 
-def _f(x: float) -> float:
-    return float(f"{x:.6g}")
-
-
-def _horizon(c: Claim, n: int) -> tuple[int | None, str | None]:
-    """The loss horizon the harness recorded for the claim's scope, never the claim's own.
-    It must leave at least four origins per lag, or HAC and the SPA bootstrap degenerate."""
-    if c.ledger is None:
-        return None, "a ledger recording the loss horizon"
-    h = c.ledger.loss_horizon
-    if h > max(1, n // 4):
-        return None, f"a loss horizon (ledger: {h}) of at most a quarter of the {n} origins"
-    return h, None
-
-
-def _data_matches(c: Claim, code: str, what: str, data: Any) -> tuple[list[CheckResult], list[str]]:
-    """The claim's own data must be one the harness fingerprinted for this hypothesis."""
-    if c.ledger is None:
-        return [], [f"a ledger fingerprint of the claim's {what}"]
-    want = c.ledger.fingerprint_sets.get(c.claim_id)
-    if not want:
-        return [], [f"the ledger's fingerprint of the claim's {what}"]
-    ok = fingerprint(data) in want
-    return [CheckResult(code, ok, f"the claim's {what} " + ("match" if ok else "differ from")
-                        + " the data the ledger fingerprinted", {"recorded": len(want)})], []
-
-
-def _baselines_match(c: Claim) -> tuple[list[CheckResult], list[str]]:
-    """The claim's baselines must be exactly the baselines the harness fingerprinted in the ledger:
-    the same names (none left out, none added) and the same per-origin losses."""
-    L = c.ledger
-    if L is None:
-        return [], ["a ledger that recorded the baselines"]
-    want = L.baselines
-    if not want:
-        return [], ["baseline losses recorded in the ledger (a producer's baselines alone are not graded)"]
-    got = {k: fingerprint(v) for k, v in (c.baseline_losses or {}).items()}
-    same = got == want
-    return [CheckResult("baselines_match_ledger", same,
-                        f"{len(got)} baselines " + ("match" if same else "differ from")
-                        + f" the {len(want)} the ledger recorded", {"supplied": sorted(got), "ledger": sorted(want)})], []
+def _f(x: float) -> float | None:
+    return float(f"{x:.6g}") if math.isfinite(x) else None
 
 
 # ----------------------------------------------------------------------------- power
 @dataclass(frozen=True)
 class StatisticalPower:
-    """Power of a two-sided mean test at the declared smallest effect of interest (SESOI).
+    """Power of a two-sided mean test at the smallest effect the harness fixed before the search.
 
-    Observed-effect ("post-hoc") power is never used. The declared n may not exceed the sample the
-    ledger recorded for the claim. A null claim additionally needs its minimum detectable effect at
-    80% power to be no larger than the SESOI.
+    Observed-effect ("post-hoc") power is never used. Overlapping forecasts count once per horizon.
+    A null claim also needs its minimum detectable effect to be no larger than that smallest effect.
     """
 
     min_power: float = 0.80
     min_n: int = 30
     name: str = "statistical_power"
 
-    def verify(self, c: Claim) -> NetworkResult:
-        missing = [k for k in ("n_obs", "smallest_effect_of_interest") if getattr(c, k) is None]
+    def verify(self, c: Claim, e: Evidence | None = None) -> NetworkResult:
+        if e is None:
+            return NetworkResult.not_measured(self.name, "a registered ledger")
+        data = e.ledger.get(c.claim_id, "returns")
+        data = e.ledger.get(c.claim_id, "losses") if data is None else data
+        missing = [k for k, v in (("the ledger's returns or losses", data), ("the ledger's smallest effect", e.ledger.smallest_effect))
+                   if v is None]
         if missing:
             return NetworkResult.not_measured(self.name, *missing)
-        n, d = int(c.n_obs), abs(float(c.smallest_effect_of_interest))
-        recorded = c.ledger.n_obs.get(c.claim_id) if c.ledger is not None else None
-        if recorded is None:
-            return NetworkResult.not_measured(self.name, "the sample size the ledger recorded for the claim")
-        if n > recorded:
-            return NetworkResult.of(self.name, [CheckResult(
-                "n_obs_matches_ledger", False, f"declared n = {n}; the ledger recorded {recorded}",
-                {"declared": n, "ledger": recorded})])
+        n, d = len(data) // e.ledger.loss_horizon, float(e.ledger.smallest_effect)
         z = sps.norm.ppf(1 - c.alpha / 2)
         power = float(sps.norm.cdf(d * math.sqrt(n) - z) + sps.norm.cdf(-d * math.sqrt(n) - z))
-        mde = float((z + sps.norm.ppf(self.min_power)) / math.sqrt(n))
-        checks = [
-            CheckResult("min_sample", n >= self.min_n, f"n = {n} against a minimum of {self.min_n}", {"n": n}),
-            CheckResult("power_at_sesoi", power >= self.min_power,
-                        f"power {_f(power)} at SESOI {_f(d)} (needs {self.min_power})",
-                        {"power": _f(power), "sesoi": d, "alpha": c.alpha}),
-        ]
+        checks = [CheckResult("min_sample", n >= self.min_n, f"{n} independent observations, minimum {self.min_n}", {"n": n}),
+                  CheckResult("power", power >= self.min_power, f"power {_f(power)} at {_f(d)} sd (needs {self.min_power})",
+                              {"power": _f(power), "smallest_effect": d, "alpha": c.alpha})]
         if c.direction == "null":
-            checks.append(CheckResult("null_mde", mde <= d, f"MDE {_f(mde)} vs SESOI {_f(d)}: a null result "
-                                      "only counts if an effect of interest would have been seen",
-                                      {"mde": _f(mde)}))
+            mde = float((z + sps.norm.ppf(self.min_power)) / math.sqrt(n)) if n else math.inf
+            checks.append(CheckResult("null_mde", mde <= d, f"smallest detectable effect {_f(mde)} against {_f(d)}", {"mde": _f(mde)}))
         return NetworkResult.of(self.name, checks)
 
 
 # ----------------------------------------------------------------------------- multiple testing
 @dataclass(frozen=True)
 class MultipleTesting:
-    """Reads N_hypotheses from the search ledger and grades the claim after correction.
+    """The claim survives correction for every hypothesis tried.
 
-    Nothing the producer supplies alone can shrink a correction:
-    - the family for Holm and BH is the ledger's recorded p-values, used only when the ledger has
-      one for every hypothesis and the claim's own p matches its entry; otherwise Bonferroni with N;
-    - a producer-supplied ``family_p_values`` is only cross-checked against the ledger;
-    - a ledger is required whenever a search statistic is graded, and a claim missing from it fails;
-    - the Sharpe is recomputed from ``returns`` and must match the claimed one and the ledger's;
-      SR0 uses the ledger's recorded trial Sharpes, one per hypothesis. Fewer, or zero dispersion
-      across N > 1 trials, is missing, never read as SR0 = 0;
-    - SPA / Reality Check needs a loss column for every hypothesis.
-    A check whose inputs are short is listed in ``missing``, never passed.
+    Every statistic the ledger holds for the hypothesis is graded and all must pass, so a failing
+    one cannot be left out:
+    - p-value: Holm if the ledger holds one for all N, otherwise Bonferroni;
+    - returns: the deflated Sharpe, and a dependence-robust mean test times N;
+    - losses: Diebold-Mariano against every baseline times N, and SPA over every model tried.
+    A null claim ("no effect") is supported by an equivalence test, never by a large p-value.
     """
 
-    fdr: float = 0.10
-    dsr_min: float = 0.95
-    spa_block: int = 20
     spa_reps: int = 2000
     name: str = "multiple_testing"
 
-    def verify(self, c: Claim) -> NetworkResult:
-        L = c.ledger
-        ledger_n = L.n_hypotheses if L is not None else None
-        counts = [x for x in (ledger_n, c.n_hypotheses_declared,
-                              len(c.family_p_values) if c.family_p_values else None) if x is not None]
-        if not counts:
-            return NetworkResult.not_measured(self.name, "ledger or n_hypotheses_declared")
-        n = max(counts)
-        # SPA and the deflated Sharpe correct within the scope's own ledger. Every hypothesis of the
-        # related scopes (or a larger declared count) outside it is paid for by a Bonferroni factor.
-        outside = 1 + max(0, n - (ledger_n or 0))
+    def verify(self, c: Claim, e: Evidence | None = None) -> NetworkResult:
+        if e is None:
+            return NetworkResult.not_measured(self.name, "a registered ledger")
+        p, returns, losses = (e.ledger.get(c.claim_id, k) for k in ("p_value", "returns", "losses"))
         checks: list[CheckResult] = []
         missing: list[str] = []
-        ledger_p = L.p_values if L is not None else {}
-        ledger_sr = L.sharpes if L is not None else {}
-        ledger_fps = L.fingerprint_sets if L is not None else {}
-        evaluated = L.evaluated if L is not None else set()
-        if L is None:
-            missing.append("a search ledger (a declared count alone cannot be checked)")
-        else:
-            known = {e["config"] for e in L.entries}
-            checks.append(CheckResult("claim_in_ledger", c.claim_id in known,
-                                      f"claim {c.claim_id[:40]!r} " + ("is" if c.claim_id in known else "is not")
-                                      + " a recorded hypothesis", {"ledger": ledger_n}))
-        if ledger_n is not None and c.n_hypotheses_declared is not None:
-            checks.append(CheckResult("ledger_count", c.n_hypotheses_declared >= ledger_n,
-                                      f"declared {c.n_hypotheses_declared} hypotheses; the ledger counted {ledger_n}",
-                                      {"declared": c.n_hypotheses_declared, "ledger": ledger_n}))
-
-        def matches_ledger(code: str, what: str, data: Any) -> None:
-            if L is None:
-                return  # already missing: a ledger
-            ch, mi = _data_matches(c, code, what, data)
-            checks.extend(ch)
-            missing.extend(mi)
-
-        if c.family_p_values is not None and ledger_p:
-            same = set(c.family_p_values) == set(ledger_p) and all(
-                math.isclose(float(c.family_p_values[k]), ledger_p[k], rel_tol=1e-9, abs_tol=1e-12) for k in ledger_p)
-            checks.append(CheckResult("family_matches_ledger", same,
-                                      "supplied family p-values " + ("match" if same else "differ from") + " the ledger",
-                                      {"supplied": len(c.family_p_values), "ledger": len(ledger_p)}))
-        if c.p_value is not None and L is not None:
-            own = ledger_p.get(c.claim_id)
-            if own is None:
-                missing.append("the ledger's p-value for this claim (a producer's p alone is not graded)")
-            else:
-                checks.append(CheckResult("p_matches_ledger",
-                                          math.isclose(own, float(c.p_value), rel_tol=1e-9, abs_tol=1e-12),
-                                          f"claimed p {_f(c.p_value)}; the ledger recorded {_f(own)}",
-                                          {"claimed": c.p_value, "ledger": own}))
-                if evaluated <= set(ledger_p) and len(ledger_p) >= n:
-                    adj = stats.holm(ledger_p)[c.claim_id]
-                    q = stats.bh_qvalues(ledger_p)[c.claim_id]
-                    basis = f"Holm across the ledger's {len(ledger_p)} recorded p-values"
-                else:
-                    adj, q = min(1.0, own * n), None
-                    basis = f"Bonferroni with N = {n} (the ledger does not hold every hypothesis's p)"
-                checks.append(CheckResult("fwer", adj < c.alpha, f"adjusted p {_f(adj)} ({basis})",
-                                          {"raw_p": c.p_value, "adjusted_p": _f(adj), "n_hypotheses": n}))
-                if q is not None:
-                    checks.append(CheckResult("fdr", q < self.fdr, f"BH q {_f(q)} against {self.fdr}", {"q": _f(q)}))
-        if c.sharpe is not None:
-            if c.returns is None or len(c.returns) < 3:
-                missing.append("returns of the selected trial (the Sharpe is recomputed from them)")
-            else:
-                r = np.asarray(c.returns, dtype=float)
-                sr = float(r.mean() / r.std(ddof=1))
-                checks.append(CheckResult("sharpe_matches_returns",
-                                          abs(sr - float(c.sharpe)) <= max(0.01 * abs(sr), 1e-6),
-                                          f"claimed per-period Sharpe {_f(c.sharpe)}; recomputed {_f(sr)}",
-                                          {"claimed": _f(c.sharpe), "recomputed": _f(sr)}))
-                matches_ledger("returns_match_ledger", "returns", r)  # catches tiled or trimmed returns
-                own = ledger_sr.get(c.claim_id)
-                if own is not None:
-                    checks.append(CheckResult("sharpe_matches_ledger", abs(own - sr) <= max(0.01 * abs(sr), 1e-6),
-                                              f"recomputed Sharpe {_f(sr)}; the ledger recorded {_f(own)}",
-                                              {"ledger": _f(own), "recomputed": _f(sr)}))
-                if c.trial_sharpes is not None and ledger_sr:
-                    supplied = sorted(float(x) for x in c.trial_sharpes)
-                    same = len(supplied) == len(ledger_sr) and all(
-                        math.isclose(a, b, rel_tol=1e-9, abs_tol=1e-12) for a, b in zip(supplied, sorted(ledger_sr.values())))
-                    checks.append(CheckResult("trial_sharpes_match_ledger", same,
-                                              "supplied trial Sharpes " + ("match" if same else "differ from") + " the ledger",
-                                              {"supplied": len(supplied), "ledger": len(ledger_sr)}))
-                trials = [ledger_sr[k] for k in sorted(evaluated) if k in ledger_sr]
-                lacking = sorted(evaluated - set(ledger_sr))
-                if L is None:
-                    pass  # already missing: a ledger
-                elif lacking:
-                    missing.append(f"a recorded Sharpe for every evaluated hypothesis ({len(lacking)} lack one)")
-                elif ledger_n > 1 and len(trials) < 2:
-                    missing.append("at least two recorded trial Sharpes for a search of N > 1")
-                elif ledger_n > 1 and float(np.var(trials, ddof=1)) <= 0:
-                    missing.append("dispersion of the trial Sharpes (all identical across N > 1 trials)")
-                else:
-                    # Variance from every evaluated trial; N counts failed fits too (conservative).
-                    ds = stats.deflated_sharpe(sr, trials or [sr], ledger_n, r)
-                    dsr = 1.0 - min(1.0, (1.0 - ds["dsr"]) * outside)
-                    checks.append(CheckResult("deflated_sharpe", dsr >= self.dsr_min,
-                                              f"deflated Sharpe {_f(dsr)}; SR0 {_f(ds['sr0'])} per period over the "
-                                              f"scope's N = {ledger_n}, Bonferroni factor {outside} for N = {n}",
-                                              {k_: _f(v) for k_, v in ds.items()}
-                                              | {"dsr_adjusted": _f(dsr), "outside_factor": outside, "n_hypotheses": n}))
-        if c.model_losses is not None:
-            matches_ledger("losses_match_ledger", "per-origin losses", c.model_losses)
-        if c.trial_losses is not None:
-            cols = np.asarray(c.trial_losses, dtype=float)
-            if cols.ndim != 2 or cols.shape[1] < 1:
-                missing.append("trial_losses as an (origins, trials) matrix")
-            elif not c.baseline_losses:
-                missing.append("baseline_losses (SPA compares every tried model with the best naive baseline)")
-            elif L is not None:
-                lacking = sorted(k for k in evaluated if not ledger_fps.get(k))
-                if lacking:
-                    missing.append(f"a loss fingerprint for every evaluated hypothesis ({len(lacking)} lack one)")
-                else:
-                    owner = {fp: k for k in evaluated for fp in ledger_fps[k]}
-                    mapped = [owner.get(fingerprint(cols[:, j])) for j in range(cols.shape[1])]
-                    same = None not in mapped and len(set(mapped)) == len(mapped) == len(evaluated)
-                    checks.append(CheckResult("loss_columns_match_ledger", same,
-                                              f"{cols.shape[1]} loss columns " + ("are" if same else "are not")
-                                              + f" exactly the {len(evaluated)} evaluated trials in the ledger",
-                                              {"columns": int(cols.shape[1]), "evaluated": len(evaluated)}))
-                    b_checks, b_missing = _baselines_match(c)
-                    checks += b_checks
-                    missing += b_missing
-                    h, h_missing = _horizon(c, cols.shape[0])
-                    if h_missing:
-                        missing.append(h_missing)
-                    best = int(np.argmin(cols.mean(axis=0)))
-                    is_best = same and mapped[best] == c.claim_id
-                    if same and not is_best:
-                        # SPA tests the family's best model; it cannot approve another one.
-                        missing.append("SPA evidence for this model: it is not the lowest-loss model tried, "
-                                       "and SPA tests only that one")
-                    if same and is_best and h is not None and b_checks and all(k.passed for k in b_checks):
-                        base = min(c.baseline_losses.values(), key=lambda a: float(np.mean(a)))
-                        block = min(max(self.spa_block, h), max(1, cols.shape[0] // 4))
-                        p = stats.spa_pvalue(base, cols, block=block, reps=self.spa_reps)
-                        adj = min(1.0, p * outside)
-                        checks.append(CheckResult("spa", adj < c.alpha, f"SPA p {_f(p)} over {cols.shape[1]} tried "
-                                                  f"models; {_f(adj)} after a factor {outside} for N = {n}",
-                                                  {"spa_p": _f(p), "spa_p_adjusted": _f(adj), "outside_factor": outside,
-                                                   "n_hypotheses": n, "models": int(cols.shape[1]), "block": block}))
-        significance = {"fwer", "deflated_sharpe", "spa"}
-        if not significance & {k.code for k in checks}:
-            # Bookkeeping checks alone (counts, ledger matches) never make a pass: a significance
-            # check must have run, for a search of any size.
-            missing.append(f"a significance check (a ledger p with Holm/Bonferroni, deflated Sharpe or SPA) "
-                           f"over N = {n}")
+        if c.direction == "null":
+            self._null(c, e, p, returns, losses, checks, missing)
+            return NetworkResult.of(self.name, checks, missing)
+        if p is not None:
+            checks.append(self._p_value(c, e, p))
+        if returns is not None:
+            self._returns(c, e, returns, checks, missing)
+        if losses is not None:
+            self._losses(c, e, losses, checks, missing)
+        if p is None and returns is None and losses is None:
+            missing.append("a recorded p-value, returns or losses to test")
         return NetworkResult.of(self.name, checks, missing)
+
+    @staticmethod
+    def _p_value(c: Claim, e: Evidence, p: float) -> CheckResult:
+        family, n = e.ledger.values("p_value"), e.n_hypotheses
+        if len(family) == n:
+            adj, how = stats.holm(family)[c.claim_id], "Holm"
+        else:
+            adj, how = min(1.0, p * n), "Bonferroni"
+        return CheckResult("fwer", adj < c.alpha, f"adjusted p {_f(adj)} ({how}, N = {n})",
+                           {"raw_p": p, "adjusted_p": _f(adj), "method": how, "n_hypotheses": n,
+                            "bh_q": _f(stats.bh_qvalues(family)[c.claim_id])})
+
+    @staticmethod
+    def _returns(c: Claim, e: Evidence, r: np.ndarray, checks: list[CheckResult], missing: list[str]) -> None:
+        h, n = e.ledger.loss_horizon, e.n_hypotheses
+        trials = {k: stats.sharpe(v) for k, v in e.ledger.values("returns").items()}
+        lacking = len(e.ledger.evaluated) - len(trials)
+        if not stats.enough_origins(len(r), h):
+            missing.append(f"at least {max(50, 20 * h)} returns (the ledger holds {len(r)})")
+        elif not math.isfinite(trials[c.claim_id]):
+            missing.append("returns that vary")
+        elif lacking:
+            missing.append(f"returns for every evaluated hypothesis ({lacking} lack them)")
+        else:
+            d = stats.deflated_sharpe(r, [x for x in trials.values() if math.isfinite(x)], e.ledger.n_hypotheses)
+            p_dsr = min(1.0, (1.0 - d["dsr"]) * e.outside)
+            checks.append(CheckResult("deflated_sharpe", p_dsr < c.alpha, f"1 - deflated Sharpe = {_f(p_dsr)}, N = {n}",
+                                      {k: _f(v) for k, v in d.items()} | {"p_adjusted": _f(p_dsr), "n_hypotheses": n}))
+            t = stats.mean_test(r, h)
+            p_mean = min(1.0, float(sps.t.sf(t["stat"], t["df"])) * n)
+            checks.append(CheckResult("mean_return", p_mean < c.alpha, f"mean return p {_f(p_mean)} after Bonferroni, N = {n}",
+                                      {"p_adjusted": _f(p_mean), "stat": _f(t["stat"]), "df": t["df"], "n_hypotheses": n}))
+
+    def _losses(self, c: Claim, e: Evidence, m: np.ndarray, checks: list[CheckResult], missing: list[str]) -> None:
+        h, n, baselines, tried = e.ledger.loss_horizon, e.n_hypotheses, e.ledger.baselines, e.ledger.values("losses")
+        lacking = len(e.ledger.evaluated) - len(tried)
+        if not baselines:
+            missing.append("baseline losses in the ledger")
+        elif not stats.enough_origins(len(m), h):
+            missing.append(f"at least {max(50, 20 * h)} origins at horizon {h} (the ledger holds {len(m)})")
+        elif lacking:
+            missing.append(f"losses for every evaluated hypothesis ({lacking} lack them)")
+        else:
+            worst = max(_dm_p(m, b, h) for b in baselines.values())
+            p_dm = min(1.0, worst * n)
+            checks.append(CheckResult("beats_baselines", p_dm < c.alpha,
+                                      f"Diebold-Mariano p {_f(p_dm)} against the hardest baseline after Bonferroni, N = {n}",
+                                      {"p_adjusted": _f(p_dm), "n_hypotheses": n}))
+            best = min(baselines.values(), key=lambda a: float(a.mean()))
+            p_spa = min(1.0, e.outside * stats.spa_pvalue(best, np.column_stack(list(tried.values())),
+                                                          block=min(max(20, h), len(m) // 4), reps=self.spa_reps))
+            checks.append(CheckResult("spa", p_spa < c.alpha, f"SPA p {_f(p_spa)} that none of the {len(tried)} models beats the best baseline",
+                                      {"p_adjusted": _f(p_spa), "models": len(tried), "n_hypotheses": n}))
+
+    @staticmethod
+    def _null(c: Claim, e: Evidence, p: float | None, r: np.ndarray | None, losses: np.ndarray | None,
+              checks: list[CheckResult], missing: list[str]) -> None:
+        if p is not None:
+            checks.append(CheckResult("no_evidence_against", p >= POLICY_ALPHA, f"recorded p {_f(p)} for an effect", {"p": p}))
+        if losses is not None:
+            missing.append("an equivalence test for losses (only returns have one)")
+        if r is None or e.ledger.smallest_effect is None:
+            missing.append("returns and a smallest effect in the ledger: a large p-value alone does not show there is no effect")
+        elif not stats.enough_origins(len(r), e.ledger.loss_horizon) or not math.isfinite(stats.sharpe(r)):
+            missing.append(f"at least {max(50, 20 * e.ledger.loss_horizon)} returns that vary")
+        else:
+            q = stats.equivalence(r, e.ledger.smallest_effect, e.ledger.loss_horizon)
+            adj = min(1.0, q["p"] * e.n_hypotheses)
+            checks.append(CheckResult("equivalence", adj < c.alpha,
+                                      f"p {_f(adj)} that the mean is as large as {_f(q['bound'])}, N = {e.n_hypotheses}",
+                                      {k: _f(v) for k, v in q.items()} | {"p_adjusted": _f(adj), "n_hypotheses": e.n_hypotheses}))
+
+
+def _dm_p(model: np.ndarray, baseline: np.ndarray, horizon: int) -> float:
+    """Identical losses have no test statistic; they are no improvement, so p = 1."""
+    p = stats.diebold_mariano(model, baseline, horizon)["p"]
+    return p if math.isfinite(p) else 1.0
 
 
 # ----------------------------------------------------------------------------- identifiability
 @dataclass(frozen=True)
 class ParameterIdentifiability:
-    """A parameter is identified when it is off its estimator box, has a finite SE and a
-    bounded profile-likelihood interval (cutoff chi2(1)/2 = 1.92, as in D0.4.1)."""
+    """Every parameter is off each bound it declares and has a finite SE or a bounded profile
+    interval (cutoff chi2(1)/2 = 1.92, as in D0.4.1)."""
 
     bound_tol: float = 1e-3
     name: str = "parameter_identifiability"
 
     def _checks(self, p: Parameter) -> list[CheckResult]:
         out = []
-        if p.lower_bound is not None and p.upper_bound is not None:
-            width = p.upper_bound - p.lower_bound
-            gap = min(p.estimate - p.lower_bound, p.upper_bound - p.estimate)
-            out.append(CheckResult(f"interior:{p.name}", gap > self.bound_tol * width,
+        lo, hi = p.lower_bound, p.upper_bound
+        gaps = [g for g in (None if lo is None else p.estimate - lo, None if hi is None else hi - p.estimate) if g is not None]
+        if gaps:
+            gap, scale = min(gaps), sum(gaps) if len(gaps) == 2 else max(1.0, abs(hi if lo is None else lo))
+            out.append(CheckResult(f"interior:{p.name}", gap > self.bound_tol * scale,
                                    f"{p.name} = {_f(p.estimate)} in [{p.lower_bound}, {p.upper_bound}]",
                                    {"estimate": _f(p.estimate), "gap": _f(gap)}))
         if p.se is not None:
-            out.append(CheckResult(f"finite_se:{p.name}", math.isfinite(p.se) and p.se > 0,
-                                   f"{p.name} SE {p.se}", {"se": p.se}))
+            out.append(CheckResult(f"finite_se:{p.name}", math.isfinite(p.se) and p.se > 0, f"{p.name} SE {_f(p.se)}", {"se": _f(p.se)}))
         if p.profile_grid is not None and p.profile_loglik is not None:
             ll = np.asarray(p.profile_loglik, dtype=float)
             grid = np.asarray(p.profile_grid, dtype=float)
@@ -351,75 +254,64 @@ class ParameterIdentifiability:
                                    {"cutoff": PROFILE_CUTOFF}))
         return out
 
-    def verify(self, c: Claim) -> NetworkResult:
+    def verify(self, c: Claim, e: Evidence | None = None) -> NetworkResult:
         if not c.parameters:
             return NetworkResult.not_measured(self.name, "parameters")
-        checks = [chk for p in c.parameters for chk in self._checks(p)]
-        if not checks:
-            return NetworkResult.not_measured(self.name, "bounds, se or profile for any parameter")
-        return NetworkResult.of(self.name, checks)
+        missing = [f"an SE or a profile for {p.name}" for p in c.parameters
+                   if p.se is None and (p.profile_grid is None or p.profile_loglik is None)]
+        return NetworkResult.of(self.name, [chk for p in c.parameters for chk in self._checks(p)], missing)
 
 
 # ----------------------------------------------------------------------------- stationarity
+def _series(c: Claim, e: Evidence | None, min_n: int) -> np.ndarray | None:
+    x = e.ledger.get(c.claim_id, "series") if e is not None else None
+    return x if x is not None and len(x) >= min_n and x.std() > 0 else None
+
+
 @dataclass(frozen=True)
 class Stationarity:
     """ADF rejects a unit root and KPSS does not reject level stationarity.
 
-    The series must be one the harness fingerprinted for the claim. ADF (a rejection) uses the
-    claim's alpha; KPSS (stability is *not* rejecting) uses the policy alpha, since a stricter
-    alpha would make it looser. statsmodels clips the KPSS p to [0.01, 0.10].
+    ADF (a rejection) uses the claim's alpha. KPSS passes by *not* rejecting, so it uses the policy
+    alpha: a smaller one would make it looser. statsmodels clips the KPSS p to [0.01, 0.10].
     """
 
-    min_n: int = 50
+    min_n: int = 60
     name: str = "stationarity"
 
-    def verify(self, c: Claim) -> NetworkResult:
-        if c.series is None:
-            return NetworkResult.not_measured(self.name, "series")
-        x = np.asarray(c.series, dtype=float)
-        if len(x) < self.min_n:
-            return NetworkResult.not_measured(self.name, f"series of at least {self.min_n} points")
-        checks, missing = _data_matches(c, "series_matches_ledger", "series", x)
-        if missing or not all(k.passed for k in checks):
-            return NetworkResult.of(self.name, checks, missing)
+    def verify(self, c: Claim, e: Evidence | None = None) -> NetworkResult:
+        x = _series(c, e, self.min_n)
+        if x is None:
+            return NetworkResult.not_measured(self.name, f"a varying series of at least {self.min_n} points in the ledger")
         r = stats.unit_root(x)
-        checks.append(CheckResult("adf", r["adf_p"] < c.alpha, f"ADF p {_f(r['adf_p'])} (unit root rejected below alpha)",
-                                  {"adf_p": _f(r["adf_p"])}))
-        # A fail-to-reject test: a smaller alpha would be looser, so it is graded at the policy alpha.
-        checks.append(CheckResult("kpss", r["kpss_p"] > POLICY_ALPHA,
-                                  f"KPSS p {_f(r['kpss_p'])} (stationarity kept above {POLICY_ALPHA}; p clipped to [0.01, 0.10])",
-                                  {"kpss_p": _f(r["kpss_p"])}))
-        return NetworkResult.of(self.name, checks)
+        return NetworkResult.of(self.name, [
+            CheckResult("adf", r["adf_p"] < c.alpha, f"ADF p {_f(r['adf_p'])}", {"adf_p": _f(r["adf_p"])}),
+            CheckResult("kpss", r["kpss_p"] > POLICY_ALPHA, f"KPSS p {_f(r['kpss_p'])} (clipped to [0.01, 0.10])", {"kpss_p": _f(r["kpss_p"])}),
+        ])
 
 
 # ----------------------------------------------------------------------------- structural break
 @dataclass(frozen=True)
 class StructuralBreak:
-    """No break: CUSUM of OLS residuals and the QLR sup-F scan (15% trimming) both accept stability."""
+    """No break in the series' mean or persistence: QLR sup-F (15% trimming) and CUSUM both accept.
+
+    Both tests assume independent errors, so they run on a regression on a constant and the previous
+    value. On a constant alone they call ordinary autocorrelation a break. Both pass by not
+    rejecting and use the policy alpha.
+    """
 
     min_n: int = 60
     name: str = "structural_break"
 
-    def verify(self, c: Claim) -> NetworkResult:
-        if c.series is None:
-            return NetworkResult.not_measured(self.name, "series")
-        y = np.asarray(c.series, dtype=float)
-        x = np.ones((len(y), 1)) if c.regressors is None else np.asarray(c.regressors, dtype=float)
-        if len(y) < self.min_n:
-            return NetworkResult.not_measured(self.name, f"series of at least {self.min_n} points")
-        q = x.shape[1]
-        if q not in stats.QLR_CRIT_5PCT or POLICY_ALPHA != 0.05:
-            return NetworkResult.not_measured(self.name, "QLR critical value for this q at the policy alpha")
-        pre, missing = _data_matches(c, "series_matches_ledger", "series", y)
-        if missing or not all(k.passed for k in pre):
-            return NetworkResult.of(self.name, pre, missing)
-        # Both are fail-to-reject tests, graded at the policy alpha whatever the claim's alpha.
-        sf = stats.sup_f(y, x)
-        crit = stats.QLR_CRIT_5PCT[q]
-        cp = stats.cusum(y, x)
-        return NetworkResult.of(self.name, pre + [
-            CheckResult("qlr", sf["sup_f"] < crit, f"sup-F {_f(sf['sup_f'])} vs 5% critical {crit} (q = {q})",
-                        {"sup_f": _f(sf["sup_f"]), "break_index": sf["break_index"], "critical": crit}),
+    def verify(self, c: Claim, e: Evidence | None = None) -> NetworkResult:
+        s = _series(c, e, self.min_n)
+        if s is None:
+            return NetworkResult.not_measured(self.name, f"a varying series of at least {self.min_n} points in the ledger")
+        y, x = s[1:], np.column_stack([np.ones(len(s) - 1), s[:-1]])
+        sf, crit, cp = stats.sup_f(y, x), stats.QLR_CRIT_5PCT[2], stats.cusum(y, x)
+        return NetworkResult.of(self.name, [
+            CheckResult("qlr", sf["sup_f"] < crit, f"sup-F {_f(sf['sup_f'])} against {crit}",
+                        {"sup_f": _f(sf["sup_f"]), "break_index": sf["break_index"] + 1, "critical": crit}),
             CheckResult("cusum", cp > POLICY_ALPHA, f"CUSUM p {_f(cp)}", {"cusum_p": _f(cp)}),
         ])
 
@@ -427,38 +319,28 @@ class StructuralBreak:
 # ----------------------------------------------------------------------------- baselines
 @dataclass(frozen=True)
 class BaselineDominance:
-    """Lower mean loss than every naive baseline, significant by Diebold–Mariano (HAC, HLN).
+    """Lower mean loss than each naive baseline the harness recorded, by Diebold-Mariano at alpha.
 
-    The model's losses and every baseline's must be the ones the harness fingerprinted in the
-    ledger, so a weakened baseline (or a dropped strong one) cannot be swapped in.
+    This says which baselines are beaten. ``MultipleTesting`` applies the correction for N.
     """
 
     name: str = "baseline_dominance"
 
-    def verify(self, c: Claim) -> NetworkResult:
-        if c.model_losses is None or not c.baseline_losses:
-            return NetworkResult.not_measured(self.name, "model_losses and baseline_losses")
-        checks, missing = _baselines_match(c)
-        m = np.asarray(c.model_losses, dtype=float)
-        ch, mi = _data_matches(c, "model_losses_match_ledger", "per-origin losses", m)
-        checks += ch
-        missing += mi
-        if missing or not all(k.passed for k in checks):
-            return NetworkResult.of(self.name, checks, missing)
-        h, h_missing = _horizon(c, len(m))
-        if h_missing:
-            return NetworkResult.of(self.name, checks, missing + [h_missing])
-        for name, base in sorted(c.baseline_losses.items()):
-            b = np.asarray(base, dtype=float)
-            if b.shape != m.shape:
-                checks.append(CheckResult(f"beats:{name}", False, f"baseline {name} is not aligned with the model losses",
-                                          {"model": list(m.shape), "baseline": list(b.shape)}))
-                continue
-            dm = stats.diebold_mariano(m, b, h)
-            ok = dm["mean_diff"] < 0 and math.isfinite(dm["p"]) and dm["p"] < c.alpha
-            checks.append(CheckResult(f"beats:{name}", ok, f"mean loss diff {_f(dm['mean_diff'])}, DM p {_f(dm['p'])}",
-                                      {k: _f(v) for k, v in dm.items()}))
-        return NetworkResult.of(self.name, checks, missing)
+    def verify(self, c: Claim, e: Evidence | None = None) -> NetworkResult:
+        m = e.ledger.get(c.claim_id, "losses") if e is not None else None
+        if m is None or not e.ledger.baselines:
+            return NetworkResult.not_measured(self.name, "the model's and a baseline's losses in the ledger")
+        if c.direction == "null":
+            return NetworkResult.not_measured(self.name, "an effect claim (a null claim does not say the model is better)")
+        h = e.ledger.loss_horizon
+        if not stats.enough_origins(len(m), h):
+            return NetworkResult.not_measured(self.name, f"at least {max(50, 20 * h)} origins at horizon {h}")
+        checks = []
+        for name, b in sorted(e.ledger.baselines.items()):
+            dm, p = stats.diebold_mariano(m, b, h), _dm_p(m, b, h)
+            checks.append(CheckResult(f"beats:{name}", p < c.alpha, f"mean loss difference {_f(dm['mean_diff'])}, p {_f(p)}",
+                                      {"p": _f(p), "mean_diff": _f(dm["mean_diff"]), "df": dm["df"]}))
+        return NetworkResult.of(self.name, checks)
 
 
 # ----------------------------------------------------------------------------- plausibility
@@ -468,7 +350,7 @@ class EconomicPlausibility:
 
     name: str = "economic_plausibility"
 
-    def verify(self, c: Claim) -> NetworkResult:
+    def verify(self, c: Claim, e: Evidence | None = None) -> NetworkResult:
         if not c.plausibility:
             return NetworkResult.not_measured(self.name, "declared plausibility rules")
         checks = []
@@ -483,26 +365,22 @@ class EconomicPlausibility:
 # ----------------------------------------------------------------------------- complexity
 @dataclass(frozen=True)
 class TheoryComplexity:
-    """Penalise equation size: at most ``max_terms`` terms, and BIC must beat the simpler baseline."""
+    """At most ``max_terms`` terms, and a BIC better than the simpler baseline's."""
 
     max_terms: int = 6
     name: str = "theory_complexity"
 
-    def verify(self, c: Claim) -> NetworkResult:
-        e = c.equation
-        if e is None:
-            return NetworkResult.not_measured(self.name, "equation")
-        bic = e.n_params * math.log(e.n_obs) - 2 * e.loglik
-        checks = [CheckResult("terms", e.n_terms <= self.max_terms, f"{e.n_terms} terms (max {self.max_terms})",
-                              {"n_terms": e.n_terms, "bic": _f(bic)})]
-        if e.baseline_loglik is not None and e.baseline_n_params is not None:
-            base = e.baseline_n_params * math.log(e.n_obs) - 2 * e.baseline_loglik
-            checks.append(CheckResult("bic_vs_baseline", bic < base,
-                                      f"BIC {_f(bic)} vs simpler baseline {_f(base)}",
-                                      {"bic": _f(bic), "baseline_bic": _f(base)}))
-        return NetworkResult.of(self.name, checks)
+    def verify(self, c: Claim, e: Evidence | None = None) -> NetworkResult:
+        q = c.equation
+        if q is None or q.baseline_loglik is None or q.baseline_n_params is None:
+            return NetworkResult.not_measured(self.name, "an equation and the simpler model it must beat")
+        bic = q.n_params * math.log(q.n_obs) - 2 * q.loglik
+        base = q.baseline_n_params * math.log(q.n_obs) - 2 * q.baseline_loglik
+        return NetworkResult.of(self.name, [
+            CheckResult("terms", q.n_terms <= self.max_terms, f"{q.n_terms} terms (maximum {self.max_terms})", {"n_terms": q.n_terms}),
+            CheckResult("bic", bic < base, f"BIC {_f(bic)} against {_f(base)} for the simpler model", {"bic": _f(bic), "baseline_bic": _f(base)}),
+        ])
 
 
 DEFAULT_VERIFIERS = (StatisticalPower(), MultipleTesting(), ParameterIdentifiability(), Stationarity(),
                      StructuralBreak(), BaselineDominance(), EconomicPlausibility(), TheoryComplexity())
-

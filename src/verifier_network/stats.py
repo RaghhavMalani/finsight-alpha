@@ -38,65 +38,75 @@ def bh_qvalues(p: Mapping[str, float]) -> dict[str, float]:
     return out
 
 
-def expected_max_sharpe(trial_sharpes: Sequence[float], n_trials: int) -> float:
-    """SR0: the expected maximum Sharpe of ``n_trials`` skill-less trials (Bailey and López de Prado 2014)."""
+def sharpe(returns: np.ndarray) -> float:
+    """Per-period Sharpe. Returns with no spread have none (NaN), not an infinite one."""
+    sd = float(np.std(returns, ddof=1)) if len(returns) > 1 else 0.0
+    return float(np.mean(returns)) / sd if sd > 1e-12 * max(1.0, float(np.abs(returns).max())) else math.nan
+
+
+def expected_max_sharpe(trial_sharpes: Sequence[float], n_trials: int, t: int) -> float:
+    """SR0: the expected maximum Sharpe of ``n_trials`` skill-less trials (Bailey and López de Prado 2014).
+
+    The spread across trials is never taken as smaller than 1/(t - 1), about what sampling error
+    alone gives. Otherwise padding a search with near-copies of one strategy would shrink SR0.
+    """
     if n_trials < 2:
         return 0.0  # one trial: no selection, nothing to deflate
-    if len(trial_sharpes) < 2:
-        raise ValueError("SR0 needs the Sharpe of at least two trials; missing is not zero")
-    v = float(np.var(np.asarray(trial_sharpes, dtype=float), ddof=1))
-    if v <= 0:
-        return 0.0  # every trial identical: no dispersion to select from
+    v = float(np.var(np.asarray(trial_sharpes, dtype=float), ddof=1)) if len(trial_sharpes) > 1 else 0.0
     z1 = stats.norm.ppf(1 - 1 / n_trials)
     z2 = stats.norm.ppf(1 - 1 / (n_trials * math.e))
-    return math.sqrt(v) * ((1 - EULER_GAMMA) * z1 + EULER_GAMMA * z2)
+    return math.sqrt(max(v, 1 / (t - 1))) * ((1 - EULER_GAMMA) * z1 + EULER_GAMMA * z2)
 
 
-def deflated_sharpe(sharpe: float, trial_sharpes: Sequence[float], n_trials: int, returns: np.ndarray) -> dict[str, float]:
+def deflated_sharpe(returns: np.ndarray, trial_sharpes: Sequence[float], n_trials: int) -> dict[str, float]:
     """Probability that the true Sharpe exceeds SR0, given skew, kurtosis and sample length."""
     r = np.asarray(returns, dtype=float)
-    t = len(r)
+    t, sr = len(r), sharpe(r)
     skew = float(stats.skew(r, bias=False))
     kurt = float(stats.kurtosis(r, fisher=False, bias=False))
-    sr0 = expected_max_sharpe(trial_sharpes, n_trials)
-    denom = 1 - skew * sharpe + (kurt - 1) / 4 * sharpe**2
-    z = (sharpe - sr0) * math.sqrt(t - 1) / math.sqrt(max(denom, 1e-12))
-    return {"dsr": float(stats.norm.cdf(z)), "sr0": sr0, "skew": skew, "kurtosis": kurt, "t": t}
+    sr0 = expected_max_sharpe(trial_sharpes, n_trials, t)
+    z = (sr - sr0) * math.sqrt(t - 1) / math.sqrt(max(1 - skew * sr + (kurt - 1) / 4 * sr**2, 1e-12))
+    return {"dsr": float(stats.norm.cdf(z)), "sharpe": sr, "sr0": sr0, "skew": skew, "kurtosis": kurt, "t": t}
 
 
-def newey_west_var(d: np.ndarray, lags: int) -> float:
-    """Long-run variance with Bartlett weights (positive by construction)."""
-    d = d - d.mean()
+def mean_test(d: np.ndarray, horizon: int = 1) -> dict[str, float]:
+    """Mean of a dependent series with an equal-weighted-cosine long-run variance and t critical values.
+
+    Lazarus, Lewis, Stock and Watson (2018), B = 0.4 n^(2/3) cosine terms, but at most n/(2h): with
+    forecasts that overlap by h origins the low frequencies must be read below 1/h. Newey-West with
+    normal or t(n-1) critical values rejects a true null 9 to 18% of the time here; this, 5 to 6%.
+    """
+    d = np.asarray(d, dtype=float)
     n = len(d)
-    v = float(d @ d) / n
-    for lag in range(1, lags + 1):
-        w = 1 - lag / (lags + 1)
-        v += 2 * w * float(d[lag:] @ d[:-lag]) / n
-    return v
+    terms = max(1, min(int(0.4 * n ** (2 / 3)), n // (2 * horizon)))
+    cosines = math.sqrt(2) * np.cos(math.pi * np.outer(np.arange(1, terms + 1), (np.arange(n) + 0.5) / n))
+    variance = float(((cosines @ d) ** 2).mean()) / n**2
+    mean = float(d.mean())
+    stat = mean / math.sqrt(variance) if variance > 0 else math.nan
+    return {"mean": mean, "se": math.sqrt(variance), "stat": stat, "df": terms}
+
+
+def enough_origins(n: int, horizon: int) -> bool:
+    """Twenty non-overlapping windows and 50 origins: below this the size above was not checked."""
+    return n >= max(50, 20 * horizon)
 
 
 def diebold_mariano(model: np.ndarray, baseline: np.ndarray, horizon: int = 1) -> dict[str, float]:
-    """One-sided DM test that the model's mean loss is lower, with the HLN small-sample correction.
+    """One-sided Diebold-Mariano test that the model's mean loss is lower."""
+    t = mean_test(np.asarray(model, dtype=float) - np.asarray(baseline, dtype=float), horizon)
+    return {"stat": t["stat"], "p": float(stats.t.cdf(t["stat"], t["df"])), "mean_diff": t["mean"], "df": t["df"]}
 
-    The long-run variance uses Bartlett (Newey-West) weights with max(h - 1, floor(n^(1/3))) lags,
-    which is positive by construction. Harvey, Leybourne and Newbold derived their factor for the
-    rectangular window at h - 1 lags; applying it to the Bartlett estimate is a common, slightly
-    conservative approximation, not their exact statistic.
-    """
-    d = np.asarray(model, dtype=float) - np.asarray(baseline, dtype=float)
-    n = len(d)
-    lags = max(horizon - 1, int(math.floor(n ** (1 / 3))))
-    var = newey_west_var(d, lags) / n
-    if var <= 0:
-        return {"stat": float("nan"), "p": float("nan"), "mean_diff": float(d.mean()), "lags": lags}
-    stat = d.mean() / math.sqrt(var)
-    h = horizon
-    stat *= math.sqrt((n + 1 - 2 * h + h * (h - 1) / n) / n)
-    return {"stat": float(stat), "p": float(stats.t.cdf(stat, df=n - 1)), "mean_diff": float(d.mean()), "lags": lags}
+
+def equivalence(x: np.ndarray, smallest_effect: float, horizon: int = 1) -> dict[str, float]:
+    """Two one-sided tests that |mean| is below ``smallest_effect`` standard deviations (Schuirmann 1987)."""
+    t = mean_test(x, horizon)
+    bound = smallest_effect * float(np.std(x, ddof=1))
+    worst = max((t["mean"] - bound) / t["se"], (-bound - t["mean"]) / t["se"]) if t["se"] > 0 else math.nan
+    return {"p": float(stats.t.cdf(worst, t["df"])), "mean": t["mean"], "bound": bound, "df": t["df"]}
 
 
 def spa_pvalue(benchmark: np.ndarray, models: np.ndarray, *, block: int, reps: int = 2000, seed: int = 0) -> float:
-    """Hansen's SPA consistent p (White's Reality Check is its unstudentized special case)."""
+    """White's Reality Check with Hansen's consistent recentring (arch's SPA, not studentised)."""
     from arch.bootstrap import SPA
 
     spa = SPA(np.asarray(benchmark, dtype=float), np.asarray(models, dtype=float), block_size=block, reps=reps,
