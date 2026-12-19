@@ -35,7 +35,7 @@ export function AgentsShell({
           {/* ForgeShell's section tabs are frozen phase evidence, so Learn is linked from here. */}
           <Link
             to="/learn"
-            className="agents-link ml-auto"
+            className="ml-auto inline-flex min-h-6 items-center underline underline-offset-4 aria-[current=page]:text-foreground aria-[current=page]:no-underline"
             aria-current={evidence === "learn" ? "page" : undefined}
           >
             Learn · outcome ledger

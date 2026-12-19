@@ -1,0 +1,14 @@
+{
+ "files": {
+  "data/exports/forge_v0_2_5_1_behavioral_hardening/episodes.jsonl": "f919b6974e319ca86dc988e568971f8fe83c74af0071dd71d90b906c76bbb9ea",
+  "data/exports/forge_v0_2_5_real_baseline/episodes.jsonl": "8d8499eb43447882e14478e342dafba205170724bf6485c17312138c8b493231",
+  "docs/u13-router.md": "51917547b76fc1830c4ee0407dab5bc25ed3ac7016a8ebb051dfec57775810fe",
+  "eval/tasks/forge_v0_2_5/suite.json": "3facce277928fa8ceb0a140e20424510e2111771f14fb9b18a88dad1997de64e",
+  "eval/tasks/forge_v0_2_5_1/suite.json": "05a3a0cac0d6a621dda46ad973cfe51e175996a2eb152421b645c2e506811ac9",
+  "scripts/run_router.py": "8f9cf0884377d1c6f91afd640c645cd428c2f5a4291d6116a43d2ba4bc5a26fe",
+  "src/router/env.py": "b56f32afac4a4f549f76b42e73790a5a6843706486f5ea420b3577532e150a03",
+  "src/router/ope.py": "bf0ecb23f64cd5270212ea4afc17da925c97fd0b8adf29bf0e2996f3864893f0",
+  "src/router/policy.py": "7ef935983e4a476eef68f12203ffb8bc069a0972632e35a6ec93b4f955f8b49c"
+ },
+ "schema": "router-freeze/1"
+}
