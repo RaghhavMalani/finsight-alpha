@@ -4,13 +4,15 @@
   "policies": [
    {
     "id": "run_everything",
+    "mean_regret": 0.3383,
     "name": "Run every experiment",
-    "published": 0.3383
+    "verified": 11
    },
    {
     "id": "learned_from_replay",
+    "mean_regret": 0.436,
     "name": "Learned from every training path",
-    "published": 0.436
+    "verified": 9
    }
   ]
  },

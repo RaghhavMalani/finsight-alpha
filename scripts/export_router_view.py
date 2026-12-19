@@ -33,7 +33,7 @@ def build() -> dict[Path, bytes]:
         "policies": [{"id": k, "name": name, **{f: report["results"][k][f] for f in (
             "runs", "verified", "oracle_minimal", "false_accepts", "mean_regret", "mean_regret_95")}} for k, name in POLICIES.items()],
         "correction": {"date": erratum["date"], "policies": [
-            {"id": k, "name": name, "published": erratum["changed"][f"results/{k}"]["published"]["mean_regret"]}
+            {"id": k, "name": name, **{f: erratum["changed"][f"results/{k}"]["published"][f] for f in ("mean_regret", "verified")}}
             for k, name in POLICIES.items() if f"results/{k}" in erratum["changed"]]},
         "learned_vs_logged": report["contrasts"]["learned_from_logs vs logged_models"],
         "tasks": [{"id": t, "cheapest_valid": oracle,

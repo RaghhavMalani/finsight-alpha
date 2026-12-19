@@ -19,7 +19,10 @@ type RouterView = {
     mean_regret: number;
     mean_regret_95: Interval;
   }[];
-  correction: { date: string; policies: { id: string; name: string; published: number }[] };
+  correction: {
+    date: string;
+    policies: { id: string; name: string; mean_regret: number; verified: number }[];
+  };
   learned_vs_logged: { ci95: Interval; regret_reduction: number };
   tasks: {
     id: string;
@@ -83,6 +86,12 @@ function Regret({ load, at }: { load: Source; at: number }) {
   );
 }
 
+const none = (
+  <span className="agents-muted" aria-label="Compared only for the router learned from the logs">
+    —
+  </span>
+);
+
 const correctedOn = (load: Source) => (
   <Src
     t={{ ...origin(load, "/correction/date"), t: load.body.correction.date }}
@@ -110,20 +119,26 @@ function Router({ load }: { load: Source }) {
         {cell("/learned_vs_logged/ci95/0", -gap.ci95[0], "Upper limit", "x")}). It is not used
         anywhere.
       </p>
-      <p className="router-fix" data-testid="router-correction">
+      <p className="router-note">
+        <strong>Verified</strong>: the right verdict, backed by the experiments it needs.{" "}
+        <strong>Regret</strong>: score lost against the cheapest valid path, so zero is best.
+      </p>
+      <p className="router-note" data-testid="router-correction">
         <strong>Corrected {correctedOn(load)}.</strong> The first version let policies overspend on
-        one task. Mean regret changed for{" "}
+        one task.{" "}
         {correction.policies.map((c, i) => (
           <span key={c.id}>
-            {i > 0 && " and "}“{c.name}” (was{" "}
-            {cell(`/correction/policies/${i}/published`, c.published, "First published", "x")})
+            “{c.name}” first showed a mean regret of{" "}
+            {cell(`/correction/policies/${i}/mean_regret`, c.mean_regret, "First published", "x")}{" "}
+            with {cell(`/correction/policies/${i}/verified`, c.verified, "First published", "int")}{" "}
+            verified.{" "}
           </span>
         ))}
-        . The answer above did not.
+        Their intervals moved too. The answer above did not.
       </p>
       <p className="router-more">Scroll the table sideways for the rest →</p>
       <div className="agents-scroll" role="region" aria-label="Routing policies" tabIndex={0}>
-        <table className="agents-table" data-testid="router-policies">
+        <table className="agents-table learn-pinned" data-testid="router-policies">
           <thead>
             <tr>
               <th scope="col">Policy</th>
@@ -137,7 +152,7 @@ function Router({ load }: { load: Source }) {
                 On the cheapest path
               </th>
               <th scope="col" data-num-exempt="key-label">
-                95% interval
+                Mean regret, 95% interval
               </th>
             </tr>
           </thead>
@@ -156,7 +171,13 @@ function Router({ load }: { load: Source }) {
                   {cell(`/policies/${i}/oracle_minimal`, p.oracle_minimal, "Cheapest path", "int")}
                 </td>
                 <td>
-                  <Regret load={load} at={i} />
+                  <span className="router-interval">
+                    <Regret load={load} at={i} />
+                    <span>
+                      {cell(`/policies/${i}/mean_regret_95/0`, p.mean_regret_95[0], "From", "x")} to{" "}
+                      {cell(`/policies/${i}/mean_regret_95/1`, p.mean_regret_95[1], "To", "x")}
+                    </span>
+                  </span>
                 </td>
               </tr>
             ))}
@@ -177,53 +198,54 @@ function Router({ load }: { load: Source }) {
             </button>
           ))}
       </div>
-      <p className="router-more">Scroll the table sideways for the rest →</p>
-      <div className="agents-scroll" role="region" aria-label="Routing decisions" tabIndex={0}>
-        <table className="agents-table" data-testid="router-decisions">
-          <thead>
-            <tr>
-              <th scope="col">Held-out task</th>
-              <th scope="col">Cheapest valid path</th>
-              <th scope="col">What this policy did</th>
-              {sel === LEARNED && (
-                <>
-                  <th scope="col" className="agents-num">
-                    Estimated from logs
-                  </th>
-                  <th scope="col" className="agents-num">
-                    Exact
-                  </th>
-                </>
-              )}
+      <p className="router-note">
+        Each task below was kept out of training when its path was chosen. The logged models made
+        several runs of every task; the other policies make one.
+      </p>
+      <table className="agents-table router-decisions" role="table" data-testid="router-decisions">
+        <thead role="rowgroup">
+          <tr role="row">
+            <th role="columnheader" scope="col">
+              Task
+            </th>
+            <th role="columnheader" scope="col">
+              Cheapest valid path
+            </th>
+            <th role="columnheader" scope="col">
+              What this policy did
+            </th>
+            <th role="columnheader" scope="col" className="agents-num">
+              Score, estimated
+            </th>
+            <th role="columnheader" scope="col" className="agents-num">
+              Score, actual
+            </th>
+          </tr>
+        </thead>
+        <tbody role="rowgroup">
+          {tasks.map((t, i) => (
+            <tr role="row" key={t.id} data-task={t.id}>
+              <th role="rowheader" scope="row" className="agents-mono" data-num-exempt="id">
+                {t.id.replace("v0251_", "")}
+              </th>
+              <td role="cell" data-label="Cheapest valid path">
+                <Path steps={t.cheapest_valid} />
+              </td>
+              <td role="cell" data-label="What this policy did">
+                <Path steps={t.paths[sel]} />
+              </td>
+              <td role="cell" data-label="Score, estimated" className="agents-num">
+                {sel === LEARNED
+                  ? cell(`/tasks/${i}/estimated`, t.estimated, "Estimated score", "x")
+                  : none}
+              </td>
+              <td role="cell" data-label="Score, actual" className="agents-num">
+                {sel === LEARNED ? cell(`/tasks/${i}/exact`, t.exact, "Actual score", "x") : none}
+              </td>
             </tr>
-          </thead>
-          <tbody>
-            {tasks.map((t, i) => (
-              <tr key={t.id} data-task={t.id}>
-                <th scope="row" className="agents-mono" data-num-exempt="id">
-                  {t.id.replace("v0251_", "")}
-                </th>
-                <td>
-                  <Path steps={t.cheapest_valid} />
-                </td>
-                <td>
-                  <Path steps={t.paths[sel]} />
-                </td>
-                {sel === LEARNED && (
-                  <>
-                    <td className="agents-num">
-                      {cell(`/tasks/${i}/estimated`, t.estimated, "Estimated utility", "x")}
-                    </td>
-                    <td className="agents-num">
-                      {cell(`/tasks/${i}/exact`, t.exact, "Exact utility", "x")}
-                    </td>
-                  </>
-                )}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+          ))}
+        </tbody>
+      </table>
       <div className="agents-card-foot">
         Offline estimates said this router would do well; replaying it on the frozen evidence shows
         it does not, because a verdict counts only with the evidence behind it.{" "}
