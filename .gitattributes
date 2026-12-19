@@ -76,3 +76,4 @@ frontend-v2/src/components/globe/data/projection.*.json -text
 
 # D0.5 view export: content addressed and pinned by exact bytes.
 frontend-v2/src/dynamics05/data/d05-view.*.json -text
+frontend-v2/src/forge2/worlds/data/demo-tree.*.json -text
