@@ -52,7 +52,7 @@ None of these is evidence that a strategy makes money. Every such claim flag in 
 | Does a Heston model describe US returns better than a normal curve? | Yes, slightly (corrected p = 0.019), but 5 falls out of 412 forecasts supply most of the gain | [Exploratory](docs/dynamics-d1-results.md) |
 | Do jump models, an Ising early-warning signal, or information flow between industries help? | No. None of the 90 links between industries survived correction | [Exploratory](docs/dynamics-d1-results.md) |
 | Does the best equation-finding recipe for the US market, refitted to other industries, forecast better there? | No. All 9 were rejected | [Exploratory](docs/dynamics-d1-results.md) |
-| How bad is a bad day for ten US industries, held equally? | A day in a thousand loses 6.3%. The textbook normal forecast was broken 300 times where 206 were expected | [Example, not advice](docs/u14-risk-depth.md) |
+| How bad is a bad day for ten US industries, held equally? | By a fitted estimate, one day in a thousand loses at least 6.3%. The textbook normal forecast was broken 300 times where 206 were expected | [Example, not advice](docs/u14-risk-depth.md) |
 | Can a router learned from logs choose an agent's next experiment? | No. It solved 0 of 12 tasks, though the usual offline estimate said it would do well | [Not used](docs/u13-router.md) |
 
 ## What is inside
@@ -60,9 +60,9 @@ None of these is evidence that a strategy makes money. Every such claim flag in 
 | Part | What it does |
 | --- | --- |
 | [Verifier network](docs/u7-verifier-network.md) | Eight statistical checks that read a ledger of everything tried, so a claim cannot leave out its failures |
-| [Look-ahead probe](docs/lookahead-probe.md) | Scrambles the future and reruns your function. If the answer moves, the function reads ahead, and the probe says how far |
-| [World forks](docs/u8-world-forks.md) | Change one assumption, rerun the thesis, and see whether the decision survives. Then find the smallest change that breaks it |
-| [Tail risk](docs/u14-risk-depth.md) | Bad-day and drawdown forecasts, each tested against what happened |
+| [Look-ahead probe](docs/lookahead-probe.md) | Scrambles the future and reruns your function. If a repeatable answer moves by more than rounding, the function reads ahead, and the probe shows which future rows it found being read |
+| [World forks](docs/u8-world-forks.md) | Change one assumption, rerun the thesis, and see whether the decision survives. Then search a grid for the smallest change that breaks it |
+| [Tail risk](docs/u14-risk-depth.md) | One-in-forty-day loss forecasts, tested against what happened, and the odds of rarer losses and deep drawdowns, which are not |
 | [Outcome ledger](docs/u9-outcome-ledger.md) | Predictions in a hash chain, recorded before the outcome and scored with proper rules |
 | [Point-in-time data](docs/V2_TRUTH_FOUNDATION.md) | Every row has the time it became knowable. Later rows are hidden, and a missing value is never zero |
 | [MCP server](docs/u11-mcp.md) | Lets an AI agent freeze worlds, run experiments and check claims. It cannot trade or write files |
