@@ -80,7 +80,7 @@ jobs:
         with:
           python-version: "3.11"
           cache: pip
-      - run: python -m pip install -e . -r requirements-test.txt
+      - run: python -m pip install -e . -r requirements-test.txt -c constraints.txt
       - name: ${{ matrix.shard }}
         run: ${{ matrix.run }}
 
@@ -196,6 +196,33 @@ jobs:
           }
           set -e
           ${{ matrix.run }}
+
+  # What the README tells a stranger to do, in a clean environment with no test dependencies.
+  front-door:
+    name: front door (${{ matrix.os }}, ${{ matrix.python }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, python: "3.11" }
+          - { os: windows-latest, python: "3.12" }
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+      - run: python -m pip install -e . -c constraints.txt
+      - run: python -m finsight verify
+      - name: Grade the example, which must be refused
+        run: |
+          code=0; finsight grade examples/synthetic_trials.csv || code=$?
+          test "$code" -eq 1
 
   truth-contract:
     runs-on: ubuntu-latest

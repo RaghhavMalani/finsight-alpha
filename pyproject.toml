@@ -39,6 +39,9 @@ dependencies = [
 [project.optional-dependencies]
 mcp = ["mcp>=1.28,<2"]
 
+[project.scripts]
+finsight = "finsight.__main__:main"
+
 [tool.vercel]
 entrypoint = "backend.main:app"
 
