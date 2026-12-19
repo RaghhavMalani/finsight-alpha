@@ -1,17 +1,15 @@
-"""What a claim hands to the verifier network: numbers it produced, never its own grade.
+"""What a producer asks the network to grade: which recorded hypothesis, and what it declares about it.
 
-Every field is optional except the identity fields. A verifier whose inputs are absent reports
-NOT_MEASURED with the missing input named; a missing input is never read as zero.
+The data behind a claim (p-value, returns, losses, baselines, series) is not here. Verifiers read
+it from the harness's ledger. What a claim does carry is the producer's own declaration and can
+only count against it.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from typing import Literal, Mapping, Sequence
-
-import numpy as np
-
-from .ledger import TrialLedger
+import math
+from dataclasses import dataclass
+from typing import Literal, Sequence
 
 # The network owns the significance level. A claim may test at a stricter alpha, never a looser one.
 POLICY_ALPHA = 0.05
@@ -55,7 +53,7 @@ class PlausibilityRule:
 
 @dataclass(frozen=True)
 class Equation:
-    """A fitted equation and, optionally, the simpler model it must beat after penalties."""
+    """A fitted equation and the simpler model it must beat after penalties."""
 
     n_terms: int
     n_params: int
@@ -64,40 +62,28 @@ class Equation:
     baseline_n_params: int | None = None
     baseline_loglik: float | None = None
 
+    def __post_init__(self) -> None:
+        if not all(math.isfinite(x) for x in (self.loglik, self.baseline_loglik or 0.0)):
+            raise ValueError("an equation's log-likelihoods must be finite")
+        if min(self.n_terms, self.n_params, self.n_obs) < 1:
+            raise ValueError("an equation needs at least one term, parameter and observation")
+
 
 @dataclass(frozen=True)
 class Claim:
-    claim_id: str
-    produced_by: str  # the engine/agent that produced the claim; it may not verify itself
+    claim_id: str  # the key the ledger returned when the harness recorded the hypothesis
+    produced_by: str  # the engine or agent that produced the claim; it may not verify itself
+    scope: str | None = None  # the search whose ledger holds the hypothesis
     statement: str = ""
     direction: Literal["effect", "null"] = "effect"
-    alpha: float = 0.05
-    # Testing and search
-    p_value: float | None = None
-    family_p_values: Mapping[str, float] | None = None  # includes this claim under claim_id
-    n_hypotheses_declared: int | None = None
-    ledger: TrialLedger | None = None  # set by the network from its registry; never the producer's own
-    # Power
-    n_obs: int | None = None
-    smallest_effect_of_interest: float | None = None  # standardised (Cohen's d) for a mean test
-    # Sharpe-based claims
-    sharpe: float | None = None  # per-period, of the selected trial
-    trial_sharpes: Sequence[float] | None = None  # per-period, every trial in the search
-    returns: np.ndarray | None = None  # per-period returns of the selected trial
-    # Forecast comparisons (aligned per-origin losses, lower is better)
-    model_losses: np.ndarray | None = None
-    baseline_losses: Mapping[str, np.ndarray] | None = None
-    trial_losses: np.ndarray | None = None  # (origins, trials): every model tried, for SPA/RC
-    # Data properties
-    series: np.ndarray | None = None  # the series the claim assumes stationary/stable
-    regressors: np.ndarray | None = None  # (n, k) for the break test; default: a constant
-    # Model structure
+    alpha: float = POLICY_ALPHA
+    declared_hypotheses: int = 0  # tries made elsewhere; can only raise N
     parameters: tuple[Parameter, ...] = ()
     plausibility: tuple[PlausibilityRule, ...] = ()
     equation: Equation | None = None
-    extra: Mapping[str, object] = field(default_factory=dict)
-    scope: str | None = None  # the search scope whose ledger (in the harness registry) holds this claim
 
     def __post_init__(self) -> None:
         if not alpha_ok(self.alpha):
             raise ValueError(f"alpha {self.alpha} is looser than the network's policy alpha {POLICY_ALPHA}")
+        if self.direction not in ("effect", "null"):
+            raise ValueError("direction must be 'effect' or 'null'")

@@ -1,12 +1,15 @@
 import json
 import subprocess
 import sys
+from decimal import Decimal
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 import pytest
+from fastapi.exceptions import RequestValidationError
 
+from backend.validation import validation_error
 from src.world.market_world import ColumnShock, MarketWorld, MarketWorldError
 from src.world_forks import SCENARIOS, ScopedShock, ThesisResult, WorldTree, diff_worlds, fork_world, survival
 
@@ -140,6 +143,12 @@ def test_values_are_compared_as_stored():
     from src.world_forks.forks import _column_diff
 
     assert _column_diff(pd.Series([1.0, 2.0]), pd.Series([np.inf, 2.0]))["max_abs_delta"] is None
+    assert _column_diff(pd.Series([1.0, 2.0]), pd.Series([np.inf, 5.0]))["max_abs_delta"] == 3.0
+    for numbers in (lambda v: pd.Series(v, dtype=object), lambda v: pd.Series([Decimal(str(x)) for x in v])):
+        assert _column_diff(numbers([100.0, 101.0]), numbers([100.0, 80.0]))["max_abs_delta"] == 21.0
+    small = [pd.Series([np.uint8(n)], dtype=object) for n in (5, 3)]
+    assert _column_diff(*small)["max_abs_delta"] == 2.0
+    assert _column_diff(pd.Series([True, False]), pd.Series([True, True]))["max_abs_delta"] is None
     cells = _column_diff(pd.Series([np.array([1, 2]), 5]), pd.Series([np.array([1, 3]), 5]))
     assert (cells["changed_rows"], cells["max_abs_delta"]) == (1, None)
 
@@ -285,7 +294,7 @@ def client():
     from fastapi.testclient import TestClient
     from backend.routes import world_forks
 
-    app = FastAPI()
+    app = FastAPI(exception_handlers={RequestValidationError: validation_error})
     app.include_router(world_forks.router)
     return TestClient(app)
 
@@ -324,7 +333,7 @@ def test_api_lists_a_repeated_shock_and_declares_every_scenario():
     assert r["diff"]["interventions_only_in_b"] == r["node"]["interventions"] and len(r["node"]["interventions"]) == 2
 
 
-@pytest.mark.parametrize("content", [None, "{not json", "{}"])
+@pytest.mark.parametrize("content", [None, "{not json", "{}", "[]", "null"])
 def test_a_bad_demo_artifact_is_503_not_a_crash(monkeypatch, tmp_path, content):
     from backend.routes import world_forks
 
@@ -371,3 +380,12 @@ def test_frontend_copy_matches_the_frozen_tree_and_its_pin():
     out = subprocess.run([sys.executable, "scripts/export_world_fork_view.py", "--check"], cwd=ROOT,
                          capture_output=True, text=True)
     assert out.returncode == 0, out.stdout + out.stderr
+
+
+@pytest.mark.parametrize("body", [r'{"name":"a\ud800"}', r'{"\ud800":1}', '{"name":NaN}', r'{"scenarios":["\ud800"]}'])
+def test_unencodable_input_is_refused_and_never_echoed(body):
+    from backend.main import app
+
+    assert app.exception_handlers[RequestValidationError] is validation_error
+    r = client().post("/world-forks/demo/fork", content=body, headers={"content-type": "application/json"})
+    assert r.status_code == 422 and all(set(e) == {"type", "loc", "msg"} for e in r.json()["detail"])
