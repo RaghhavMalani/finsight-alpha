@@ -27,6 +27,7 @@ const stillsArg = arg("--stills", null);
 const stills = stillsArg ? resolve(stillsArg) : null;
 if (stills) mkdirSync(stills, { recursive: true });
 let still = 0;
+let first = 0; // seconds into the recording at the first caption; what comes before is loading
 mkdirSync(tmp, { recursive: true });
 
 // Real GPU when the machine has one (smoother WebGL in the recording), software GL otherwise.
@@ -83,6 +84,7 @@ async function say(text, ms, at = "bottom") {
     [text, at],
   );
   log(text);
+  first ||= (Date.now() - started) / 1000;
   // Optional stills for reviewing the cut without a video decoder.
   if (stills) {
     await page.waitForTimeout(Math.min(1500, ms));
@@ -148,11 +150,14 @@ try {
 
   // 3. F5 Dynamics: the D0.5 theory tournament, read first.
   await go("/dynamics?program=theory-tournament&milestone=d0.5", '[data-testid="d05-read-first"]');
+  await page.locator("[data-d05-root]").evaluate((el) => el.scrollIntoView({ block: "start" }));
   await say(
-    "F5 Dynamics, D0.5: a frozen theory tournament between market-dynamics models. Every verdict is labelled exploratory.",
+    "Alt 5 Dynamics, D0.5: a frozen theory tournament between market-dynamics models. Every verdict is labelled exploratory.",
     7000,
   );
-  await page.locator('[data-testid="d05-near-threshold"][data-near="true"]').scrollIntoViewIfNeeded();
+  await page
+    .locator('[data-testid="d05-near-threshold"][data-near="true"]')
+    .scrollIntoViewIfNeeded();
   await say(
     "Read first, above the verdicts: the US result clears its threshold by a hair, and its replication disagrees.",
     8000,
@@ -172,7 +177,10 @@ try {
   const lab = page.locator('[data-testid="d05-landscape"], [data-testid="d05-fokker"]').first();
   if (await lab.count()) {
     await lab.scrollIntoViewIfNeeded();
-    await say("The physics lab draws only computed output from the same artifact; nothing is illustrative.", 7000);
+    await say(
+      "The physics lab draws only computed output from the same artifact; nothing is illustrative.",
+      7000,
+    );
   }
 
   // 4. F3 Global Eye.
@@ -246,18 +254,20 @@ try {
   await go("/runs");
   await say("F4 Forge: recorded coding-agent runs, each with its verifier grade.", 6500);
   await say("Code, verifiers and sealed evidence: github.com/RaghhavMalani/finsight-alpha", 6000);
-} finally {
-  const video = page.video();
+  // Only a tour that reached its end replaces the published video.
   await context.close();
+  const webm = resolve(outDir, "finsight-forge-demo.webm");
+  renameSync(await page.video().path(), webm);
+  const mp4 = resolve(outDir, "finsight-forge-demo.mp4");
+  log("re-encoding to H.264 MP4 (real time)");
+  const out = await webmToMp4(webm, mp4, first);
+  log(`saved ${mp4}: ${JSON.stringify(out)}`);
+  if (!process.argv.includes("--keep-webm")) rmSync(webm, { force: true });
+} finally {
   await browser.close();
-  if (video) {
-    const webm = resolve(outDir, "finsight-forge-demo.webm");
-    renameSync(await video.path(), webm);
-    const mp4 = resolve(outDir, "finsight-forge-demo.mp4");
-    log("re-encoding to H.264 MP4 (real time)");
-    const out = await webmToMp4(webm, mp4);
-    log(`saved ${mp4}: ${JSON.stringify(out)}`);
-    if (!process.argv.includes("--keep-webm")) rmSync(webm, { force: true });
+  try {
+    rmSync(tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 400 });
+  } catch (e) {
+    log(`could not remove ${tmp}: ${e.message}`); // never hide the tour's own error
   }
-  rmSync(tmp, { recursive: true, force: true });
 }

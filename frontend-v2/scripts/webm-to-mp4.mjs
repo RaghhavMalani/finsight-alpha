@@ -92,7 +92,15 @@ export function muxMp4({ width, height, avcC, samples }) {
     const mdia = box(
       "mdia",
       full("mdhd", 0, 0, u32(0), u32(0), u32(TS), u32(total), u16(0x55c4), u16(0)),
-      full("hdlr", 0, 0, u32(0), Buffer.from("vide"), Buffer.alloc(12), Buffer.from("VideoHandler\0")),
+      full(
+        "hdlr",
+        0,
+        0,
+        u32(0),
+        Buffer.from("vide"),
+        Buffer.alloc(12),
+        Buffer.from("VideoHandler\0"),
+      ),
       minf,
     );
     const tkhd = full(
@@ -142,7 +150,7 @@ export function muxMp4({ width, height, avcC, samples }) {
 
 // ------------------------------------------------------------------ encode in Chrome
 /** Plays `webm` in branded Chrome and returns the encoded H.264 samples. Real time. */
-export async function encodeWebm(webm, { bitrate = 6_000_000, keyEverySec = 2 } = {}) {
+export async function encodeWebm(webm, { bitrate = 6_000_000, keyEverySec = 2, from = 0 } = {}) {
   const { chromium } = require("playwright");
   const browser = await chromium.launch({ channel: "chrome" });
   try {
@@ -151,7 +159,10 @@ export async function encodeWebm(webm, { bitrate = 6_000_000, keyEverySec = 2 } 
     await page.route("https://transcode.local/**", (route) =>
       route.request().url().endsWith("/in.webm")
         ? route.fulfill({ contentType: "video/webm", body: webm })
-        : route.fulfill({ contentType: "text/html", body: "<!doctype html><html><body></body></html>" }),
+        : route.fulfill({
+            contentType: "text/html",
+            body: "<!doctype html><html><body></body></html>",
+          }),
     );
     await page.goto("https://transcode.local/");
     const samples = [];
@@ -161,7 +172,7 @@ export async function encodeWebm(webm, { bitrate = 6_000_000, keyEverySec = 2 } 
       samples.push({ data: Buffer.from(b64, "base64"), ts, key });
     });
     const info = await page.evaluate(
-      async ({ bitrate, keyEverySec }) => {
+      async ({ bitrate, keyEverySec, from }) => {
         const b64 = (buf) => {
           const u = new Uint8Array(buf);
           let s = "";
@@ -187,7 +198,12 @@ export async function encodeWebm(webm, { bitrate = 6_000_000, keyEverySec = 2 } 
             chunk.copyTo(data);
             const desc = meta?.decoderConfig?.description;
             pending.push(
-              window.__chunk(b64(data), chunk.timestamp, chunk.type === "key", desc ? b64(desc) : null),
+              window.__chunk(
+                b64(data),
+                chunk.timestamp,
+                chunk.type === "key",
+                desc ? b64(desc) : null,
+              ),
             );
           },
           error: (e) => (failed = e),
@@ -206,7 +222,7 @@ export async function encodeWebm(webm, { bitrate = 6_000_000, keyEverySec = 2 } 
         let frames = 0;
         await new Promise((done) => {
           const onFrame = (_now, meta) => {
-            const ts = Math.round(meta.mediaTime * 1e6);
+            const ts = Math.round((meta.mediaTime - from) * 1e6);
             if (ts > lastTs) {
               const frame = new VideoFrame(video, { timestamp: ts });
               const key = ts - lastKey >= keyEverySec * 1e6;
@@ -227,7 +243,7 @@ export async function encodeWebm(webm, { bitrate = 6_000_000, keyEverySec = 2 } 
         if (failed) throw failed;
         return { width, height, frames, duration: video.duration };
       },
-      { bitrate, keyEverySec },
+      { bitrate, keyEverySec, from },
     );
     if (!avcC) throw new Error("the encoder gave no AVC decoder configuration");
     samples.sort((a, b) => a.ts - b.ts);
@@ -246,7 +262,10 @@ export async function checkMp4(mp4) {
     await page.route("https://transcode.local/**", (route) =>
       route.request().url().endsWith("/out.mp4")
         ? route.fulfill({ contentType: "video/mp4", body: mp4 })
-        : route.fulfill({ contentType: "text/html", body: "<!doctype html><html><body></body></html>" }),
+        : route.fulfill({
+            contentType: "text/html",
+            body: "<!doctype html><html><body></body></html>",
+          }),
     );
     await page.goto("https://transcode.local/");
     return await page.evaluate(async () => {
@@ -287,11 +306,11 @@ export async function checkMp4(mp4) {
   }
 }
 
-export async function webmToMp4(input, output) {
+/** Converts `input`, dropping its first `from` seconds. `output` is written only if the result plays. */
+export async function webmToMp4(input, output, from = 0) {
   const webm = readFileSync(input);
-  const enc = await encodeWebm(webm);
+  const enc = await encodeWebm(webm, { from });
   const mp4 = muxMp4(enc);
-  writeFileSync(output, mp4);
   const check = await checkMp4(mp4);
   const ok =
     check.width === enc.width &&
@@ -299,6 +318,7 @@ export async function webmToMp4(input, output) {
     check.meanRgbSum > 20 &&
     Math.abs(check.duration - enc.samples.at(-1).ts / 1e6) < 1;
   if (!ok) throw new Error(`MP4 check failed: ${JSON.stringify(check)}`);
+  writeFileSync(output, mp4);
   return { frames: enc.frames, bytes: mp4.length, ...check };
 }
 
