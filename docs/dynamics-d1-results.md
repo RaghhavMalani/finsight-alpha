@@ -10,7 +10,7 @@ Market physics.
 | D1. Do better models of chance forecast 20-session US market returns better? | Heston does. The jump models do not. |
 | D2. Does susceptibility rise before broad sell-offs? | No. It was lower before them. |
 | D3. Does one industry's day inform another's tomorrow? | No link survived, out of 90. |
-| D4. Do equations found by SINDy hold on other industries? | No. All nine were rejected. |
+| D4. Does D0.5's best equation-finding recipe for the US market, refitted to each industry, forecast better there? | No. All nine were rejected. |
 
 ## D1: densities
 

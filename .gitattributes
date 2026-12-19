@@ -80,6 +80,8 @@ frontend-v2/src/dynamics05/data/d05-view.*.json -text
 
 # U9 outcome ledger: hash-chained lines and the pinned Learn view keep exact bytes.
 eval/outcome_ledger/** -text
+# U17 front door: the example file is compared byte for byte with what its script writes.
+examples/synthetic_trials.csv -text
 frontend-v2/src/forge2/learn/data/** -text
 frontend-v2/src/forge2/worlds/data/** -text
 frontend-v2/src/risk-depth/data/** -text

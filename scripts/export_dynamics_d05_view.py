@@ -19,6 +19,7 @@ The output is content addressed and deterministic (sorted keys, fixed rounding, 
 
     python scripts/export_dynamics_d05_view.py           # verify, build, write
     python scripts/export_dynamics_d05_view.py --check   # exit 1 if the committed files drifted
+    python scripts/export_dynamics_d05_view.py --check-frozen   # less, but without the licensed inputs
 """
 from __future__ import annotations
 
@@ -706,7 +707,41 @@ def committed() -> tuple[Path, bytes] | None:
     return files[0], files[0].read_bytes()
 
 
+def check_frozen() -> list[str]:
+    """What can be checked without the licensed inputs: the pin, the source hashes, and every section built
+    from the frozen files alone. The charts of the data itself need the inputs."""
+    found = committed()
+    if found is None:
+        return [f"expected exactly one d05-view.<sha16>.json in {OUT_DIR}"]
+    path, body = found
+    digest, view, problems = sha256(body).hexdigest(), json.loads(body), []
+    if path.name != f"d05-view.{digest[:16]}.json":
+        problems.append(f"{path.name} does not hash to its name")
+    if not PIN.exists() or PIN.read_bytes().replace(b"\r\n", b"\n") != pin_text(path.name, digest, len(body)).encode():
+        problems.append(f"{PIN.name} does not pin {path.name}")
+    if canonical_hash({k: v for k, v in view.items() if k != "export_sha256"}) != view["export_sha256"]:
+        problems.append("export_sha256 does not match the page")
+    if view["status"]["label"] != "EXPLORATORY" or not view["claim_flags"] or any(v is not False for v in view["claim_flags"].values()):
+        problems.append("the page must be labelled exploratory, with every claim flag false")
+    verified_evidence()
+    if view["evidence"]["files"] != source_hashes(_load("eval/dynamics_d05/freeze.json")):
+        problems.append("the page names other source files, or other hashes")
+    fresh = model_sections(_load("eval/dynamics_d05/prospective-registration.json"), _load("eval/dynamics_d05/holdout-report.json"),
+                           _load("eval/dynamics_d05/development-report.json"))
+    for key, section in json.loads(json.dumps(fresh, sort_keys=True)).items():
+        if view.get(key) != section:
+            problems.append(f"section {key} differs from the frozen files")
+    return problems
+
+
 def main(argv: list[str]) -> int:
+    if "--check-frozen" in argv:
+        problems = check_frozen()
+        for p in problems:
+            print(f"DRIFT: {p}", file=sys.stderr)
+        if not problems:
+            print("D0.5 view matches the frozen files (its data charts need the licensed inputs)")
+        return 1 if problems else 0
     try:
         body = build()
     except ExportError as error:
