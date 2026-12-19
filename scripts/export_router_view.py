@@ -9,9 +9,10 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from scripts import pinned_view  # noqa: E402
 
-SOURCE = "eval/router/report.json"
+SOURCE = "eval/router/erratum.json"  # the frozen report rescored with the spending cap it ignored
 POLICIES = {  # in the order drawn
     "logged_models": "The models, as logged",
+    "logged_without_inspect": "The same runs without inspect",
     "gate_rule": "Gate rule, written by hand",
     "run_everything": "Run every experiment",
     "learned_from_logs": "Learned from the logs",
@@ -20,19 +21,23 @@ POLICIES = {  # in the order drawn
 
 
 def build() -> dict[Path, bytes]:
-    report = json.loads((pinned_view.ROOT / SOURCE).read_text(encoding="utf-8"))
+    erratum = json.loads((pinned_view.ROOT / SOURCE).read_text(encoding="utf-8"))
+    report = erratum["report"]
     if any(report["claim_flags"].values()):
         raise SystemExit("refusing to publish a router report with a raised claim flag")
     estimates, paths = report["offline_estimates"], report["paths"]
     view = {
-        "schema": "router-view/1",
+        "schema": "router-view/2",
         "suite": report["suite"],
         "freeze_commit": report["freeze_commit"],
         "policies": [{"id": k, "name": name, **{f: report["results"][k][f] for f in (
             "runs", "verified", "oracle_minimal", "false_accepts", "mean_regret", "mean_regret_95")}} for k, name in POLICIES.items()],
+        "correction": {"date": erratum["date"], "policies": [
+            {"id": k, "name": name, "published": erratum["changed"][f"results/{k}"]["published"]["mean_regret"]}
+            for k, name in POLICIES.items() if f"results/{k}" in erratum["changed"]]},
         "learned_vs_logged": report["contrasts"]["learned_from_logs vs logged_models"],
         "tasks": [{"id": t, "cheapest_valid": oracle,
-                   "paths": {k: paths[k][t][0] for k in POLICIES if k != "logged_models"},  # one fixed path per task
+                   "paths": {k: paths[k][t][0] for k in POLICIES if not k.startswith("logged_")},  # one fixed path per task
                    "estimated": estimates["per_task"][t]["direct"], "exact": estimates["per_task"][t]["exact"],
                    "supported": estimates["per_task"][t]["supported"]} for t, oracle in report["oracle"].items()],
         "unsupported_actions": report["unsupported_actions"],

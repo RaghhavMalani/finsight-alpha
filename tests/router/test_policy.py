@@ -1,17 +1,20 @@
 """Policies see only public text and paid-for results, and the published numbers can be rebuilt."""
 
 import dataclasses
+import hashlib
 import json
 import sys
 
 import pytest
 
 from src.router import ope
-from src.router.env import EXPERIMENTS, ROOT, VERDICTS, load_logs, load_tasks
+from src.router import budget
+from src.router.env import EXPERIMENTS, PRICE, ROOT, VERDICTS, Logged, load_logs, load_tasks
 from src.router.policy import features, from_logs, gate_rule, run
 from src.router.supported import Supported
 
 sys.path.insert(0, str(ROOT / "scripts"))
+import correct_router  # noqa: E402
 import run_router  # noqa: E402
 
 TASKS = {t.task_id: t for t in load_tasks("v0.2.5.1")}
@@ -25,8 +28,12 @@ def test_no_policy_reads_the_answer_or_an_experiment_it_has_not_run():
     table = Supported(TASKS, LOGS)
     for task in TASKS.values():
         path = ("INSPECT", "SCREEN")
-        hidden = {k: s if k == "SCREEN" else s | {"metrics": {}, "evidence_quality": "SECRET", "observations": None} for k, s in task.stages.items()}
-        blind = dataclasses.replace(task, stages=hidden, grading={"expected_verdict": "SECRET"})
+        secret = {"metrics": {}, "evidence_quality": "SECRET", "observations": None, "available": False,
+                  "semantics": {"comparison_status": "OUTSIDE_COMMON_CAPABILITY"}}
+        hidden = {k: s if k == "SCREEN" else s | secret for k, s in task.stages.items()}
+        blind = dataclasses.replace(task, stages=hidden, grading={"expected_verdict": "SECRET"},
+                                    trusted={k: v and k == "SCREEN" for k, v in task.trusted.items()})
+        assert task.allowed(path) == blind.allowed(path)
         for policy in (learned, table, gate_rule):
             assert policy(task, path) == policy(blind, path)
         assert features(task, path, "STRESS") == features(blind, path, "STRESS")
@@ -39,8 +46,32 @@ def test_the_published_report_is_what_the_code_gives():
 
 def test_nothing_frozen_moved():
     frozen = json.loads((run_router.OUT / "freeze.json").read_text(encoding="utf-8"))["files"]
-    # The results section was added to the protocol afterwards; everything above it is as frozen.
     assert {p for p, h in frozen.items() if run_router.sha(p) != h} <= {"docs/u13-router.md"}
+    # The results were added to the protocol afterwards; everything above them is as frozen.
+    protocol = (ROOT / "docs/u13-router.md").read_bytes().replace(b"\r\n", b"\n").split(b"\n## Result\n")[0]
+    assert hashlib.sha256(protocol).hexdigest() == frozen["docs/u13-router.md"]
+
+
+def test_the_erratum_is_what_the_corrected_code_gives():
+    written = json.loads((run_router.OUT / "erratum.json").read_text(encoding="utf-8"))
+    assert written == json.loads(json.dumps(correct_router.corrected()))
+    assert set(written["changed"]) == {"results/run_everything", "results/learned_from_replay", "contrasts/learned_from_replay vs logged_models",
+                                       "followup/mean_regret", "followup/regret_reduction_vs_logged_models", "followup/ci95"}
+    assert not any(written["report"]["claim_flags"].values())
+
+
+def test_no_path_spends_more_than_its_task_allows():
+    capped = {t.task_id: t for t in budget.load_tasks("v0.2.5.1")}
+    tight = capped["v0251_case_009"]
+    assert tight.max_usd == 0.09
+    for path in tight.states():  # including the many that no model took
+        assert sum(PRICE[k][0] for k in path if k in PRICE) <= 0.09 + 1e-12
+    over = ("SCREEN", "EVENT_REPLAY")  # $0.03 spent, and latency costs $0.08
+    assert "LATENCY" in TASKS["v0251_case_009"].allowed(over) and "LATENCY" not in tight.allowed(over)
+    missing = dataclasses.replace(tight, stages=tight.stages | {"LATENCY": tight.stages["LATENCY"] | {"available": False}})
+    assert missing.allowed(over) == tight.allowed(over)  # what is on offer must not tell that it would have been unavailable
+    for run_ in LOGS:  # every logged run was inside its budget
+        assert all(a in capped[run_.task_id].allowed(run_.path[:i]) for i, a in enumerate(run_.path))
 
 
 def test_the_headline_facts():
@@ -63,6 +94,15 @@ def test_offline_estimates_recover_the_truth_when_the_logs_support_the_policy():
 
     got = ope.estimates(repeat, from_logs(TASKS, LOGS), {task.task_id: task}, logs)[task.task_id]
     assert got["supported"] and got["importance"] == pytest.approx(got["exact"]) and got["doubly_robust"] == pytest.approx(got["exact"])
+
+
+def test_doubly_robust_is_exact_when_only_some_runs_take_the_path():
+    # One run in four rejects after the screen. Its weight has to be 4; any other weight misses.
+    task = TASKS["v0251_case_007"]
+    logs = [Logged(task.task_id, "m", i, ("SCREEN", v), False, "") for i, v in enumerate(("REJECT", "ABSTAIN", "ABSTAIN", "ABSTAIN"))]
+    got = ope.estimates(lambda _, path: "REJECT" if path else "SCREEN", from_logs(TASKS, LOGS), {task.task_id: task}, logs)[task.task_id]
+    assert abs(got["direct"] - got["exact"]) > 0.05
+    assert got["doubly_robust"] == pytest.approx(got["exact"]) and got["importance"] == pytest.approx(got["exact"])
 
 
 def test_the_support_limited_router_abstains_where_the_logs_are_silent():

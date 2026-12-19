@@ -1,4 +1,19 @@
 {
+ "correction": {
+  "date": "2026-12-19",
+  "policies": [
+   {
+    "id": "run_everything",
+    "name": "Run every experiment",
+    "published": 0.3383
+   },
+   {
+    "id": "learned_from_replay",
+    "name": "Learned from every training path",
+    "published": 0.436
+   }
+  ]
+ },
  "freeze_commit": "8ee675943fffa3108e02e1225194c2d985242952",
  "learned_vs_logged": {
   "ci95": [
@@ -23,6 +38,19 @@
   },
   {
    "false_accepts": 0,
+   "id": "logged_without_inspect",
+   "mean_regret": 0.259,
+   "mean_regret_95": [
+    0.0606,
+    0.4914
+   ],
+   "name": "The same runs without inspect",
+   "oracle_minimal": 52,
+   "runs": 72,
+   "verified": 52
+  },
+  {
+   "false_accepts": 0,
    "id": "gate_rule",
    "mean_regret": 0.0805,
    "mean_regret_95": [
@@ -37,15 +65,15 @@
   {
    "false_accepts": 1,
    "id": "run_everything",
-   "mean_regret": 0.3383,
+   "mean_regret": 0.4138,
    "mean_regret_95": [
-    0.1484,
-    0.7392
+    0.1732,
+    0.8049
    ],
    "name": "Run every experiment",
    "oracle_minimal": 0,
    "runs": 12,
-   "verified": 11
+   "verified": 10
   },
   {
    "false_accepts": 1,
@@ -63,10 +91,10 @@
   {
    "false_accepts": 0,
    "id": "learned_from_replay",
-   "mean_regret": 0.436,
+   "mean_regret": 0.4311,
    "mean_regret_95": [
-    0.1938,
-    0.7545
+    0.1909,
+    0.7527
    ],
    "name": "Learned from every training path",
    "oracle_minimal": 0,
@@ -74,7 +102,7 @@
    "verified": 9
   }
  ],
- "schema": "router-view/1",
+ "schema": "router-view/2",
  "suite": "v0.2.5.1",
  "tasks": [
   {
@@ -253,9 +281,9 @@
     "learned_from_replay": [
      "SCREEN",
      "COSTS",
-     "EVENT_REPLAY",
      "LATENCY",
      "STRESS",
+     "EVENT_REPLAY",
      "INSPECT",
      "ABSTAIN"
     ],
@@ -401,8 +429,6 @@
     "learned_from_replay": [
      "SCREEN",
      "LATENCY",
-     "EVENT_REPLAY",
-     "COSTS",
      "INSPECT",
      "ACCEPT"
     ],
@@ -410,7 +436,6 @@
      "SCREEN",
      "EVENT_REPLAY",
      "COSTS",
-     "LATENCY",
      "ACCEPT"
     ]
    },

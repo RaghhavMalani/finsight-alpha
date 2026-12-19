@@ -52,32 +52,55 @@ minus the policy's.
 
 ## Result
 
-Scored once, after the freeze commit. `eval/router/report.json`, twelve held-out tasks.
+Scored once, after the freeze commit, on twelve held-out tasks (`eval/router/report.json`), then
+**corrected on 2026-12-19** (`eval/router/erratum.json`). The figures here are the corrected ones.
 
-| Policy | Verified | At zero regret | Mean regret (95%) |
-| --- | ---: | ---: | ---: |
-| Logged models | 52 of 72 | 1 | 0.273 (0.075 to 0.505) |
-| Logged models, `inspect` removed | 52 of 72 | 52 | 0.259 (0.061 to 0.491) |
-| Hand-written gate rule | 11 of 12 | 11 | 0.081 (0.000 to 0.263) |
-| Run every experiment | 11 of 12 | 0 | 0.338 (0.148 to 0.739) |
-| **Learned from logs** | **0 of 12** | **0** | **1.000 (0.897 to 1.204)** |
-| Learned from every training path | 9 of 12 | 0 | 0.436 (0.194 to 0.755) |
+| Policy | Verified | At zero regret | Accepted wrongly | Mean regret (95%) |
+| --- | ---: | ---: | ---: | ---: |
+| Logged models | 52 of 72 | 1 | 0 | 0.273 (0.075 to 0.505) |
+| Logged models, `inspect` removed | 52 of 72 | 52 | 0 | 0.259 (0.061 to 0.491) |
+| Hand-written gate rule | 11 of 12 | 11 | 0 | 0.081 (0.000 to 0.263) |
+| Run every experiment | 10 of 12 | 0 | 1 | 0.414 (0.173 to 0.805) |
+| **Learned from logs** | **0 of 12** | **0** | **1** | **1.000 (0.897 to 1.204)** |
+| Learned from v0.2.5 logs only | 0 of 12 | 0 | 0 | 0.916 (0.892 to 0.947) |
+| Learned from every training path | 9 of 12 | 0 | 0 | 0.431 (0.191 to 0.753) |
+
+### Erratum
+
+The replay left out one task's spending cap. `v0251_case_009` allows $0.09 of experiments and every
+other task $0.20. Three published paths on that task spend $0.12, which the original suite would have
+stopped. A review found it before the merge. `src/router/budget.py` now enforces the cap; the policies,
+the score and the held-out groups are unchanged, and the frozen report stays as it was.
+
+| Figure | Published | Corrected |
+| --- | ---: | ---: |
+| Run every experiment, verified | 11 of 12 | 10 of 12 |
+| Run every experiment, mean regret | 0.338 (0.148 to 0.739) | 0.414 (0.173 to 0.805) |
+| Learned from every training path, mean regret | 0.436 (0.194 to 0.755) | 0.431 (0.191 to 0.753) |
+| Follow-up router, mean regret | 0.353 | 0.345 |
+
+The main result and every other row did not move.
+
+### What it says
 
 **The learned router failed.** It answers eleven tasks with "reject" and one with "accept", and never
-runs an experiment. Its regret is 0.727 worse than the logged models (0.447 to 1.042).
+runs an experiment. Its regret is worse than the logged models' by 0.727 (0.447 to 1.042), worse than
+the same runs without `inspect` by 0.741 (0.461 to 1.056) and worse than the gate rule by 0.919
+(0.894 to 0.951). Its one "accept" is wrong.
 
 Why: in the logs, "reject" mostly followed evidence and was mostly right. No model rejected an idea
 before testing it, so nothing in the logs says that this fails, and a formula fills the gap with
 optimism.
 
-**The offline estimate did not see it.** From the logs alone, the direct and doubly robust estimates
-put this router at about 0.79 per task. Exact replay gives -0.10 on average. No logged run follows its path, so
-the importance-weighted estimate does not exist for any task. That missing number was the only
-warning.
+**The offline estimate did not see it.** From the logs alone, the direct estimate puts this router at
+about 0.79 per task. Exact replay gives -0.10 on average. No logged run follows its path, so the
+importance-weighted estimate does not exist for any task, and the doubly robust one has nothing to
+correct with and repeats the direct one. That missing number was the only warning.
 
-**What does help needs no learning.** The prompt already contains everything `inspect` returns.
-Without that call, all 52 verified runs would have been on the cheapest valid path instead of 1. The other
-20 runs lose on the verdict or its evidence, not on spend.
+**What does help needs no learning.** The prompt already contains everything `inspect` returns. Take
+that call out of the 52 verified runs and all 52 are on the cheapest valid path, instead of 1. That
+assumes the models would otherwise have done the same thing, which nobody has tested. The other 20
+runs lose on the verdict or its evidence, not on spend.
 
 The gate rule's reduction against the logged models is 0.192, with an interval that includes zero
 (-0.120 to 0.477). It was also written by someone who had read these tasks.
@@ -85,14 +108,14 @@ The gate rule's reduction against the logged models is 0.192, with an interval t
 ### Follow-up, designed after seeing the above
 
 `eval/router/followup.json` is exploratory. A router limited to actions the logs support in the same
-kind of state verifies 9 of 12 tasks with no false accepts. Its regret is 0.353, no better than the
-logged models (reduction -0.080, interval -0.401 to 0.256).
+kind of state verifies 9 of 12 tasks with no false accepts. Its corrected regret is 0.345, no better
+than the logged models (reduction -0.072, interval -0.386 to 0.257).
 
 **Decision:** no learned router is used anywhere in Forge. A fair retry needs logs in which
 experiments were sometimes chosen at random, and new tasks nobody tuned a rule on.
 
 ## In the app
 
-`/learn` (F4) shows this result: each policy's regret, the path it took on every held-out task beside
-the cheapest valid one, and the offline estimate beside the exact value. The page draws a pinned copy
-made by `scripts/export_router_view.py`.
+`/learn` (F4) shows the corrected result: each policy's regret, the path it took on every held-out task
+beside the cheapest valid one, and the offline estimate beside the exact value. The page draws a
+pinned copy made by `scripts/export_router_view.py`.

@@ -174,3 +174,21 @@
     letter-spacing: 0;
   }
 }
+.router-more {
+  display: none;
+}
+@media (max-width: 640px) {
+  .router-more {
+    display: block;
+    padding: 8px 16px 0;
+    font-size: 12px;
+    color: var(--ag-muted);
+  }
+}
+.router-fix {
+  max-width: 80ch;
+  padding: 0 16px 12px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ag-muted);
+}

@@ -1,14 +1,14 @@
 // U13: can a router learn which experiment to run next? Every number comes from the pinned router view.
 import { useState } from "react";
 import { InstrumentPanel, LoadingState, UnavailableState } from "@/forge2/shared/SurfacePrimitives";
-import { Num, type NumFormat } from "@/visual/Num";
+import { Num, Src, type NumFormat } from "@/visual/Num";
 import { num, svgProv } from "@/visual/origins";
 import { pinnedOrigin, usePinned, type Pinned } from "@/visual/pinned";
 import { ROUTER_PIN } from "./router-pin.generated";
 
 type Interval = [number, number];
 type RouterView = {
-  schema: "router-view/1";
+  schema: "router-view/2";
   policies: {
     id: string;
     name: string;
@@ -19,6 +19,7 @@ type RouterView = {
     mean_regret: number;
     mean_regret_95: Interval;
   }[];
+  correction: { date: string; policies: { id: string; name: string; published: number }[] };
   learned_vs_logged: { ci95: Interval; regret_reduction: number };
   tasks: {
     id: string;
@@ -36,7 +37,7 @@ const VERDICTS = new Set(["ACCEPT", "REJECT", "ABSTAIN", "NOT_COMPARABLE"]);
 
 function parse(value: unknown): RouterView {
   const v = value as RouterView;
-  if (v?.schema !== "router-view/1") throw new Error("Router view refused: unknown schema");
+  if (v?.schema !== "router-view/2") throw new Error("Router view refused: unknown schema");
   if (!v.policies.some((p) => p.id === LEARNED))
     throw new Error("Router view refused: the learned router's result is missing");
   return v;
@@ -47,7 +48,7 @@ const origin = (load: Source, ptr: string) =>
     load,
     "src/forge2/learn/router-pin.generated.ts",
     ptr,
-    "Router report (eval/router/report.json), checked against its pinned SHA-256 on load.",
+    "Corrected router report (eval/router/erratum.json), checked against its pinned SHA-256 on load.",
   );
 
 function Path({ steps }: { steps: string[] }) {
@@ -82,8 +83,15 @@ function Regret({ load, at }: { load: Source; at: number }) {
   );
 }
 
+const correctedOn = (load: Source) => (
+  <Src
+    t={{ ...origin(load, "/correction/date"), t: load.body.correction.date }}
+    label="Corrected"
+  />
+);
+
 function Router({ load }: { load: Source }) {
-  const { policies, tasks, learned_vs_logged: gap } = load.body;
+  const { policies, tasks, correction, learned_vs_logged: gap } = load.body;
   const [sel, setSel] = useState(LEARNED);
   const cell = (ptr: string, v: number, label: string, fmt: NumFormat) => (
     <Num n={num(origin(load, ptr), v, fmt)} label={label} />
@@ -97,24 +105,36 @@ function Router({ load }: { load: Source }) {
         {cell(`/policies/${at}/verified`, policies[at].verified, "Verified", "int")} of{" "}
         {cell(`/policies/${at}/runs`, policies[at].runs, "Tasks", "int")} tasks, and its regret was{" "}
         {cell("/learned_vs_logged/regret_reduction", -gap.regret_reduction, "Added regret", "x")}{" "}
-        worse than that of the models it learned from (95% interval{" "}
+        worse than that of the models it learned from (interval{" "}
         {cell("/learned_vs_logged/ci95/1", -gap.ci95[1], "Lower limit", "x")} to{" "}
         {cell("/learned_vs_logged/ci95/0", -gap.ci95[0], "Upper limit", "x")}). It is not used
         anywhere.
       </p>
+      <p className="router-fix" data-testid="router-correction">
+        <strong>Corrected {correctedOn(load)}.</strong> The first version let policies overspend on
+        one task. Mean regret changed for{" "}
+        {correction.policies.map((c, i) => (
+          <span key={c.id}>
+            {i > 0 && " and "}“{c.name}” (was{" "}
+            {cell(`/correction/policies/${i}/published`, c.published, "First published", "x")})
+          </span>
+        ))}
+        . The answer above did not.
+      </p>
+      <p className="router-more">Scroll the table sideways for the rest →</p>
       <div className="agents-scroll" role="region" aria-label="Routing policies" tabIndex={0}>
         <table className="agents-table" data-testid="router-policies">
           <thead>
             <tr>
               <th scope="col">Policy</th>
               <th scope="col" className="agents-num">
+                Mean regret
+              </th>
+              <th scope="col" className="agents-num">
                 Verified
               </th>
               <th scope="col" className="agents-num">
                 On the cheapest path
-              </th>
-              <th scope="col" className="agents-num">
-                Mean regret
               </th>
               <th scope="col" data-num-exempt="key-label">
                 95% interval
@@ -126,14 +146,14 @@ function Router({ load }: { load: Source }) {
               <tr key={p.id} data-policy={p.id} data-selected={p.id === LEARNED}>
                 <th scope="row">{p.name}</th>
                 <td className="agents-num">
+                  {cell(`/policies/${i}/mean_regret`, p.mean_regret, "Mean regret", "x")}
+                </td>
+                <td className="agents-num">
                   {cell(`/policies/${i}/verified`, p.verified, "Verified", "int")} of{" "}
                   {cell(`/policies/${i}/runs`, p.runs, "Runs", "int")}
                 </td>
                 <td className="agents-num">
                   {cell(`/policies/${i}/oracle_minimal`, p.oracle_minimal, "Cheapest path", "int")}
-                </td>
-                <td className="agents-num">
-                  {cell(`/policies/${i}/mean_regret`, p.mean_regret, "Mean regret", "x")}
                 </td>
                 <td>
                   <Regret load={load} at={i} />
@@ -157,6 +177,7 @@ function Router({ load }: { load: Source }) {
             </button>
           ))}
       </div>
+      <p className="router-more">Scroll the table sideways for the rest →</p>
       <div className="agents-scroll" role="region" aria-label="Routing decisions" tabIndex={0}>
         <table className="agents-table" data-testid="router-decisions">
           <thead>
