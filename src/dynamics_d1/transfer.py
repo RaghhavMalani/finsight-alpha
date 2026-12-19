@@ -6,8 +6,10 @@ from typing import Any
 
 import numpy as np
 
+from src.verifier_network.stats import holm
+
 from . import spec
-from .ising import holm, market_adjusted, trailing
+from .ising import market_adjusted, trailing
 
 
 def symbols(x: np.ndarray, bins: int = spec.BINS) -> np.ndarray:

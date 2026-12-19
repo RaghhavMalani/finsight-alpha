@@ -16,7 +16,6 @@ from src.dynamics_d05.target import forward_variance, trailing_variance
 from src.verifier_network.claim import Claim, Equation
 from src.verifier_network.ledger import LedgerRegistry
 from src.verifier_network.network import VerifierNetwork
-from src.verifier_network.stats import diebold_mariano
 
 from . import spec
 
@@ -62,22 +61,21 @@ def run_test(industries: np.ndarray) -> dict[str, Any]:
             losses[family] = np.concatenate([qlike(p["y"], p["f"]) for p in parts])
         if name in failed:
             ledger.record(f"sindy:{name}", outcome="failed")
+            ledger.close()
             continue
-        p = diebold_mariano(losses["sindy"], losses["naive"], d05.HORIZON)["p"]
-        ledger.record(f"sindy:{name}", p_value=p, data=losses["sindy"])
+        ledger.record(f"sindy:{name}", losses=losses["sindy"])
         for family, _ in spec.SINDY_BASELINES:
             ledger.record_baseline(family, losses[family])
+        ledger.close()
         fit, equation = describe(r[: plan.holdout.max_label_index + 1], plan.holdout.train)
-        prepared[name] = (p, losses, fit, equation)
+        prepared[name] = (losses, fit, equation)
     network, rows = VerifierNetwork(registry=registry), {}
-    for name, (p, losses, fit, equation) in prepared.items():
+    for name, (losses, fit, equation) in prepared.items():
         report = network.run(Claim(
-            claim_id=f"sindy:{name}", produced_by="dynamics-d1", scope=f"dynamics-d1:sindy:{name}", p_value=p, equation=equation,
-            statement=f"The D0.5 SINDy map forecasts 20-session variance of {name} better than simple baselines",
-            model_losses=losses["sindy"],
-            trial_losses=losses["sindy"][:, None], baseline_losses={f: losses[f] for f, _ in spec.SINDY_BASELINES}))
-        rows[name] = {**fit, "p_vs_persistence": p, "mean_qlike": {k: float(v.mean()) for k, v in losses.items()},
+            claim_id=f"sindy:{name}", produced_by="dynamics-d1", scope=f"dynamics-d1:sindy:{name}", equation=equation,
+            statement=f"The D0.5 SINDy map forecasts 20-session variance of {name} better than simple baselines"))
+        rows[name] = {**fit, "mean_qlike": {k: float(v.mean()) for k, v in losses.items()},
                       "n_origins": len(losses["sindy"]), "verdict": report.verdict,
                       "verifiers": report.to_dict()}
     return {"industries": rows, "failed": failed, "config": spec.SINDY,
-            "n_hypotheses": registry.n_hypotheses([f"dynamics-d1:sindy:{n}" for n in (*prepared, *failed)])}
+            "n_hypotheses": len(prepared) + len(failed)}

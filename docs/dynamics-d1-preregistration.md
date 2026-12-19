@@ -27,7 +27,7 @@ Written and pushed before any result below was computed. The constants live in `
 - **Order parameters**, all trailing: magnetisation `m` (mean spin); susceptibility `χ` = 10 × variance of `m` over 60 sessions; mean coupling `J` from a pseudo-likelihood Ising fit on 250 sessions, refitted every 20.
 - **Event:** a session on which at least 9 of 10 industries fall by more than one of their own trailing 60-session standard deviations. **Outcome at t:** an event within sessions t+1 to t+20.
 - **Design:** logistic regressions fitted on the first 60% of origins and frozen, then a 20-session gap, then the last 40% as the test. The baseline uses log market volatility over 20 and 60 sessions. Each contender adds one predictor: log `χ`, `J`, or the 60-session mean of |`m`|.
-- **Test:** one-sided Diebold–Mariano on log loss with 19 lags, Holm across the three. The hypothesis also needs a positive development coefficient.
+- **Test:** one-sided Diebold–Mariano on log loss at horizon 20, Holm across the three. The hypothesis also needs a positive development coefficient.
 - **Label:** `RISES_BEFORE_RISK_OFF` if both hold, `NO_EVIDENCE` otherwise, and `TOO_FEW_EVENTS` if the test period has fewer than 10 separate event clusters (more than 20 sessions apart).
 
 ## D3: which industries carry information about another's next day?
@@ -43,6 +43,11 @@ Written and pushed before any result below was computed. The constants live in `
 - **Claim per industry:** lower loss than persistence (20 sessions), HAR (log) and GARCH (t). Each goes through the network with nine hypotheses on the ledger. The published label is the network's own verdict. An equation needs `VERIFIED` or `VERIFIED_PARTIAL` to count as supported.
 - The industries move with the US market on which the finalist was chosen, so this is a partial replication, not independent evidence.
 - PySR needs a Julia backend. If Julia is not already present it is skipped and logged, not installed.
+
+- Every Diebold–Mariano test here uses the U7 version: an equal-weighted-cosine variance with t critical values, which rejects a true null 5 to 6% of the time at these lengths.
+
+## Amended before any result
+The spec was first frozen in commit `667ea85`. A review of U7 then showed that its Diebold–Mariano test rejected a true null too often on overlapping forecasts. The first run was stopped before it finished a section or wrote anything. The test was replaced, the spec frozen again, and nothing else about the questions, data, models or thresholds changed.
 
 ## Rules
 - Each section corrects for its own tests. Nothing corrects across D1 to D4, so a single small p-value among the four sections is weaker than it looks.

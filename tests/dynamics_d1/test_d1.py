@@ -163,10 +163,6 @@ def test_event_days_close_together_are_one_cluster():
     assert ising.clusters(np.zeros(5, dtype=bool)) == 0
 
 
-def test_holm_by_hand():
-    assert ising.holm({"a": 0.01, "b": 0.04, "c": 0.03}) == pytest.approx({"a": 0.03, "c": 0.06, "b": 0.06})
-
-
 def test_no_warning_is_found_in_independent_days():
     out = ising.run_test(*_panel(3500))["result"]
     assert out["n_test"] > 0 and all(v["label"] != "RISES_BEFORE_RISK_OFF" for v in out["predictors"].values())
@@ -224,4 +220,4 @@ def test_every_industry_equation_is_graded_against_all_nine_hypotheses():
         provenance = next(c for c in by["ledger_provenance"]["checks"] if c["code"] == "registered_scope")
         assert provenance["details"]["n_hypotheses"] == 9
         for mandatory in ("ledger_provenance", "multiple_testing", "baseline_dominance", "theory_complexity"):
-            assert by[mandatory]["status"] != "NOT_MEASURED", by[mandatory]
+            assert by[mandatory]["status"] != "not_measured", by[mandatory]

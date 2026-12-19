@@ -5,9 +5,9 @@ from __future__ import annotations
 from typing import Any
 
 import numpy as np
-from scipy import optimize, stats
+from scipy import optimize
 
-from src.verifier_network.stats import diebold_mariano
+from src.verifier_network.stats import diebold_mariano, holm
 
 from . import spec
 
@@ -107,14 +107,6 @@ def _logit(X: np.ndarray, y: np.ndarray) -> np.ndarray:
     return optimize.minimize(loss, np.zeros(X.shape[1]), jac=True, method="L-BFGS-B").x
 
 
-def holm(p: dict[str, float]) -> dict[str, float]:
-    out, worst = {}, 0.0
-    for rank, (k, v) in enumerate(sorted(p.items(), key=lambda kv: kv[1])):
-        worst = max(worst, min(1.0, v * (len(p) - rank)))
-        out[k] = worst
-    return out
-
-
 def run_test(industries: np.ndarray, market: np.ndarray) -> dict[str, Any]:
     op, event = order_parameters(industries, market), risk_off(industries)
     y = outcome(event)
@@ -139,8 +131,8 @@ def run_test(industries: np.ndarray, market: np.ndarray) -> dict[str, Any]:
     rows = {}
     for j, name in enumerate(predictors):
         loss, q = losses([0, 1, 2, 3 + j])
-        dm = diebold_mariano(loss, base, spec.LOG_LOSS_LAGS + 1)
-        rows[name] = {"coefficient": float(q[-1]), "log_loss": float(loss.mean()), "stat": dm["stat"], "p": dm["p"], "lags": dm["lags"]}
+        dm = diebold_mariano(loss, base, spec.EVENT_HORIZON)
+        rows[name] = {"coefficient": float(q[-1]), "log_loss": float(loss.mean()), "stat": dm["stat"], "p": dm["p"], "df": dm["df"]}
     adjusted = holm({k: v["p"] for k, v in rows.items()})
     for k, v in rows.items():
         v["p_holm"] = adjusted[k]
@@ -153,5 +145,3 @@ def run_test(industries: np.ndarray, market: np.ndarray) -> dict[str, Any]:
                        "n_development": len(dev), "n_test": len(test), "events_total": int(event.sum()),
                        "event_clusters_in_test": n_clusters, "development_rate": rate, "test_rate": float(y[test].mean())}}
 
-
-__all__ = ["clusters", "fit_couplings", "holm", "market_adjusted", "order_parameters", "outcome", "risk_off", "run_test", "stats", "trailing"]

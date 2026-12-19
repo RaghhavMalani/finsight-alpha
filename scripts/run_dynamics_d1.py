@@ -20,11 +20,11 @@ import numpy as np  # noqa: E402
 
 from src.dynamics_d1 import density, equations, ising, spec, transfer  # noqa: E402
 from src.dynamics_d1.data import load_panel  # noqa: E402
-from src.verifier_network.stats import diebold_mariano  # noqa: E402
+from src.verifier_network.stats import diebold_mariano, holm  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "eval/dynamics_d1"
-FROZEN = ["docs/dynamics-d1-preregistration.md", "scripts/run_dynamics_d1.py", "src/verifier_network/stats.py",
+FROZEN = ["docs/dynamics-d1-preregistration.md", "scripts/run_dynamics_d1.py", *(f"src/verifier_network/{n}.py" for n in ("claim", "ledger", "network", "stats", "verifiers")),
           *(f"src/dynamics_d1/{n}.py" for n in ("data", "density", "equations", "ising", "spec", "transfer"))]
 
 
@@ -77,7 +77,7 @@ def densities(r: np.ndarray, dates: np.ndarray) -> dict[str, Any]:
     rows, failed = out["rows"], len(out["failures"]) / out["n_origins"]
     score = {k: np.array([row[k] for row in rows]) for k in ("normal", *spec.DENSITY_MODELS)}
     tests = {k: diebold_mariano(-score[k], -score["normal"], 1) for k in spec.DENSITY_MODELS}
-    adjusted = ising.holm({k: v["p"] for k, v in tests.items()})
+    adjusted = holm({k: v["p"] for k, v in tests.items()})
     last = rows[-1]["origin"]
     past, v = r[last - spec.FIT_WINDOW + 1: last + 1], float(density.ewma_variance(r)[last])
     merton = density.scaled_to(density.fit_merton(past), v)
