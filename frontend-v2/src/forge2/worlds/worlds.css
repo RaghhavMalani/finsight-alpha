@@ -1,0 +1,39 @@
+.worlds-split {
+  display: grid;
+  grid-template-columns: minmax(0, 420px) minmax(0, 1fr);
+  gap: 24px;
+  padding: 16px;
+}
+@media (max-width: 900px) {
+  .worlds-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.worlds-map {
+  width: 100%;
+  height: auto;
+}
+.worlds-cell {
+  fill: var(--ag-amber);
+  fill-opacity: 0.9;
+}
+.worlds-cell[data-holds="true"] {
+  fill: var(--ag-raised);
+  fill-opacity: 1;
+}
+.worlds-base {
+  fill: var(--ag-fg);
+}
+.worlds-joint {
+  fill: none;
+  stroke: var(--ag-fg);
+  stroke-width: 2;
+}
+.worlds-axis text {
+  fill: var(--ag-muted);
+  font-size: 11px;
+}
+.worlds-axis-title {
+  fill: var(--ag-muted);
+  font-size: 11.5px;
+}

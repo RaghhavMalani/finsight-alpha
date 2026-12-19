@@ -50,7 +50,7 @@ function Reliability({ load, part }: { load: LearnSource; part: Part }) {
   const none = "no resolved prediction of this kind";
   return (
     <>
-      <div className="learn-tabs" role="group" aria-label="Group predictions by">
+      <div className="agents-tabs" role="group" aria-label="Group predictions by">
         {DIMENSIONS.map((d) => (
           <button
             key={d}

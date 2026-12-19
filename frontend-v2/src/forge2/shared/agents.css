@@ -658,3 +658,26 @@
 .agents-page p {
   overflow-wrap: anywhere;
 }
+/* Tab row and selected table row, used by Learn and Worlds. */
+.agents-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 16px 0;
+}
+.agents-tabs button {
+  border: 1px solid var(--ag-line-2);
+  border-radius: 6px;
+  padding: 4px 10px;
+  color: var(--ag-muted);
+}
+.agents-tabs button[aria-pressed="true"] {
+  border-color: var(--ag-amber);
+  color: var(--ag-fg);
+}
+.agents-table tr[data-selected="true"] > * {
+  background: var(--ag-raised);
+}
+.agents-table tr[data-selected="true"] th {
+  box-shadow: inset 2px 0 0 var(--ag-amber);
+}

@@ -80,4 +80,4 @@ frontend-v2/src/dynamics05/data/d05-view.*.json -text
 # U9 outcome ledger: hash-chained lines and the pinned Learn view keep exact bytes.
 eval/outcome_ledger/** -text
 frontend-v2/src/forge2/learn/data/** -text
-frontend-v2/src/forge2/worlds/data/demo-tree.*.json -text
+frontend-v2/src/forge2/worlds/data/** -text
