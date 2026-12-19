@@ -35,8 +35,9 @@ another is likelier than it says.
   (0.13 to 0.36).
 - **A year ahead:** a 16% chance of a drawdown of at least 20%, and 5% of at least 30%, if the future
   is made of months like the past ones. The 2007–09 crisis took 53%.
-- **Crashing together:** given that one industry has an extreme loss, another does 30% of the time
-  over the full history and 11% in the last 1,000 days. A Gaussian copula says 0%.
+- **Crashing together:** for the most extreme days, the fitted t copula puts the chance that another
+  industry crashes too at 30% over the full history and 11% over the last 1,000 days. These are limits
+  of a fitted model, not counted frequencies. In the same limit a Gaussian copula gives zero.
 - **What drives it:** the market explains 86% of the variance.
 - **Liquidity is not measured.** The French files carry no spread or volume.
 

@@ -95,10 +95,10 @@ function Bar({ share, tone = "bg-primary" }: { share: number; tone?: string }) {
 const TH = "py-2 pr-4 text-left text-[11px] font-normal text-muted-foreground";
 const TD = "border-t border-divider py-2 pr-4 align-middle";
 // On a phone a row of the forecast table becomes a labelled block, so no verdict is off screen.
-const ROW = "max-md:block max-md:border-t max-md:border-divider max-md:py-2";
-const CELL = "max-md:block max-md:border-0 max-md:py-1";
+const ROW = "max-lg:block max-lg:border-t max-lg:border-divider max-lg:py-2";
+const CELL = "max-lg:block max-lg:border-0 max-lg:py-1";
 const LABEL =
-  "max-md:before:mr-2 max-md:before:text-muted-foreground max-md:before:content-[attr(data-label)]";
+  "max-lg:before:mr-2 max-lg:before:text-muted-foreground max-lg:before:content-[attr(data-label)]";
 
 function Report({ load }: { load: Source }) {
   const r = load.body;
@@ -124,7 +124,16 @@ function Report({ load }: { load: Source }) {
   );
   const worst = Math.max(...Object.values(r.forks).map((f) => f.es));
   const depth = r.joint_tails.tail_dependence;
+  const pair = (i: number, j: number) => (
+    <Num
+      n={num(origin(load, `/joint_tails/tail_dependence/${i}/${j}`), depth[i][j], "ret")}
+      label={`${industry(r.industries[i])} and ${industry(r.industries[j])}, recent`}
+      display={`${Math.round(depth[i][j] * 100)}%`}
+    />
+  );
   const top = Math.max(...depth.flatMap((row, i) => row.filter((_, j) => i !== j)));
+  const row = depth.findIndex((line, i) => line.some((v, j) => i !== j && v === top));
+  const strongest = [row, depth[row].findIndex((v, j) => j !== row && v === top)];
   return (
     <div className="space-y-4" data-testid="tail-risk">
       <div className="border-l-4 border-primary bg-primary/5 p-4" data-testid="tail-risk-label">
@@ -141,21 +150,22 @@ function Report({ load }: { load: Source }) {
         lead={
           <>
             One day in forty loses{" "}
-            {n("/tails/recent/var", r.tails.recent.var, "VaR, one day in forty")} or more, and{" "}
-            {n("/tails/recent/es", r.tails.recent.es, "Expected shortfall")} on average. One day in
-            a thousand loses{" "}
+            {n("/tails/recent/var", r.tails.recent.var, "VaR, one day in forty")} or more; when it
+            does, the average loss is{" "}
+            {n("/tails/recent/es", r.tails.recent.es, "Expected shortfall")}. One day in a thousand
+            loses{" "}
             {n(
               "/tails/extreme_value_99_9/var",
               r.tails.extreme_value_99_9.var,
               "VaR, one day in a thousand",
             )}{" "}
-            or more, and{" "}
+            or more, with an average of{" "}
             {n(
               "/tails/extreme_value_99_9/es",
               r.tails.extreme_value_99_9.es,
               "Shortfall beyond it",
-            )}{" "}
-            on average.
+            )}
+            .
           </>
         }
       >
@@ -172,10 +182,10 @@ function Report({ load }: { load: Source }) {
         <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Forecast checks">
           <table
             role="table"
-            className="w-full text-[12.5px] max-md:block md:min-w-[680px]"
+            className="w-full text-[12.5px] max-lg:block lg:min-w-[680px]"
             data-testid="tail-backtest"
           >
-            <thead role="rowgroup" className="max-md:sr-only">
+            <thead role="rowgroup" className="max-lg:sr-only">
               <tr role="row">
                 <th role="columnheader" scope="col" className={TH}>
                   Forecast
@@ -194,7 +204,7 @@ function Report({ load }: { load: Source }) {
                 </th>
               </tr>
             </thead>
-            <tbody role="rowgroup" className="max-md:block">
+            <tbody role="rowgroup" className="max-lg:block">
               {forecasts.map(([name, b]) => {
                 const p = `/backtest/${name}`;
                 return (
@@ -211,14 +221,20 @@ function Report({ load }: { load: Source }) {
                       {n(`${p}/expected`, b.expected, "Breaks expected", "int")}
                     </td>
                     <td role="cell" data-label="How often" className={`${TD} ${CELL} ${LABEL}`}>
-                      {verdict(`${p}/p_coverage`, b.p_coverage, "right", "wrong", "Kupiec test")}
+                      {verdict(
+                        `${p}/p_coverage`,
+                        b.p_coverage,
+                        "as forecast",
+                        b.breaches > b.expected ? "too often" : "too rarely",
+                        "Kupiec test",
+                      )}
                     </td>
                     <td role="cell" data-label="How large" className={`${TD} ${CELL} ${LABEL}`}>
                       {verdict(
                         `${p}/shortfall/p`,
                         b.shortfall.p,
-                        "right",
-                        "too small",
+                        "as forecast",
+                        "larger than forecast",
                         "Acerbi–Székely test",
                       )}
                     </td>
@@ -238,16 +254,26 @@ function Report({ load }: { load: Source }) {
           </table>
         </div>
         <p className="text-[12px] text-muted-foreground">
-          “Right” means the test found no fault at the usual level. It is not proof.
+          “As forecast” means the test found no fault at the usual level. It is not proof.
         </p>
       </Block>
 
-      <div className="grid gap-4 *:min-w-0 lg:grid-cols-2">
+      <div className="grid gap-4 *:min-w-0 xl:grid-cols-2">
         <Block
           title="How deep could a year go?"
           lead="The chance of a fall of at least this much within the next year, if that year is made of months like the past ones."
         >
           <table className="w-full text-[12.5px]" data-testid="tail-drawdown">
+            <thead>
+              <tr>
+                <th scope="col" className={TH}>
+                  Fall of at least
+                </th>
+                <th scope="col" className={TH} colSpan={2}>
+                  Chance
+                </th>
+              </tr>
+            </thead>
             <tbody>
               {r.drawdown.probabilities.map((d, i) => (
                 <tr key={d.loss}>
@@ -265,7 +291,7 @@ function Report({ load }: { load: Source }) {
             </tbody>
           </table>
           <p className="text-[12px] text-muted-foreground">
-            It has happened: the same portfolio fell{" "}
+            Past falls of the same portfolio, some lasting longer than a year:{" "}
             {Object.entries(r.episodes).map(([name, e], i, all) => (
               <span key={name}>
                 {i > 0 && (i === all.length - 1 ? " and " : ", ")}
@@ -279,19 +305,19 @@ function Report({ load }: { load: Source }) {
 
         <Block
           title="What if?"
-          lead="The one-in-forty day, measured again in forked worlds. Each fork changes one thing and keeps its own hash."
+          lead="The average loss on a one-in-forty day, measured again after changing one thing."
         >
           <table className="w-full text-[12.5px]" data-testid="tail-forks">
             <thead>
               <tr>
                 <th scope="col" className={TH}>
-                  World
+                  Change
                 </th>
                 <th scope="col" className={TH}>
                   Average loss on a bad day
                 </th>
                 <th scope="col" className={TH}>
-                  World id
+                  Record
                 </th>
               </tr>
             </thead>
@@ -318,24 +344,25 @@ function Report({ load }: { load: Source }) {
         </Block>
       </div>
 
-      <div className="grid gap-4 *:min-w-0 lg:grid-cols-2">
+      <div className="grid gap-4 *:min-w-0 xl:grid-cols-2">
         <Block
           title="Do industries crash together?"
           lead={
             <>
-              When one has an extreme day, another joins it{" "}
+              For the most extreme days, a fitted model puts the chance that another industry
+              crashes too at{" "}
               {n(
                 "/joint_tails/all_history/mean_tail_dependence",
                 r.joint_tails.all_history.mean_tail_dependence,
                 "Tail dependence, whole history",
               )}{" "}
-              of the time over the whole history, but only{" "}
+              over the whole history, and at{" "}
               {n(
                 "/joint_tails/mean_tail_dependence",
                 r.joint_tails.mean_tail_dependence,
                 "Tail dependence, recent",
               )}{" "}
-              in the last thousand sessions. The usual bell-curve model puts that at zero.
+              over the last thousand sessions. A bell-curve model says that chance fades to nothing.
             </>
           }
         >
@@ -365,7 +392,10 @@ function Report({ load }: { load: Source }) {
               <tbody>
                 {depth.map((row, i) => (
                   <tr key={r.industries[i]}>
-                    <th scope="row" className="pr-2 text-left font-normal text-muted-foreground">
+                    <th
+                      scope="row"
+                      className="sticky left-0 bg-background pr-2 text-left font-normal text-muted-foreground"
+                    >
                       {industry(r.industries[i])}
                     </th>
                     {row.map((v, j) => (
@@ -380,13 +410,7 @@ function Report({ load }: { load: Source }) {
                               }
                         }
                       >
-                        {i !== j &&
-                          n(
-                            `/joint_tails/tail_dependence/${i}/${j}`,
-                            v,
-                            `${industry(r.industries[i])} and ${industry(r.industries[j])}, recent`,
-                            "x",
-                          )}
+                        {i !== j && pair(i, j)}
                       </td>
                     ))}
                   </tr>
@@ -395,8 +419,8 @@ function Report({ load }: { load: Source }) {
             </table>
           </div>
           <p className="text-[12px] text-muted-foreground">
-            The grid is for the last thousand sessions: how often the two have their extreme days
-            together, where one means always. Scroll it sideways if it is cut off.
+            The fitted chance for each pair over the last thousand sessions. Shading runs from none
+            to the strongest pair, {pair(strongest[0], strongest[1])}.
           </p>
         </Block>
 
