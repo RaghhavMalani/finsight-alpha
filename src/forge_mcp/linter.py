@@ -12,6 +12,8 @@ from typing import Any
 
 # A negation shortly before the phrase ("does not prove") turns the rule off.
 _NEGATED = re.compile(r"\b(?:not?|never|cannot|without|neither|nor|isn't|doesn't|don't|didn't|can't|no evidence)\b[^.;!?]{0,40}$", re.I)
+# These words contain a negation but deny nothing.
+_EMPHASIS = re.compile(r"\b(?:no|without) (?:\w+ )?(?:doubt|question)\b|\bnot only\b", re.I)
 
 _IN = r"(?:\bIndia|Nifty|IIMA)"
 _WIN = r"(?:beat|beats|beating|outperform\w*|better than|wins? (?:over|against))"
@@ -66,7 +68,8 @@ def lint(text: str, view: dict[str, Any]) -> dict[str, Any]:
         if not rule["when"]:
             continue
         for m in re.finditer(rule["pattern"], text, re.I):
-            if _NEGATED.search(text[:m.start()]) or _NEGATED.search(m.group(0)[:-1] if " " in m.group(0) else ""):
+            before = _EMPHASIS.sub(" ", text[:m.start()])
+            if _NEGATED.search(before) or _NEGATED.search(m.group(0)[:-1] if " " in m.group(0) else ""):
                 continue
             if all(re.search(u, text, re.I) for u in rule.get("unless", ())) and "unless" in rule:
                 break

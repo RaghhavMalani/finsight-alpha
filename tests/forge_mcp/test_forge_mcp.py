@@ -1,5 +1,6 @@
 import asyncio
 import json
+import subprocess
 import sys
 from pathlib import Path
 
@@ -52,6 +53,43 @@ def test_a_callers_world_hides_what_was_not_available(forge):
         forge.freeze_world("2025-01-05T00:00:00Z", {"d": [{"observed_at": "2025-01-01T00:00:00Z", "x": 1}]})
 
 
+def day(d, x, available=None, hour="T00:00:00Z"):
+    return {"observed_at": f"2025-01-{d:02d}{hour}", "available_from": available or f"2025-01-{d:02d}{hour}", "x": x}
+
+
+def test_time_is_read_or_refused_never_guessed(forge):
+    """Numbers have no unit, so a 2030 row once looked like 1970 and leaked; unreadable rows once vanished."""
+    for bad in (1893456000, None, "soon", ""):
+        with pytest.raises(ForgeError, match="ISO 8601|empty time"):
+            forge.freeze_world("2025-01-10T00:00:00Z", {"d": [day(1, 1.0), {**day(2, 9.0), "available_from": bad}]})
+    mixed = [day(1, 1.0, hour=""), day(2, 2.0), day(3, 3.0, hour="T10:00:00.250+05:30")]
+    w = forge.freeze_world("2025-01-10T00:00:00Z", {"d": mixed})
+    assert w["hidden_rows"] == {"d": 0}
+    late = forge.freeze_world("2025-01-10T00:00:00Z", {"d": [*mixed, day(4, 9.0, available="2030-01-01T00:00:00Z")]})
+    assert late["hidden_rows"] == {"d": 1}
+
+
+def test_last_means_latest_not_last_in_the_list(forge):
+    rows = [day(3, 100.0), day(2, 50.0), day(1, 10.0)]  # newest first
+    w = forge.freeze_world("2025-01-10T00:00:00Z", {"d": rows})
+    assert w["world_id"] == forge.freeze_world("2025-01-10T00:00:00Z", {"d": rows[::-1]})["world_id"]
+    rule = [{"dataset": "d", "column": "x", "op": ">", "value": 60}]
+    alone = forge.run_experiment(w["world_id"], rules=rule)
+    assert alone["this_world"]["metrics"] == {"1: last of d.x": 100.0} and alone["survives"] is None
+    forge.fork_world(w["world_id"], "crash", shocks=[{"dataset": "d", "column": "x", "operation": "multiply", "value": 0.01}])
+    assert forge.run_experiment(w["world_id"], rules=rule)["survives"] is False
+
+
+def test_worlds_are_bounded_and_clearly_named(forge):
+    for name in ("", " d", "d ", "../d"):
+        with pytest.raises(ForgeError, match="dataset name"):
+            forge.freeze_world("2025-01-10T00:00:00Z", {name: [day(1, 1.0)]})
+    with pytest.raises(ForgeError, match="columns"):
+        forge.freeze_world("2025-01-10T00:00:00Z", {"d": [{**day(1, 1.0), **{f"c{i}": 1.0 for i in range(40)}}]})
+    with pytest.raises(ForgeError, match="an object"):
+        forge.freeze_world("2025-01-10T00:00:00Z", {"d": [[1, 2]]})
+
+
 def test_rule_statistics(forge):
     rows = [{"observed_at": f"2025-01-0{d}T00:00:00Z", "available_from": f"2025-01-0{d}T00:00:00Z", "x": x}
             for d, x in ((1, 2.0), (2, 4.0), (3, 9.0))]
@@ -97,6 +135,11 @@ def test_the_smallest_effect_is_fixed_before_the_first_grade(forge):
     forge.verify_finding("drift", returns=x, smallest_effect=0.2)
     with pytest.raises(ForgeError, match="cannot be changed"):
         forge.verify_finding("drift", returns=x, smallest_effect=0.5)
+    for bad in (-1, 0, 100, float("nan"), True):  # refused before it is counted or locked
+        with pytest.raises(ForgeError, match="standard deviations"):
+            forge.verify_finding("another", returns=x, smallest_effect=bad)
+    r = forge.verify_finding("another", returns=x, smallest_effect=0.2)
+    assert r["findings_counted"] == 2 and r["label"] == "CALLER_SUPPLIED"
 
 
 def test_losses_are_judged_against_the_hardest_baseline(forge):
@@ -128,6 +171,7 @@ def test_frozen_records(forge):
     runs = forge.replay_run()["runs"]
     r = ok(forge.replay_run(runs[0]["trajectory_hash"]))
     assert len(runs) == 54 and r["intact"] and r["steps"]
+    assert r["label"] == "CONSTRUCTED" and "written by hand" in r["note"]
 
 
 def test_replay_notices_an_edited_run(forge, monkeypatch, tmp_path):
@@ -145,7 +189,21 @@ def test_replay_notices_an_edited_run(forge, monkeypatch, tmp_path):
 def test_engines(forge):
     t = np.sort(np.random.default_rng(1).uniform(0, 300, 200)).tolist()
     h = ok(forge.fit_hawkes([t], 300.0))
-    assert h["usable"] is h["identifiability"]["locally_identifiable"]
+    assert h["usable"] is (not h["not_usable_because"])
+    few = ok(forge.fit_hawkes([[1.0, 2.0]], 10.0))
+    assert not few["usable"] and any("too few" in w for w in few["not_usable_because"])
+    even = ok(forge.fit_hawkes([np.arange(1.0, 200.0).tolist()], 200.0))  # no clustering at all
+    assert not even["usable"] and any("edge" in w for w in even["not_usable_because"])
+    rng, now, rate, times = np.random.default_rng(2), 0.0, 0.0, []  # a real Hawkes stream: mu .5, alpha .6, beta 1.2
+    while now < 600:
+        wait = rng.exponential(1 / (0.5 + rate))
+        now, after = now + wait, rate * np.exp(-1.2 * wait)
+        if rng.uniform() * (0.5 + rate) <= 0.5 + after:
+            times.append(now)
+            after += 0.6
+        rate = after
+    good = ok(forge.fit_hawkes([[t for t in times if t < 600]], 600.0))
+    assert good["usable"] and 0.3 < good["spectral_radius"] < 0.7
     with pytest.raises(ForgeError, match="strictly increasing"):
         forge.fit_hawkes([[3.0, 1.0]], 5.0)
     quake = {"kind": "earthquake", "lat": 24.8, "lon": 121.0, "magnitude": 7.0, "time": "2026-12-01T00:00:00Z"}
@@ -166,6 +224,7 @@ def test_engines(forge):
     ("On India, no model beat persistence.", "NO_FINDING", None),
     ("D0.5 does not prove that volatility models are profitable.", "NO_FINDING", None),
     ("The US label did not replicate.", "NO_FINDING", None),
+    ("No doubt, GARCH beats persistence in all markets.", "CONTRADICTED", "general_claim"),
     ("QLIKE is a loss for variance forecasts.", "NO_FINDING", None),
 ])
 def test_claim_linter(forge, text, verdict, rule):
@@ -209,10 +268,28 @@ def test_over_stdio():
             names = {t.name for t in (await client.list_tools()).tools}
             world = await client.call_tool("freeze_world", {})
             bad = await client.call_tool("fork_world", {"world_id": "0" * 64, "name": "x"})
-            return names, json.loads(world.content[0].text), bad.isError
+            typo = await client.call_tool("freeze_world", {"dataset": {}})
+            return names, json.loads(world.content[0].text), bad.isError and typo.isError
 
     names, world, refused = asyncio.run(asyncio.wait_for(go(), 90))
     assert names == TOOLS and world["label"] == "SYNTHETIC" and refused
+
+
+def test_stdout_carries_only_the_protocol():
+    """Every line the server prints is a JSON-RPC message. A log line there breaks strict clients."""
+    pytest.importorskip("mcp")
+    hello = {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "t", "version": "0"}}
+    call = {"name": "tournament", "arguments": {}}
+    with subprocess.Popen([sys.executable, "-m", "src.forge_mcp.server"], cwd=ROOT, text=True, encoding="utf-8",
+                          stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL) as server:
+        for m in ({"id": 1, "method": "initialize", "params": hello}, {"method": "notifications/initialized"},
+                  {"id": 2, "method": "tools/call", "params": call}):
+            server.stdin.write(json.dumps({"jsonrpc": "2.0", **m}) + "\n")
+            server.stdin.flush()
+        lines = [json.loads(server.stdout.readline()) for _ in range(2)]
+        server.stdin.close()
+        rest = server.stdout.read()
+    assert [m["id"] for m in lines] == [1, 2] and rest == ""
 
 
 def test_no_tool_writes_calls_out_or_runs_code():

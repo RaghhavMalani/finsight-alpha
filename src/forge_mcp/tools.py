@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 from hashlib import sha256
 from pathlib import Path
 from typing import Any, Mapping, Sequence
@@ -30,7 +31,10 @@ D051_REPORT = ROOT / "eval" / "dynamics_d051" / "report.json"
 RUNS = ROOT / "data" / "exports" / "forge_v0_2_5_real_baseline" / "episodes.jsonl"
 
 MAX_WORLDS, MAX_DATASETS, MAX_ROWS = 64, 12, 20_000
-MAX_OBS, MAX_EVENTS, MAX_TRIALS = 20_000, 3_000, 500
+MAX_COLUMNS, MAX_CELLS = 32, 400_000
+MAX_OBS, MAX_EVENTS, MAX_TRIALS = 20_000, 1_000, 500
+MAX_EFFECT = 0.5  # standard deviations per period; above this "too small to matter" would cover any real effect
+EVENTS_PER_PARAMETER = 10
 FAMILY = "mcp-session"
 _OPS = {"<": np.less, "<=": np.less_equal, ">": np.greater, ">=": np.greater_equal}
 
@@ -70,6 +74,33 @@ def _whole(name: str, value: Any, low: int, high: int) -> int:
     if type(value) is not int or not low <= value <= high:
         raise ForgeError(f"{name} must be an integer from {low} to {high}")
     return value
+
+
+def _frame(name: str, rows: Any) -> pd.DataFrame:
+    """The caller's rows with both time columns in one ISO form, oldest first."""
+    if not re.fullmatch(r"[A-Za-z][\w.-]{0,63}", name):
+        raise ForgeError(f"dataset name {name!r} must be letters, digits, dot, dash or underscore, starting with a letter")
+    if not isinstance(rows, list) or not 1 <= len(rows) <= MAX_ROWS or not all(isinstance(r, Mapping) for r in rows):
+        raise ForgeError(f"dataset {name!r} needs 1 to {MAX_ROWS} rows, each an object")
+    frame = pd.DataFrame(rows)
+    if len(frame.columns) > MAX_COLUMNS:
+        raise ForgeError(f"dataset {name!r} has more than {MAX_COLUMNS} columns")
+    times = ["observed_at", "available_from"]
+    lacking = set(times) - set(frame.columns)
+    if lacking:
+        raise ForgeError(f"dataset {name!r} lacks {sorted(lacking)}: without them, later knowledge could leak in")
+    for c in times:
+        # A bare number has no unit, and a value that cannot be read is an error, not a hidden row.
+        if not all(isinstance(v, str) for v in frame[c]):
+            raise ForgeError(f"dataset {name!r}: every {c} must be ISO 8601 text, such as 2025-01-31T16:00:00Z")
+        try:
+            t = pd.to_datetime(frame[c], utc=True, format="ISO8601")
+        except (ValueError, OverflowError):
+            raise ForgeError(f"dataset {name!r}: {c} holds a value that is not an ISO 8601 time") from None
+        if t.isna().any():
+            raise ForgeError(f"dataset {name!r}: {c} holds an empty time")
+        frame[c] = t.dt.ceil("us").dt.strftime("%Y-%m-%dT%H:%M:%S.%fZ")
+    return frame.sort_values(times, kind="stable", ignore_index=True)
 
 
 def load_d05_view() -> dict[str, Any]:
@@ -128,6 +159,16 @@ def rule_thesis(rules: Sequence[Mapping[str, Any]]) -> Thesis:
     return thesis
 
 
+# The log-parameter search range inside src/dynamics/hawkes_identifiability.py, which is sealed.
+_MU, _ALPHA, _BETA = (-7.0, 4.0), (-8.0, 1.4), (-2.3, 2.3)
+
+
+def at_bound(fit: Mapping[str, Any]) -> bool:
+    """Whether a fitted parameter stopped at the edge of the optimiser's search."""
+    values = [(v, _MU) for v in fit["baseline"]] + [(v, _ALPHA) for row in fit["alpha"] for v in row] + [(fit["beta"], _BETA)]
+    return any(min(abs(math.log(v) - edge) for edge in limits) < 0.01 for v, limits in values)
+
+
 class ForgeSession:
     def __init__(self) -> None:
         self.trees: dict[str, WorldTree] = {}  # root id -> tree
@@ -162,21 +203,18 @@ class ForgeSession:
             if not 1 <= len(datasets) <= MAX_DATASETS:
                 raise ForgeError(f"give 1 to {MAX_DATASETS} datasets")
             world = MarketWorld(as_of=as_of, seed=seed, name=name)
-            for key, rows in datasets.items():
-                if not isinstance(rows, list) or not 1 <= len(rows) <= MAX_ROWS:
-                    raise ForgeError(f"dataset {key!r} needs 1 to {MAX_ROWS} rows")
-                frame = pd.DataFrame(rows)
-                lacking = {"observed_at", "available_from"} - set(frame.columns)
-                if lacking:
-                    raise ForgeError(f"dataset {key!r} lacks {sorted(lacking)}: without them, later knowledge could leak in")
+            frames = {key: _frame(key, rows) for key, rows in datasets.items()}
+            if sum(f.size for f in frames.values()) > MAX_CELLS:
+                raise ForgeError(f"at most {MAX_CELLS:,} values in one world")
+            for key, frame in frames.items():
                 world = world.with_dataset(key, frame)
         wid = world.world_id
         if not any(wid in t.worlds for t in self.trees.values()):
             tree = WorldTree()
             tree.add_root(world)
             self.trees[wid] = tree
-            if datasets is None:
-                self.synthetic.add(wid)
+        if datasets is None:
+            self.synthetic.add(wid)
         hidden = {d: len(world._bindings[d].frame) - len(world.data(d)) for d in world.datasets}  # noqa: SLF001
         return clean({"world_id": wid, "label": self._label(self._tree(wid)), **world.manifest(), "hidden_rows": hidden})
 
@@ -203,6 +241,7 @@ class ForgeSession:
             raise ForgeError(f"unknown thesis {thesis!r}; known: {sorted(THESES)}")
         out = survival(tree, THESES[thesis] if thesis is not None else rule_thesis(rules or ()))
         return clean({"label": self._label(tree), "root_id": tree.root_id, "this_world": out["worlds"][world_id], **out,
+                      "survives": out["survives"] if len(tree.worlds) > 1 else None,  # nothing was tried against it
                       "n_worlds": len(tree.worlds),
                       "note": "Survival covers the forks in this tree only. It is not evidence about a market."})
 
@@ -231,6 +270,9 @@ class ForgeSession:
                 raise ForgeError("every baseline needs the same origins as the model")
         if not x.std() > 0 or any(not (x - b).std() > 0 for b in base.values()):
             raise ForgeError("the data have no variation to test")
+        if smallest_effect is not None and (isinstance(smallest_effect, bool) or not isinstance(smallest_effect, (int, float))
+                                            or not 0 < smallest_effect <= MAX_EFFECT):
+            raise ForgeError(f"smallest_effect is in standard deviations per period, above 0 and at most {MAX_EFFECT}")
         kind = "returns" if returns is not None else "losses"
         key = canonical_sha256([" ".join(hypothesis.split()).lower(), kind, horizon, sha256(x.tobytes()).hexdigest(),
                                 {k: sha256(b.tobytes()).hexdigest() for k, b in base.items()}])[:16]
@@ -243,8 +285,9 @@ class ForgeSession:
             ledger.record(key, **{kind: x})
             ledger.close()
         report = VerifierNetwork(self.registry).run(Claim(key, "mcp-client", key, statement=hypothesis)).to_dict()
-        return clean({**report, "hypothesis": hypothesis, "n_obs": len(x), "findings_counted": len(self.findings),
-                      "note": "The count covers findings sent in this session. Trials run elsewhere are unknown here and "
+        return clean({"label": "CALLER_SUPPLIED", **report, "hypothesis": hypothesis, "n_obs": len(x), "findings_counted": len(self.findings),
+                      "note": "Graded on the numbers sent here. The words of the hypothesis are not checked against them. "
+                              "The count covers findings sent in this session. Trials run elsewhere are unknown here and "
                               "would make the correction stricter."})
 
     # -- frozen records -------------------------------------------------------------------------
@@ -264,13 +307,14 @@ class ForgeSession:
             "trajectory_hash": canonical_sha256({k: v for k, v in run.items() if k != "trajectory_hash"}) == trajectory_hash,
             "action_results": all(canonical_sha256(a["result"]) == a["result_hash"] for a in run["actions"]),
         }
-        return clean({"trajectory_hash": trajectory_hash, "task_id": row["task_id"], "seed": row["seed"],
+        return clean({"label": "CONSTRUCTED", "trajectory_hash": trajectory_hash, "task_id": row["task_id"], "seed": row["seed"],
                       "model": run["model_identity"]["model"], "checks": checks, "intact": all(checks.values()),
                       "steps": [{k: a[k] for k in ("sequence", "tool", "arguments", "status", "result", "result_hash")}
                                 for a in run["actions"]],
                       "decision": run["decision"], "failure_reason": run["failure_reason"],
                       "verification": row["verification"],
-                      "note": "The recorded run, rechecked against its own hashes. The model was not run again."})
+                      "note": "The experiment results in these tasks were written by hand to test the agent. They are not "
+                              "backtests and say nothing about a market. The run was rechecked against its own hashes. The model was not run again."})
 
     def tournament(self) -> dict[str, Any]:
         """The frozen D0.5 scoreboard, with its labels first."""
@@ -323,10 +367,17 @@ class ForgeSession:
                 raise ForgeError(f"stream {i} must hold strictly increasing times from 0 to the horizon")
         fit = fit_exponential_hawkes([s.tolist() for s in streams], horizon=float(horizon))
         fit.pop("log_parameter_covariance", None)
-        usable = fit["identifiability"]["locally_identifiable"]
-        return clean({**fit, "usable": usable,
-                      "note": "Branching is self-excitation inside this model, not cause." if usable else
-                              "The fit is not locally identifiable: do not read its parameters as estimates."})
+        size = fit["identifiability"]
+        why = [text for bad, text in (
+            (not fit["optimizer"]["success"], "the optimiser did not converge"),
+            (not size["locally_identifiable"], "the parameters are not locally identifiable"),
+            (size["event_count"] < EVENTS_PER_PARAMETER * size["parameter_count"],
+             f"{size['event_count']} events are too few for {size['parameter_count']} parameters"),
+            (at_bound(fit), "a parameter sits on the edge of the range searched"),
+        ) if bad]
+        return clean({**fit, "usable": not why, "not_usable_because": why,
+                      "note": "Branching is self-excitation inside this model, not cause." if not why else
+                              "Do not read these parameters as estimates."})
 
     def propagate_event(self, event: Mapping[str, Any], as_of: str, max_paths: int = 20) -> dict[str, Any]:
         from src.geo.graph.graph import load_graph, propagate
