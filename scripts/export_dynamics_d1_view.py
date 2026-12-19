@@ -11,6 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from scripts import pinned_view  # noqa: E402
 
 SOURCE = "eval/dynamics_d1/report.json"
+TOP = 5  # how much of Heston's gain its few best forecasts supply
 LOSS = ("sindy", "naive", "har", "garch")
 
 
@@ -24,6 +25,7 @@ def build() -> dict[Path, bytes]:
         raise SystemExit("refusing to publish D1 without its EXPLORATORY label or with a raised claim flag")
     d1, d2, d3, d4 = r["d1_densities"], r["d2_ising"], r["d3_transfer_entropy"], r["d4_equations"]
     evolution = d1["evolution"]
+    best = sorted((o["heston"] for o in d1["origins"]), reverse=True)
     view = {
         "schema": "dynamics-d1-view/1",
         "status": r["status"],
@@ -35,12 +37,13 @@ def build() -> dict[Path, bytes]:
             "dates": [o["date"] for o in d1["origins"]],
             # Running total of log score above the normal benchmark; its last value over n_scored is the published gain.
             "running_gain": {m: [round(v, 4) for v in accumulate(o[m] for o in d1["origins"])] for m in d1["models"]},
+            "concentration": {"forecasts": TOP, "gain": round(sum(best[:TOP]), 4), "total": round(sum(best), 4)},
             "evolution": {**pick(evolution, "model", "origin"),
                           "frames": [{"sessions": f["sessions"], "x": [round(v, 5) for v in f["x"]],
                                       "density": [round(v, 4) for v in f["density"]]} for f in evolution["frames"]]},
         },
         "ising": {
-            **pick(d2, "predictors", "baseline_log_loss", "n_test", "event_clusters_in_test", "events_total", "test_window"),
+            **pick(d2, "predictors", "baseline_log_loss", "constant_rate_log_loss", "event_dates", "n_test", "event_clusters_in_test", "events_total", "test_window"),
             "path": {"date": [p["date"] for p in d2["path"]],
                      **{k: [round(p[k], 4) for p in d2["path"]] for k in ("chi", "coupling")}},
         },

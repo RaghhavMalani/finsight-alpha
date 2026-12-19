@@ -13,6 +13,13 @@ def test_the_published_view_is_the_frozen_report():
     d = view["densities"]
     for m, total in d["running_gain"].items():
         assert abs(total[-1] / d["n_scored"] - report["d1_densities"]["models"][m]["gain_over_normal"]) < 1e-6
+    c = d["concentration"]
+    best = sorted((o["heston"] for o in report["d1_densities"]["origins"]), reverse=True)
+    assert c["forecasts"] == 5 and abs(c["gain"] - sum(best[:5])) < 1e-3 and abs(c["total"] - sum(best)) < 1e-3
+    assert c["gain"] / c["total"] > 0.8  # "most of it came from five"
+    ising = view["ising"]
+    assert ising["constant_rate_log_loss"] < ising["baseline_log_loss"]  # "a weak baseline"
+    assert sum(e["loss"]["sindy"] < e["loss"]["naive"] for e in view["equations"]) == 8
     # The page's sentences: one density model wins, no warning sign, no link, no equation.
     assert [m for m, r in d["models"].items() if r["label"] == "BEATS_NORMAL"] == ["heston"]
     assert all(r["label"] == "NO_EVIDENCE" and r["coefficient"] < 0 for r in view["ising"]["predictors"].values())

@@ -224,8 +224,12 @@ export function DynamicsNavigator() {
   return (
     <ForgeShell>
       <WorkspaceSubnav inline />
-      <RegimeIntelligence />
-      <FactorRegimeEvidence />
+      {selection.program === "market-regime" && (
+        <>
+          <RegimeIntelligence />
+          <FactorRegimeEvidence />
+        </>
+      )}
       <header className="border border-[#25313A] bg-[#090D10] px-4 py-4 sm:px-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>

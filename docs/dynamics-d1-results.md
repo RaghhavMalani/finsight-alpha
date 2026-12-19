@@ -22,7 +22,8 @@ Mean log score above a normal curve with current volatility, over 412 separate f
 | Merton | -0.088 | 1.000 | `NO_EVIDENCE_BEYOND_NORMAL` |
 | Merton, scaled to current volatility | -0.008 | 1.000 | `NO_EVIDENCE_BEYOND_NORMAL` |
 
-Heston's gain is small, about 3% more density on what happened. No stronger benchmark, such as GARCH
+Heston's gain is small, about 3% more density on what happened. It is also concentrated: 5 of the
+412 forecasts supply 11.2 of the total gain of 13.1. No stronger benchmark, such as GARCH
 with fat tails, was in this test.
 
 ## D2: an Ising market

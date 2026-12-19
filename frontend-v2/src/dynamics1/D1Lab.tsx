@@ -30,6 +30,7 @@ type D1View = {
     models: Record<string, Model>;
     dates: string[];
     running_gain: Record<string, number[]>;
+    concentration: { forecasts: number; gain: number; total: number };
     evolution: {
       model: string;
       origin: string;
@@ -39,6 +40,9 @@ type D1View = {
   ising: {
     predictors: Record<string, Predictor>;
     baseline_log_loss: number;
+    constant_rate_log_loss: number;
+    event_dates: string[];
+    test_window: string[];
     n_test: number;
     event_clusters_in_test: number;
     path: { date: string[]; chi: number[]; coupling: number[] };
@@ -59,6 +63,24 @@ const MODEL_NAME: Record<string, string> = {
   merton: "Merton, with jumps",
   merton_scaled: "Merton, matched to current volatility",
 };
+const MODEL_END: Record<string, string> = {
+  heston: "Heston",
+  merton: "Merton",
+  merton_scaled: "Matched",
+};
+const INDUSTRY: Record<string, string> = {
+  NoDur: "Nondurables",
+  Durbl: "Durables",
+  Manuf: "Manufacturing",
+  Enrgy: "Energy",
+  HiTec: "Technology",
+  Telcm: "Telecoms",
+  Shops: "Shops",
+  Hlth: "Health",
+  Utils: "Utilities",
+  Other: "Other",
+};
+const industry = (code: string) => INDUSTRY[code] ?? code;
 const MODEL_CLS: Record<string, string> = {
   heston: "c-p10",
   merton: "c-p90",
@@ -145,6 +167,7 @@ function Densities({ load }: { load: Source }) {
   }, [playing, reduced, at, last]);
   const widest = frames[last].x;
   const frame = frames[at];
+  const ahead = `${frame.sessions} ${frame.sessions === 1 ? "session" : "sessions"} ahead`;
   const years = d.dates.map(year);
   const gains = Object.values(d.running_gain).flat();
   return (
@@ -154,6 +177,33 @@ function Densities({ load }: { load: Source }) {
         <N load={load} ptr="/densities/n_scored" v={d.n_scored} label="Origins scored" /> separate
         twenty-session forecasts of the US market, a model with random volatility scored better than
         a plain normal curve. Adding jumps did not help.
+      </p>
+      <p className="d05-note" data-testid="d1-density-limits">
+        The win is thin. Of the total gain of{" "}
+        <N
+          load={load}
+          ptr="/densities/concentration/total"
+          v={d.concentration.total}
+          label="Heston's total gain in log score"
+          digits={1}
+        />
+        ,{" "}
+        <N
+          load={load}
+          ptr="/densities/concentration/gain"
+          v={d.concentration.gain}
+          label="Gain from Heston's best forecasts"
+          digits={1}
+        />{" "}
+        came from just{" "}
+        <N
+          load={load}
+          ptr="/densities/concentration/forecasts"
+          v={d.concentration.forecasts}
+          label="Best forecasts counted"
+        />{" "}
+        forecasts, the steps in the chart. It was not tested against a stronger rival, such as GARCH
+        with fat tails.
       </p>
       <Chart
         title="Running total of log score above the normal curve, by model"
@@ -169,12 +219,14 @@ function Densities({ load }: { load: Source }) {
             ys: [0, 0],
             cls: "c-stationary",
             label: "normal",
+            end: "Normal",
           },
           ...Object.entries(d.running_gain).map(([m, ys]) => ({
             xs: years,
             ys,
             cls: MODEL_CLS[m],
             label: MODEL_NAME[m],
+            end: MODEL_END[m],
           })),
         ]}
       />
@@ -183,9 +235,9 @@ function Densities({ load }: { load: Source }) {
           <thead>
             <tr>
               <th scope="col">Model</th>
+              <th scope="col">Result</th>
               <th scope="col">Gain per forecast</th>
               <th scope="col">p, corrected</th>
-              <th scope="col">Result</th>
             </tr>
           </thead>
           <tbody>
@@ -194,6 +246,7 @@ function Densities({ load }: { load: Source }) {
                 <th scope="row">
                   <span className="d05-dot" data-c={MODEL_CLS[m].slice(2)} /> {MODEL_NAME[m]}
                 </th>
+                <td>{row.label === "BEATS_NORMAL" ? "Beats normal" : "No evidence"}</td>
                 <td>
                   <N
                     load={load}
@@ -206,7 +259,6 @@ function Densities({ load }: { load: Source }) {
                 <td>
                   <P load={load} ptr={`/densities/models/${m}/p_holm`} v={row.p_holm} />
                 </td>
-                <td>{row.label === "BEATS_NORMAL" ? "Beats the normal curve" : "No evidence"}</td>
               </tr>
             ))}
           </tbody>
@@ -229,7 +281,7 @@ function Densities({ load }: { load: Source }) {
           min={0}
           max={last}
           value={at}
-          aria-valuetext={`${frame.sessions} sessions ahead`}
+          aria-valuetext={ahead}
           data-testid="d1-slider"
           onChange={(e) => {
             setPlaying(false);
@@ -250,7 +302,7 @@ function Densities({ load }: { load: Source }) {
         )}
       </div>
       <Chart
-        title={`Forecast density of the log return, ${frame.sessions} sessions ahead`}
+        title={`Forecast density of the log return, ${ahead}`}
         testid="d1-density"
         height={240}
         xDomain={[widest[0], widest[widest.length - 1]]}
@@ -278,8 +330,9 @@ function Warning({ load }: { load: Source }) {
     <Panel title="Does the market show strain before a broad sell-off?" testid="d1-ising">
       <p className="d05-lede" data-testid="d1-ising-verdict">
         Not in the way physics suggests. Near a tipping point, susceptibility should rise. Here,
-        higher susceptibility came before <em>fewer</em> days on which nine of ten industries fell
-        hard together. The test was registered for a rise, so the result is no evidence.
+        higher susceptibility, measured after taking the market itself out, came before{" "}
+        <em>fewer</em> days on which nine of ten industries fell hard together. The test was
+        registered for a rise, so the result is no evidence.
       </p>
       <Chart
         title="Susceptibility of ten US industries over time"
@@ -289,23 +342,49 @@ function Warning({ load }: { load: Source }) {
         yDomain={[0, Math.max(...d.path.chi)]}
         xLabel="session"
         yLabel="susceptibility χ"
+        markers={[
+          ...d.event_dates
+            .filter((e) => e >= d.path.date[0])
+            .map((e) => ({ x: year(e), cls: "d1-event", label: `Sell-off ${e}` })),
+          { x: year(d.test_window[0]), cls: "m-fit", label: `Test starts ${d.test_window[0]}` },
+        ]}
         curves={[{ xs: years, ys: d.path.chi, cls: "c-p50", label: "susceptibility" }]}
       />
+      <p className="d05-note d1-key">
+        <span className="d1-swatch" data-k="event" aria-hidden /> broad sell-off
+        <span className="d1-swatch" data-k="test" aria-hidden /> the test starts here; everything to
+        its left was used for fitting
+      </p>
       <div className="d05-table-wrap">
         <table className="d05-table" data-testid="d1-predictors">
           <thead>
             <tr>
               <th scope="col">Added to a volatility baseline</th>
-              <th scope="col">Coefficient</th>
+              <th scope="col">Result</th>
               <th scope="col">Log loss</th>
+              <th scope="col">Coefficient</th>
               <th scope="col">p, corrected</th>
-              <th scope="col">Registered result</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <th scope="row">Nothing</th>
+              <th scope="row">No model: always the average rate</th>
+              <td>Better than the baseline</td>
+              <td>
+                <N
+                  load={load}
+                  ptr="/ising/constant_rate_log_loss"
+                  v={d.constant_rate_log_loss}
+                  label="Log loss of always forecasting the average rate"
+                  digits={3}
+                />
+              </td>
               <td>none</td>
+              <td>none</td>
+            </tr>
+            <tr>
+              <th scope="row">Nothing</th>
+              <td>Baseline</td>
               <td>
                 <N
                   load={load}
@@ -316,20 +395,12 @@ function Warning({ load }: { load: Source }) {
                 />
               </td>
               <td>none</td>
-              <td>Baseline</td>
+              <td>none</td>
             </tr>
             {Object.entries(d.predictors).map(([k, row]) => (
               <tr key={k} data-predictor={k}>
                 <th scope="row">{PREDICTOR_NAME[k]}</th>
-                <td>
-                  <N
-                    load={load}
-                    ptr={`/ising/predictors/${k}/coefficient`}
-                    v={row.coefficient}
-                    label="Coefficient, fitted on the first part"
-                    digits={2}
-                  />
-                </td>
+                <td>{row.label === "NO_EVIDENCE" ? "No evidence" : "Rises before"}</td>
                 <td>
                   <N
                     load={load}
@@ -340,9 +411,17 @@ function Warning({ load }: { load: Source }) {
                   />
                 </td>
                 <td>
+                  <N
+                    load={load}
+                    ptr={`/ising/predictors/${k}/coefficient`}
+                    v={row.coefficient}
+                    label="Coefficient, fitted on the first part"
+                    digits={2}
+                  />
+                </td>
+                <td>
                   <P load={load} ptr={`/ising/predictors/${k}/p_holm`} v={row.p_holm} />
                 </td>
-                <td>{row.label === "NO_EVIDENCE" ? "No evidence" : "Rises before"}</td>
               </tr>
             ))}
           </tbody>
@@ -358,7 +437,8 @@ function Warning({ load }: { load: Source }) {
           label="Separate event clusters"
         />{" "}
         separate events. A small p with a negative coefficient means the predictor helps in the
-        other direction. That was seen after the fact and needs its own test on new data.
+        other direction. That was seen after the fact and needs its own test on new data. The
+        baseline is weak too: always forecasting the average rate beats it.
       </p>
     </Panel>
   );
@@ -385,18 +465,20 @@ function Information({ load }: { load: Source }) {
         />{" "}
         passed against shuffled copies of the same data, so there is no graph to draw.
       </p>
+      <p className="d05-note d1-key">
+        Each cell shows how much the industry on the left told us about the one above, beyond
+        shuffled copies. <span className="d1-ramp" aria-hidden /> from none to the most seen. None
+        is significant once the number of pairs is accounted for.
+      </p>
       <div className="d05-table-wrap">
         <table className="d1-grid" data-testid="d1-edges">
-          <caption className="d05-note">
-            Transfer entropy above its shuffled average. Dark means none. No cell passes once the
-            number of pairs is accounted for.
-          </caption>
+          <caption className="sr-only">Transfer entropy above its shuffled average</caption>
           <thead>
             <tr>
               <th scope="col">From, to</th>
               {names.map((n) => (
                 <th key={n} scope="col">
-                  {n}
+                  <span>{industry(n)}</span>
                 </th>
               ))}
             </tr>
@@ -404,14 +486,14 @@ function Information({ load }: { load: Source }) {
           <tbody>
             {names.map((from) => (
               <tr key={from}>
-                <th scope="row">{from}</th>
+                <th scope="row">{industry(from)}</th>
                 {names.map((to) => {
                   const i = d.edges.findIndex((e) => e.source === from && e.target === to);
                   if (i < 0) return <td key={to} aria-label="same industry" />;
                   const e = d.edges[i];
                   const { attrs, title } = svgProv(
                     origin(load, `/information/edges/${i}/te_bits`),
-                    `${from} to ${to}: p ${e.p.toFixed(3)} alone, ${e.p_holm.toFixed(2)} corrected; transfer entropy in bits`,
+                    `${industry(from)} to ${industry(to)}: p ${e.p.toFixed(3)} alone, ${e.p_holm.toFixed(2)} corrected; transfer entropy in bits`,
                     e.te_bits.toFixed(5),
                   );
                   const above = Math.max(0, e.te_bits - e.surrogate_mean) / most;
@@ -426,7 +508,7 @@ function Information({ load }: { load: Source }) {
           </tbody>
         </table>
       </div>
-      <TableAlt summary="The ten strongest pairs as numbers">
+      <TableAlt summary="Every pair as numbers, strongest first">
         {() => (
           <table className="d05-table">
             <thead>
@@ -441,11 +523,10 @@ function Information({ load }: { load: Source }) {
               {d.edges
                 .map((e, i) => ({ e, i }))
                 .sort((a, b) => a.e.p - b.e.p)
-                .slice(0, 10)
                 .map(({ e, i }) => (
                   <tr key={i}>
-                    <td>{e.source}</td>
-                    <td>{e.target}</td>
+                    <td>{industry(e.source)}</td>
+                    <td>{industry(e.target)}</td>
                     <td>
                       <N
                         load={load}
@@ -486,20 +567,22 @@ function Equations({ load }: { load: Source }) {
       <p className="d05-lede" data-testid="d1-equations-verdict">
         No. The recipe that did best on the US market was run unchanged on nine industries it had
         never seen. The verifier network rejected every one, because a standard GARCH model
-        forecasts better each time.
+        forecasts better each time. They are not useless: the equation beats a plain average of the
+        last twenty sessions in eight of the nine.
       </p>
+      <p className="d05-note d1-more">Scroll the table sideways for the rest →</p>
       <div className="d05-table-wrap">
         <table className="d05-table" data-testid="d1-equation-table">
           <thead>
             <tr>
               <th scope="col">Industry</th>
-              <th scope="col">Equation found</th>
+              <th scope="col">Verdict</th>
               {LOSSES.map((k) => (
                 <th key={k} scope="col" data-num-exempt="key-label">
                   {LOSS_NAME[k]}
                 </th>
               ))}
-              <th scope="col">Verdict</th>
+              <th scope="col">Equation found</th>
             </tr>
           </thead>
           <tbody>
@@ -507,16 +590,8 @@ function Equations({ load }: { load: Source }) {
               const best = Math.min(...LOSSES.map((k) => r.loss[k]));
               return (
                 <tr key={r.industry} data-industry={r.industry}>
-                  <th scope="row">{r.industry}</th>
-                  <td>
-                    <Src
-                      t={{
-                        ...origin(load, `/equations/${i}/coefficients`),
-                        t: equation(r.coefficients),
-                      }}
-                      label="Equation for standardised log variance"
-                    />
-                  </td>
+                  <th scope="row">{industry(r.industry)}</th>
+                  <td>{r.verdict === "REJECTED" ? "Rejected" : r.verdict}</td>
                   {LOSSES.map((k) => (
                     <td key={k} data-best={r.loss[k] === best || undefined}>
                       <N
@@ -528,7 +603,15 @@ function Equations({ load }: { load: Source }) {
                       />
                     </td>
                   ))}
-                  <td>{r.verdict === "REJECTED" ? "Rejected" : r.verdict}</td>
+                  <td>
+                    <Src
+                      t={{
+                        ...origin(load, `/equations/${i}/coefficients`),
+                        t: equation(r.coefficients),
+                      }}
+                      label="Equation for standardised log variance"
+                    />
+                  </td>
                 </tr>
               );
             })}
@@ -543,6 +626,17 @@ function Equations({ load }: { load: Source }) {
   );
 }
 
+const ANSWERS = [
+  [
+    "d1-densities",
+    "Better models of chance?",
+    "One of three, narrowly, and mostly from five forecasts.",
+  ],
+  ["d1-ising", "A warning before sell-offs?", "No. The sign came out the wrong way round."],
+  ["d1-information", "Do industries lead each other?", "No link survived."],
+  ["d1-equations", "Do found equations hold elsewhere?", "No. All were rejected."],
+] as const;
+
 function Loaded({ load }: { load: Source }) {
   return (
     <ProvenanceProvider>
@@ -553,6 +647,18 @@ function Loaded({ load }: { load: Source }) {
         All of this is public history, so even a positive result here is a lead, not proof. The
         questions, models and tests were frozen before the one run.
       </div>
+      <nav className="d05-readfirst" aria-label="The four answers" data-testid="d1-answers">
+        <ul>
+          {ANSWERS.map(([id, q, a]) => (
+            <li key={id}>
+              <a href={`#${id}`} className="d05-rf-tag">
+                {q}
+              </a>
+              <span>{a}</span>
+            </li>
+          ))}
+        </ul>
+      </nav>
       <div className="d05-stack">
         <Densities load={load} />
         <Warning load={load} />
