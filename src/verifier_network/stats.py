@@ -44,27 +44,27 @@ def sharpe(returns: np.ndarray) -> float:
     return float(np.mean(returns)) / sd if sd > 1e-12 * max(1.0, float(np.abs(returns).max())) else math.nan
 
 
-def expected_max_sharpe(trial_sharpes: Sequence[float], n_trials: int, t: int) -> float:
-    """SR0: the expected maximum Sharpe of ``n_trials`` skill-less trials (Bailey and López de Prado 2014).
+def expected_max_sharpe(n_trials: int, t: int) -> float:
+    """SR0: the largest Sharpe to expect from ``n_trials`` skill-less trials (Bailey and López de Prado 2014).
 
-    The spread across trials is never taken as smaller than 1/(t - 1), about what sampling error
-    alone gives. Otherwise padding a search with near-copies of one strategy would shrink SR0.
+    They read the spread of Sharpes from the trials themselves. That counts genuinely bad trials as
+    luck and lets near-copies of one strategy shrink it. The spread here is what sampling alone gives
+    ``t`` returns without skill, 1/(t - 1), so SR0 depends on nothing the search can choose but N.
     """
     if n_trials < 2:
         return 0.0  # one trial: no selection, nothing to deflate
-    v = float(np.var(np.asarray(trial_sharpes, dtype=float), ddof=1)) if len(trial_sharpes) > 1 else 0.0
     z1 = stats.norm.ppf(1 - 1 / n_trials)
     z2 = stats.norm.ppf(1 - 1 / (n_trials * math.e))
-    return math.sqrt(max(v, 1 / (t - 1))) * ((1 - EULER_GAMMA) * z1 + EULER_GAMMA * z2)
+    return ((1 - EULER_GAMMA) * z1 + EULER_GAMMA * z2) / math.sqrt(t - 1)
 
 
-def deflated_sharpe(returns: np.ndarray, trial_sharpes: Sequence[float], n_trials: int) -> dict[str, float]:
+def deflated_sharpe(returns: np.ndarray, n_trials: int) -> dict[str, float]:
     """Probability that the true Sharpe exceeds SR0, given skew, kurtosis and sample length."""
     r = np.asarray(returns, dtype=float)
     t, sr = len(r), sharpe(r)
     skew = float(stats.skew(r, bias=False))
     kurt = float(stats.kurtosis(r, fisher=False, bias=False))
-    sr0 = expected_max_sharpe(trial_sharpes, n_trials, t)
+    sr0 = expected_max_sharpe(n_trials, t)
     z = (sr - sr0) * math.sqrt(t - 1) / math.sqrt(max(1 - skew * sr + (kurt - 1) / 4 * sr**2, 1e-12))
     return {"dsr": float(stats.norm.cdf(z)), "sharpe": sr, "sr0": sr0, "skew": skew, "kurtosis": kurt, "t": t}
 
@@ -105,12 +105,22 @@ def equivalence(x: np.ndarray, smallest_effect: float, horizon: int = 1) -> dict
     return {"p": float(stats.t.cdf(worst, t["df"])), "mean": t["mean"], "bound": bound, "df": t["df"]}
 
 
-def spa_pvalue(benchmark: np.ndarray, models: np.ndarray, *, block: int, reps: int = 2000, seed: int = 0) -> float:
-    """White's Reality Check with Hansen's consistent recentring (arch's SPA, not studentised)."""
+def spa_pvalue(benchmark: np.ndarray, models: np.ndarray, *, horizon: int = 1, block: int, reps: int = 2000, seed: int = 0) -> float:
+    """Hansen's (2005) test that no model beats the benchmark, with his consistent recentring.
+
+    Each loss difference is first divided by its own standard error. Without that the noisiest model
+    sets the critical value, and one useless model can hide a good one. That error is not estimated
+    again in each resample, so the test is liberal; it may only add a reason to refuse.
+    """
     from arch.bootstrap import SPA
 
-    spa = SPA(np.asarray(benchmark, dtype=float), np.asarray(models, dtype=float), block_size=block, reps=reps,
-              bootstrap="stationary", seed=seed)
+    worse = np.asarray(models, dtype=float) - np.asarray(benchmark, dtype=float)[:, None]
+    floor = 1e-9 * np.abs(worse).max(axis=0)  # a constant difference has no spread but rounding error
+    se = np.maximum([mean_test(d, horizon)["se"] for d in worse.T], floor)
+    worse = worse[:, se > 0] / se[se > 0]  # a copy of the benchmark is no improvement
+    if not worse.shape[1]:
+        return 1.0
+    spa = SPA(np.zeros(len(worse)), worse, block_size=block, reps=reps, bootstrap="stationary", seed=seed)
     spa.compute()
     return float(spa.pvalues["consistent"])
 

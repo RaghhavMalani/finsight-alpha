@@ -77,7 +77,7 @@ assert.deepEqual(FUNCTION_KEYS, ["F1", "F2", "F3", "F4", "Alt 5", "F6", "Alt 7"]
 assert.deepEqual(CAPTURED_FUNCTION_KEYS, ["F1", "F2", "F3", "F4", "F6"]);
 assert.equal(WORKSPACES.length, 7);
 for (const w of WORKSPACES) assert.equal(activeWorkspace(w.to), w.id);
-for (const p of ["/runs/a", "/bench/a", "/worlds", "/artifacts", "/reality/a"])
+for (const p of ["/runs/a", "/bench/a", "/worlds", "/learn", "/artifacts", "/reality/a"])
   assert.equal(activeWorkspace(p), "agents");
 for (const [p, id] of [
   ["/observatory", "dynamics"],

@@ -12,6 +12,9 @@ import numpy as np
 
 TRIAL_DATA = ("returns", "losses")  # what a search is scored on; links scopes that share a trial
 OUTCOMES = ("evaluated", "failed")
+# Absolute correlation. Rescaled, shifted, flipped and rounded copies pass it; two weak forecasters of
+# one target, whose losses can correlate at 0.9996, do not.
+SAME_TRIAL = 0.99999
 
 
 def _array(data: Any, what: str) -> np.ndarray:
@@ -24,11 +27,11 @@ def _array(data: Any, what: str) -> np.ndarray:
     return a
 
 
-def fingerprint(a: np.ndarray, kind: str) -> str:
-    """sha256 of the data's shape over time, so a rescaled or shifted copy of a trial still matches."""
-    sd = float(a.std())
-    z = np.round((a - a.mean()) / sd, 4) + 0.0 if sd > 1e-12 * max(1.0, float(np.abs(a).max())) else np.zeros_like(a)
-    return sha256(f"{kind}:{a.shape}".encode() + z.tobytes()).hexdigest()
+def _shape(a: np.ndarray) -> np.ndarray | None:
+    """The array centred and scaled to length one, or None if it does not vary."""
+    z = a - a.mean()
+    norm = float(np.linalg.norm(z))
+    return z / norm if norm > 1e-12 * max(1.0, float(np.abs(a).max())) * math.sqrt(a.size) else None
 
 
 @dataclass
@@ -128,8 +131,14 @@ class TrialLedger:
         """``what`` for each evaluated hypothesis that has it."""
         return {k: self._trials[k][what] for k in self.evaluated if what in self._trials[k]}
 
-    def fingerprints(self) -> set[str]:
-        return {fingerprint(t[k], k) for t in self._trials.values() for k in TRIAL_DATA if k in t}
+    def shapes(self) -> dict[int, np.ndarray]:
+        """Every trial's returns and losses, centred and scaled, stacked by length."""
+        out: dict[int, list[np.ndarray]] = {}
+        for t in self._trials.values():
+            for k in TRIAL_DATA:
+                if k in t and (z := _shape(t[k])) is not None:
+                    out.setdefault(z.size, []).append(z)
+        return {n: np.array(v) for n, v in out.items()}
 
     def digest(self) -> str:
         def plain(v: Any) -> Any:
@@ -141,21 +150,58 @@ class TrialLedger:
         return sha256(json.dumps(body, sort_keys=True).encode()).hexdigest()
 
 
+@dataclass(frozen=True)
+class Round:
+    """The correction a claim pays: its N, and its part of the significance level."""
+
+    number: int
+    capacity: int  # the N every claim in the round is corrected for
+
+    @classmethod
+    def for_tries(cls, n: int, planned: int) -> "Round":
+        """Room for the planned number of tries, doubled until ``n`` fits."""
+        number, capacity = 1, planned
+        while capacity < n:
+            number, capacity = number + 1, 2 * capacity
+        return cls(number, capacity)
+
+    @property
+    def spend(self) -> float:
+        """This round's part of the significance level. Over all rounds the parts add up to one."""
+        return 6 / (math.pi * self.number) ** 2
+
+
 class LedgerRegistry:
     """The harness's ledgers, one per search scope; a scope is opened once.
 
     A claim is corrected over every scope reachable from its own through a shared family or a
     shared trial, however many steps away. So a search cannot shrink N by spreading over many
     one-entry scopes, or by re-running its winner alone under another name.
+
+    Research goes on after a verdict, and a producer can choose when to ask for one. So the
+    correction must not depend on when that is. A family says before its first trial how many it
+    plans (one, if it does not say). Up to that many, a claim is in round 1. Each later round has
+    twice the room and a smaller part of the significance level. Only N decides the round, and a
+    scope keeps the one it was first graded in. At most ``capacity`` tries are ever tested in a
+    round, each at its part of alpha over ``capacity``, so a family's chance of any false verdict
+    stays within alpha however often, and at whatever moment, it grades.
     """
 
     def __init__(self) -> None:
         self._ledgers: dict[str, TrialLedger] = {}
+        self._planned: dict[str, int] = {}  # by family
+        self._graded: dict[str, tuple[Round, list[str]]] = {}  # a scope's round, and the scopes it was corrected for
 
-    def open(self, scope: str, family: str, *, loss_horizon: int = 1, smallest_effect: float | None = None) -> TrialLedger:
+    def open(self, scope: str, family: str, *, planned: int | None = None, loss_horizon: int = 1,
+             smallest_effect: float | None = None) -> TrialLedger:
         if scope in self._ledgers:
             raise ValueError(f"scope {scope!r} already has a ledger")
+        if planned is not None and (isinstance(planned, bool) or not isinstance(planned, int) or planned < 1):
+            raise ValueError("planned must be an integer >= 1")
+        if planned is not None and self._planned.get(family, planned) != planned:
+            raise ValueError(f"family {family!r} already started with a plan of {self._planned[family]}")
         ledger = TrialLedger(scope, family, loss_horizon, smallest_effect)
+        self._planned.setdefault(family, planned or 1)
         self._ledgers[scope] = ledger
         return ledger
 
@@ -163,15 +209,36 @@ class LedgerRegistry:
         return self._ledgers.get(scope) if scope is not None else None
 
     def related(self, scope: str) -> list[str]:
-        prints = {s: L.fingerprints() for s, L in self._ledgers.items()}
-        found, families, seen = {scope}, {self._ledgers[scope].family}, set(prints[scope])
-        while True:
-            new = {s for s, L in self._ledgers.items() if s not in found and (L.family in families or prints[s] & seen)}
-            if not new:
-                return sorted(found)
+        shapes: dict[str, dict[int, np.ndarray]] = {}
+
+        def shape(s: str) -> dict[int, np.ndarray]:
+            return shapes.setdefault(s, self._ledgers[s].shapes())
+
+        def shares_a_trial(a: str, b: str) -> bool:
+            x, y = shape(a), shape(b)
+            return any(float(np.abs(x[n] @ y[n].T).max()) > SAME_TRIAL for n in x.keys() & y.keys())
+
+        found, queue = {scope}, [scope]
+        while queue:
+            here = queue.pop()
+            new = {s for s, L in self._ledgers.items()
+                   if s not in found and (L.family == self._ledgers[here].family or shares_a_trial(here, s))}
             found |= new
-            families |= {self._ledgers[s].family for s in new}
-            seen = seen.union(*(prints[s] for s in new))
+            queue += new
+        return sorted(found)
+
+    def grade(self, scope: str) -> tuple[Round | None, list[str]]:
+        """The round a scope is graded in, and the related scopes. None while a related search is open."""
+        if scope in self._graded:
+            return self._graded[scope]
+        related = self.related(scope)
+        if not all(self._ledgers[s].closed for s in related):
+            return None, related
+        n = sum(self._ledgers[s].n_hypotheses for s in related)
+        # The smallest plan of the linked families: a new family could choose its plan knowing the winner.
+        planned = min(self._planned[self._ledgers[s].family] for s in related)
+        self._graded[scope] = Round.for_tries(n, planned), related
+        return self._graded[scope]
 
     def ledgers(self, scopes: list[str]) -> list[TrialLedger]:
         return [self._ledgers[s] for s in scopes]

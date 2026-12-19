@@ -249,3 +249,6 @@ def login_page() -> RedirectResponse:
 def root() -> RedirectResponse:
     """Hand browsers to the FinSight Terminal front-end."""
     return RedirectResponse(url=FRONTEND_URL, status_code=307)
+
+from backend.routes import outcomes as outcomes_routes
+app.include_router(outcomes_routes.router)

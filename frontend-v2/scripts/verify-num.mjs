@@ -55,11 +55,20 @@ export const ENFORCED = [
   "/artifacts",
   "/bench",
   "/runs",
+  "/learn",
 ];
 // Forge routes, rendered by frontend-v2/src/forge2 (the versioned successor of the frozen v1 UI):
 // besides naming the manifest's artifact and SHA-256, each replay value's data-ptr must resolve in
 // that artifact's JSON body, read here by the checker.
-export const POINTER_CHECKED = ["/forge", "/worlds", "/artifacts", "/bench", "/runs", "/reality"];
+export const POINTER_CHECKED = [
+  "/forge",
+  "/worlds",
+  "/artifacts",
+  "/bench",
+  "/runs",
+  "/reality",
+  "/learn",
+];
 // Report-only because its remaining numbers are rendered by a component that cannot be edited:
 // /dynamics by the sealed src/replay/FactorRegimeEvidence.tsx (sealed by
 // eval/risk_manager/v0.1/phase0-6-freeze.json). Everything else on /dynamics is provenanced.
@@ -276,42 +285,29 @@ try {
   const factorManifestUrl = /projection:\s*\{\s*url:\s*"([^"]+)"/.exec(factorPlan)[1];
   const factorManifest = await (await context.request.get(base + factorManifestUrl)).json();
   const MANIFEST_FILES = new Set(["/replay-manifest.json", riskManifestUrl, factorManifestUrl]);
-  // The Global Eye graph projection is not in a manifest: it is pinned at build time by
-  // src/components/globe/geo-pin.generated.ts (file name and SHA-256). Its served URL is a hashed
-  // build asset, so a value may name any URL whose file stem is the pinned file's, with exactly the
-  // pinned SHA-256; each such URL is fetched and its bytes hashed against the pin before PASS.
-  const geoPin = readFileSync(
-    fileURLToPath(new URL("../src/components/globe/geo-pin.generated.ts", import.meta.url)),
-    "utf8",
-  );
-  const pinFile = /file:\s*"([^"]+)"/.exec(geoPin)[1];
-  const pinSha = /sha256:\s*"([0-9a-f]{64})"/.exec(geoPin)[1];
-  const pinStem = pinFile.replace(/\.json$/, "").replace(/[.]/g, "\\.");
-  const pinUrl = new RegExp(`^/(?:[\\w-]+/)*${pinStem}(?:-[\\w-]+)?\\.json$`);
-  const pinSeen = new Set();
-  // The D0.5 view export (U6 stage 3) is pinned the same way, by
-  // src/dynamics05/d05-pin.generated.ts. Its values must also point into the export itself: each
-  // pointer is resolved in the served JSON, whose bytes are hashed against the pin before PASS.
-  const d05Pin = readFileSync(
-    fileURLToPath(new URL("../src/dynamics05/d05-pin.generated.ts", import.meta.url)),
-    "utf8",
-  );
-  const d05File = /file:\s*"([^"]+)"/.exec(d05Pin)[1];
-  const d05Sha = /sha256:\s*"([0-9a-f]{64})"/.exec(d05Pin)[1];
-  const d05Stem = d05File.replace(/\.json$/, "").replace(/[.]/g, "\\.");
-  const d05Url = new RegExp(`^/(?:[\\w-]+/)*${d05Stem}(?:-[\\w-]+)?\\.json$`);
-  const d05Seen = new Set();
-  // The U8 SYNTHETIC fork-demo tree on /worlds is pinned the same way, by
-  // src/forge2/worlds/worlds-pin.generated.ts; its pointers resolve in the served JSON.
-  const wfPin = readFileSync(
-    fileURLToPath(new URL("../src/forge2/worlds/worlds-pin.generated.ts", import.meta.url)),
-    "utf8",
-  );
-  const wfFile = /file:\s*"([^"]+)"/.exec(wfPin)[1];
-  const wfSha = /sha256:\s*"([0-9a-f]{64})"/.exec(wfPin)[1];
-  const wfStem = wfFile.replace(/\.json$/, "").replace(/[.]/g, "\\.");
-  const wfUrl = new RegExp(`^/(?:[\\w-]+/)*${wfStem}(?:-[\\w-]+)?\\.json$`);
-  const wfSeen = new Set();
+  // Static JSON pinned by SHA-256 in a committed *-pin.generated.ts. A value naming one of these
+  // files must carry the pin's hash, the served bytes are hashed against it, and (except for the geo
+  // graph, whose pointers are graph ids) its pointer must resolve in the served JSON. `needs` lists a
+  // route that must have named the file: a page that stops showing its evidence fails.
+  const pins = [
+    { name: "geo", ts: "components/globe/geo-pin.generated.ts", pointers: false },
+    { name: "D0.5", ts: "dynamics05/d05-pin.generated.ts", needs: "/dynamics" },
+    { name: "world-fork", ts: "forge2/worlds/worlds-pin.generated.ts", needs: "/worlds" },
+    { name: "learn", ts: "forge2/learn/learn-pin.generated.ts", needs: "/learn" },
+  ].map((pin) => {
+    const text = readFileSync(fileURLToPath(new URL(`../src/${pin.ts}`, import.meta.url)), "utf8");
+    const stem = /file:\s*"([^"]+)"/
+      .exec(text)[1]
+      .replace(/\.json$/, "")
+      .replace(/[.]/g, "\\.");
+    return {
+      pointers: true,
+      ...pin,
+      sha: /sha256:\s*"([0-9a-f]{64})"/.exec(text)[1],
+      url: new RegExp(`^/(?:[\\w-]+/)*${stem}(?:-[\\w-]+)?\\.json$`),
+      seen: new Set(),
+    };
+  });
   const digests = new Map();
   for (const m of [manifest, riskManifest, factorManifest])
     for (const e of Object.values(m.artifacts)) if (e.url) digests.set(e.url, e.sha256);
@@ -357,22 +353,13 @@ try {
         if (!resolves(await body(x.src), x.ptr))
           r.bad.push({ ...x, why: `pointer ${x.ptr} does not resolve in ${x.src}` });
     for (const x of r.replay) {
-      if (d05Url.test(x.src)) {
-        d05Seen.add(x.src);
-        if (x.sha !== d05Sha)
-          r.bad.push({ ...x, why: `replay SHA ${x.sha || "(none)"} is not the D0.5 pin's` });
-        else if (!resolves(await body(x.src), x.ptr))
+      const pin = pins.find((q) => q.url.test(x.src));
+      if (pin) {
+        pin.seen.add(x.src);
+        if (x.sha !== pin.sha)
+          r.bad.push({ ...x, why: `replay SHA ${x.sha || "(none)"} is not the ${pin.name} pin's` });
+        else if (pin.pointers && !resolves(await body(x.src), x.ptr))
           r.bad.push({ ...x, why: `pointer ${x.ptr} does not resolve in ${x.src}` });
-      } else if (wfUrl.test(x.src)) {
-        wfSeen.add(x.src);
-        if (x.sha !== wfSha)
-          r.bad.push({ ...x, why: `replay SHA ${x.sha || "(none)"} is not the world-fork pin's` });
-        else if (!resolves(await body(x.src), x.ptr))
-          r.bad.push({ ...x, why: `pointer ${x.ptr} does not resolve in ${x.src}` });
-      } else if (pinUrl.test(x.src)) {
-        pinSeen.add(x.src);
-        if (x.sha !== pinSha)
-          r.bad.push({ ...x, why: `replay SHA ${x.sha || "(none)"} is not the geo pin's` });
       } else if (MANIFEST_FILES.has(x.src)) {
         if (x.sha) r.bad.push({ ...x, why: `manifest file ${x.src} given a SHA-256` });
       } else if (!digests.has(x.src))
@@ -865,31 +852,20 @@ try {
       "SABOTAGE an unresolved D0.5 pointer, a swapped D0.5 SHA and a raw D0.5 number were flagged",
     );
   }
-  for (const [seen, sha, name] of [
-    [pinSeen, pinSha, "geo pin"],
-    [d05Seen, d05Sha, "D0.5 pin"],
-    [wfSeen, wfSha, "world-fork pin"],
-  ])
+  for (const { seen, sha, name, needs } of pins) {
     for (const src of seen) {
       const bytes = await (await context.request.get(base + src)).body();
       const digest = createHash("sha256").update(bytes).digest("hex");
       if (digest !== sha) {
-        console.log(`FAIL   ${name} ${src} hashes to ${digest}, not the pinned ${sha}`);
+        console.log(`FAIL   ${name} pin ${src} hashes to ${digest}, not the pinned ${sha}`);
         failed++;
       } else console.log(`PIN    ${src} matches the pinned SHA-256`);
     }
-  // The D0.5 views are enforced: every one of them must have named the pinned export.
-  if (!only || only === "/dynamics")
-    if (!d05Seen.size) {
-      console.log("FAIL   D0.5 views named no value from the pinned export");
+    if (needs && (!only || only === needs) && !seen.size) {
+      console.log(`FAIL   ${needs} named no value from the ${name} pin`);
       failed++;
     }
-  // The fork tree on /worlds is enforced the same way.
-  if (!only || only === "/worlds")
-    if (!wfSeen.size) {
-      console.log("FAIL   /worlds named no value from the pinned fork tree");
-      failed++;
-    }
+  }
   if (errors.length) console.log(`page errors: ${[...new Set(errors)].slice(0, 5).join(" | ")}`);
   const reportOnly = report.filter((r) => !r.enforced && r.raw);
   console.log(

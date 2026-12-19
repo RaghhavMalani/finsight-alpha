@@ -89,3 +89,10 @@ Decisions taken while you were away. Newest last. Each says what I chose and how
 - **Decision (conservative).** The stop contract is applied literally. The stage 2 verdicts are recorded as a dated deviation and labelled exploratory, reported exactly as computed. Claim flags were false anyway.
 - **Your call.** If "one thread" was meant only as model-level parallelism, the deviation could be reclassified. That would be a docs change plus a re-freeze, made in a reviewed PR.
 - **Prevention.** The registration script now pins BLAS to one thread, and the prospective evaluation must do the same.
+
+## 2026-12-19 — decisions made overnight
+- **Licence keys beside the sealed policy (#57).** `src/data/license_policy.py` is byte-frozen, so the French size and industry keys live in a registry beside it. A denial in the sealed policy still wins.
+- **D0.5.1's decisive family.** It uses the family fixed before the D0.5 run (Holm across the six local-only series). A narrower family chosen now would change at least one label; the report says so.
+- **Verifier ledger trust (#58).** The harness writes the trial ledger. A producer that never reports a search it ran elsewhere cannot be caught; the docs say so.
+- **422 responses no longer repeat the request (#59).** FastAPI's default echoed the input, which can leak a password and crashed on some Unicode. Undo: remove the handler line in `backend/main.py`.
+- **The demo is encoded in Chrome.** No ffmpeg is installed, so `frontend-v2/scripts/webm-to-mp4.mjs` re-encodes the recording with the browser's H.264 encoder.
