@@ -558,10 +558,10 @@ function Equations({ load }: { load: Source }) {
   return (
     <Panel title="Do equations found by machine hold up elsewhere?" testid="d1-equations">
       <p className="d05-lede" data-testid="d1-equations-verdict">
-        No. D0.5’s best SINDy recipe for the US market was run unchanged on nine industries it had
-        never seen. The verifier network rejected every one, because a standard GARCH model
-        forecasts better each time. They are not useless: on average the equation beats the last
-        twenty sessions’ average in eight of the nine, and clearly in six.
+        No. The earlier lab’s best SINDy recipe for the US market was run unchanged on nine
+        industries it had never seen. The verifier network rejected every one, because a standard
+        GARCH model forecasts better each time. They are not useless: on average the equation beats
+        the last twenty sessions’ average in eight of the nine, and clearly in six.
       </p>
       <p className="d05-note d1-more">Scroll the table sideways for the rest →</p>
       <div className="d05-table-wrap">
