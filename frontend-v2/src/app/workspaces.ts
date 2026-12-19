@@ -118,6 +118,7 @@ export const SUBNAV: Partial<Record<WorkspaceId, readonly (readonly [string, str
     ["Runs", "/runs"],
     ["Bench", "/bench"],
     ["Worlds", "/worlds"],
+    ["Learn", "/learn"],
     ["Artifacts", "/artifacts"],
   ],
   dynamics: [
@@ -147,6 +148,7 @@ const PATHS: [string, WorkspaceId][] = [
   ["/runs", "agents"],
   ["/bench", "agents"],
   ["/worlds", "agents"],
+  ["/learn", "agents"],
   ["/reality", "agents"],
   ["/artifacts", "agents"],
   ["/dynamics", "dynamics"],

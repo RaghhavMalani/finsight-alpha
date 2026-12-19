@@ -8,14 +8,15 @@ import {
   StatusMark,
   UnavailableState,
 } from "@/forge2/shared/SurfacePrimitives";
+import type { Pinned } from "@/visual/pinned";
 import { forkOrigin, useForkTree, type ForkTree } from "./fork-tree";
 
-type Loaded = { tree: ForkTree; url: string; sha256: string };
+type Loaded = Pinned<ForkTree>;
 
 const OP = { add: "+", multiply: "×", replace: "=" } as const;
 
 function Interventions({ load, i }: { load: Loaded; i: number }) {
-  const node = load.tree.nodes[i];
+  const node = load.body.nodes[i];
   if (!node.interventions.length)
     return <span className="agents-muted">root: no intervention</span>;
   return (
@@ -43,23 +44,24 @@ function Interventions({ load, i }: { load: Loaded; i: number }) {
 function WorldName({ load, i }: { load: Loaded; i: number }) {
   return (
     <Src
-      t={{ ...forkOrigin(load, `/nodes/${i}/name`), t: load.tree.nodes[i].name }}
+      t={{ ...forkOrigin(load, `/nodes/${i}/name`), t: load.body.nodes[i].name }}
       label="World"
     />
   );
 }
 
 function DiffView({ load, nodeIndex }: { load: Loaded; nodeIndex: number }) {
-  const node = load.tree.nodes[nodeIndex];
-  const j = load.tree.diffs.findIndex((d) => d.b === node.world_id);
-  if (j < 0) return <p className="agents-muted">The root has no parent to diff against.</p>;
-  const d = load.tree.diffs[j];
+  const node = load.body.nodes[nodeIndex];
+  const j = load.body.diffs.findIndex((d) => d.b === node.world_id);
+  if (j < 0)
+    return <p className="agents-muted m-0 px-4 py-2">The root has no parent to diff against.</p>;
+  const d = load.body.diffs[j];
   const rows = d.datasets.flatMap((ds, di) =>
     Object.entries(ds.columns ?? {}).map(([col, c]) => ({ ds, di, col, c })),
   );
   return (
     <div data-testid="fork-diff" data-world={node.world_id}>
-      <p className="agents-muted">
+      <p className="agents-muted m-0 px-4 py-2">
         Child of <Hash h={ref(forkOrigin(load, `/diffs/${j}/a`), d.a)} label="Parent world id" /> ·
         what differs is listed below.
       </p>
@@ -134,7 +136,7 @@ function DiffView({ load, nodeIndex }: { load: Loaded; nodeIndex: number }) {
 }
 
 function Survival({ load }: { load: Loaded }) {
-  const { tree } = load;
+  const tree = load.body;
   const names = Object.keys(tree.theses);
   return (
     <div className="agents-scroll" role="region" aria-label="Thesis survival" tabIndex={0}>
@@ -197,7 +199,7 @@ export function ForkTreePanel() {
   if (state.status === "unavailable")
     return <UnavailableState title="Fork tree unavailable" error={new Error(state.reason)} />;
   const load: Loaded = state;
-  const { tree } = load;
+  const tree = load.body;
   const o = (ptr: string) => forkOrigin(load, ptr);
   return (
     <div data-testid="fork-tree" data-label={tree.label}>
@@ -217,7 +219,7 @@ export function ForkTreePanel() {
           </>
         }
       >
-        <p className="agents-muted" data-testid="fork-note">
+        <p className="agents-muted m-0 px-4 py-2" data-testid="fork-note">
           <Src t={{ ...o("/note"), t: tree.note }} label="What this tree is" />
         </p>
         <div className="agents-scroll" role="region" aria-label="Fork tree worlds" tabIndex={0}>
@@ -276,7 +278,7 @@ export function ForkTreePanel() {
         <DiffView load={load} nodeIndex={sel} />
       </InstrumentPanel>
       <InstrumentPanel title="Does the thesis survive the forks?">
-        <ul className="agents-muted" data-testid="fork-thesis-rules">
+        <ul className="agents-muted m-0 list-none px-4 py-2" data-testid="fork-thesis-rules">
           {Object.entries(tree.theses).map(([t, s]) => (
             <li key={t} data-thesis={t} data-survives={String(s.survives)}>
               <span data-num-exempt="id">{t}: </span>

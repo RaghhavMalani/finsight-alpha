@@ -1,0 +1,3777 @@
+{
+ "generator": "scripts/build_outcome_ledger_seed.py",
+ "note": "Predictions are written before the fact and scored once their outcome is published. Nothing in the seed has an outcome yet, so it has no score.",
+ "schema": "outcome-ledger-view/1",
+ "seed": {
+  "by": {
+   "agent_architecture": [
+    {
+     "component": "none",
+     "curve": [
+      {
+       "bin": [
+        0.0,
+        0.1
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.1,
+        0.2
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.2,
+        0.3
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.3,
+        0.4
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.4,
+        0.5
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.5,
+        0.6
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.6,
+        0.7
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.7,
+        0.8
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.8,
+        0.9
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.9,
+        1.0
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      }
+     ],
+     "interval": {
+      "coverage_ci95": null,
+      "covered": null,
+      "n": 0,
+      "nominal": null
+     },
+     "label": {
+      "hit_ci95": null,
+      "hits": null,
+      "n": 0
+     },
+     "mean_brier": null,
+     "mean_log": null,
+     "mean_pinball": null,
+     "n": 16,
+     "pending": 16,
+     "resolved": 0
+    }
+   ],
+   "model": [
+    {
+     "component": "finalist panel",
+     "curve": [
+      {
+       "bin": [
+        0.0,
+        0.1
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.1,
+        0.2
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.2,
+        0.3
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.3,
+        0.4
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.4,
+        0.5
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.5,
+        0.6
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.6,
+        0.7
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.7,
+        0.8
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.8,
+        0.9
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.9,
+        1.0
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      }
+     ],
+     "interval": {
+      "coverage_ci95": null,
+      "covered": null,
+      "n": 0,
+      "nominal": null
+     },
+     "label": {
+      "hit_ci95": null,
+      "hits": null,
+      "n": 0
+     },
+     "mean_brier": null,
+     "mean_log": null,
+     "mean_pinball": null,
+     "n": 2,
+     "pending": 2,
+     "resolved": 0
+    },
+    {
+     "component": "garch",
+     "curve": [
+      {
+       "bin": [
+        0.0,
+        0.1
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.1,
+        0.2
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.2,
+        0.3
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.3,
+        0.4
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.4,
+        0.5
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.5,
+        0.6
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.6,
+        0.7
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.7,
+        0.8
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.8,
+        0.9
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.9,
+        1.0
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      }
+     ],
+     "interval": {
+      "coverage_ci95": null,
+      "covered": null,
+      "n": 0,
+      "nominal": null
+     },
+     "label": {
+      "hit_ci95": null,
+      "hits": null,
+      "n": 0
+     },
+     "mean_brier": null,
+     "mean_log": null,
+     "mean_pinball": null,
+     "n": 2,
+     "pending": 2,
+     "resolved": 0
+    },
+    {
+     "component": "har",
+     "curve": [
+      {
+       "bin": [
+        0.0,
+        0.1
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.1,
+        0.2
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.2,
+        0.3
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.3,
+        0.4
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.4,
+        0.5
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.5,
+        0.6
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.6,
+        0.7
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.7,
+        0.8
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.8,
+        0.9
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.9,
+        1.0
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      }
+     ],
+     "interval": {
+      "coverage_ci95": null,
+      "covered": null,
+      "n": 0,
+      "nominal": null
+     },
+     "label": {
+      "hit_ci95": null,
+      "hits": null,
+      "n": 0
+     },
+     "mean_brier": null,
+     "mean_log": null,
+     "mean_pinball": null,
+     "n": 2,
+     "pending": 2,
+     "resolved": 0
+    },
+    {
+     "component": "hawkes",
+     "curve": [
+      {
+       "bin": [
+        0.0,
+        0.1
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.1,
+        0.2
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.2,
+        0.3
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.3,
+        0.4
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.4,
+        0.5
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.5,
+        0.6
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.6,
+        0.7
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.7,
+        0.8
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.8,
+        0.9
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.9,
+        1.0
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      }
+     ],
+     "interval": {
+      "coverage_ci95": null,
+      "covered": null,
+      "n": 0,
+      "nominal": null
+     },
+     "label": {
+      "hit_ci95": null,
+      "hits": null,
+      "n": 0
+     },
+     "mean_brier": null,
+     "mean_log": null,
+     "mean_pinball": null,
+     "n": 2,
+     "pending": 2,
+     "resolved": 0
+    },
+    {
+     "component": "heston",
+     "curve": [
+      {
+       "bin": [
+        0.0,
+        0.1
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.1,
+        0.2
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.2,
+        0.3
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.3,
+        0.4
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.4,
+        0.5
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.5,
+        0.6
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.6,
+        0.7
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.7,
+        0.8
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.8,
+        0.9
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.9,
+        1.0
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      }
+     ],
+     "interval": {
+      "coverage_ci95": null,
+      "covered": null,
+      "n": 0,
+      "nominal": null
+     },
+     "label": {
+      "hit_ci95": null,
+      "hits": null,
+      "n": 0
+     },
+     "mean_brier": null,
+     "mean_log": null,
+     "mean_pinball": null,
+     "n": 2,
+     "pending": 2,
+     "resolved": 0
+    },
+    {
+     "component": "lightgbm",
+     "curve": [
+      {
+       "bin": [
+        0.0,
+        0.1
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.1,
+        0.2
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.2,
+        0.3
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.3,
+        0.4
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.4,
+        0.5
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.5,
+        0.6
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.6,
+        0.7
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.7,
+        0.8
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.8,
+        0.9
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.9,
+        1.0
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      }
+     ],
+     "interval": {
+      "coverage_ci95": null,
+      "covered": null,
+      "n": 0,
+      "nominal": null
+     },
+     "label": {
+      "hit_ci95": null,
+      "hits": null,
+      "n": 0
+     },
+     "mean_brier": null,
+     "mean_log": null,
+     "mean_pinball": null,
+     "n": 2,
+     "pending": 2,
+     "resolved": 0
+    },
+    {
+     "component": "ou",
+     "curve": [
+      {
+       "bin": [
+        0.0,
+        0.1
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.1,
+        0.2
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.2,
+        0.3
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.3,
+        0.4
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.4,
+        0.5
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.5,
+        0.6
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.6,
+        0.7
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.7,
+        0.8
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.8,
+        0.9
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.9,
+        1.0
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      }
+     ],
+     "interval": {
+      "coverage_ci95": null,
+      "covered": null,
+      "n": 0,
+      "nominal": null
+     },
+     "label": {
+      "hit_ci95": null,
+      "hits": null,
+      "n": 0
+     },
+     "mean_brier": null,
+     "mean_log": null,
+     "mean_pinball": null,
+     "n": 2,
+     "pending": 2,
+     "resolved": 0
+    },
+    {
+     "component": "sindy",
+     "curve": [
+      {
+       "bin": [
+        0.0,
+        0.1
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.1,
+        0.2
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.2,
+        0.3
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.3,
+        0.4
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.4,
+        0.5
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.5,
+        0.6
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.6,
+        0.7
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.7,
+        0.8
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.8,
+        0.9
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.9,
+        1.0
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      }
+     ],
+     "interval": {
+      "coverage_ci95": null,
+      "covered": null,
+      "n": 0,
+      "nominal": null
+     },
+     "label": {
+      "hit_ci95": null,
+      "hits": null,
+      "n": 0
+     },
+     "mean_brier": null,
+     "mean_log": null,
+     "mean_pinball": null,
+     "n": 2,
+     "pending": 2,
+     "resolved": 0
+    }
+   ],
+   "source": [
+    {
+     "component": "IIMA data library",
+     "curve": [
+      {
+       "bin": [
+        0.0,
+        0.1
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.1,
+        0.2
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.2,
+        0.3
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.3,
+        0.4
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.4,
+        0.5
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.5,
+        0.6
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.6,
+        0.7
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.7,
+        0.8
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.8,
+        0.9
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.9,
+        1.0
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      }
+     ],
+     "interval": {
+      "coverage_ci95": null,
+      "covered": null,
+      "n": 0,
+      "nominal": null
+     },
+     "label": {
+      "hit_ci95": null,
+      "hits": null,
+      "n": 0
+     },
+     "mean_brier": null,
+     "mean_log": null,
+     "mean_pinball": null,
+     "n": 8,
+     "pending": 8,
+     "resolved": 0
+    },
+    {
+     "component": "Kenneth R. French data library",
+     "curve": [
+      {
+       "bin": [
+        0.0,
+        0.1
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.1,
+        0.2
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.2,
+        0.3
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.3,
+        0.4
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.4,
+        0.5
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.5,
+        0.6
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.6,
+        0.7
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.7,
+        0.8
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.8,
+        0.9
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.9,
+        1.0
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      }
+     ],
+     "interval": {
+      "coverage_ci95": null,
+      "covered": null,
+      "n": 0,
+      "nominal": null
+     },
+     "label": {
+      "hit_ci95": null,
+      "hits": null,
+      "n": 0
+     },
+     "mean_brier": null,
+     "mean_log": null,
+     "mean_pinball": null,
+     "n": 8,
+     "pending": 8,
+     "resolved": 0
+    }
+   ],
+   "tool": [
+    {
+     "component": "dynamics-d0.5",
+     "curve": [
+      {
+       "bin": [
+        0.0,
+        0.1
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.1,
+        0.2
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.2,
+        0.3
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.3,
+        0.4
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.4,
+        0.5
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.5,
+        0.6
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.6,
+        0.7
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.7,
+        0.8
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.8,
+        0.9
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.9,
+        1.0
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      }
+     ],
+     "interval": {
+      "coverage_ci95": null,
+      "covered": null,
+      "n": 0,
+      "nominal": null
+     },
+     "label": {
+      "hit_ci95": null,
+      "hits": null,
+      "n": 0
+     },
+     "mean_brier": null,
+     "mean_log": null,
+     "mean_pinball": null,
+     "n": 16,
+     "pending": 16,
+     "resolved": 0
+    }
+   ]
+  },
+  "head": "1dd914bac5a4710f56127bfe2a10567c8ce26e5b1964c4edfd7bf81a8252eb24",
+  "issued_at": "2026-12-18T18:27:59Z",
+  "label": "EXPLORATORY",
+  "pending": 16,
+  "predictions": 16,
+  "records": [
+   {
+    "claim": "India market factor (IIMA), NIFTY 50 proxy: the published D0.5 holdout verdict holds again over the registered prospective window (origins to 2027-11-30)",
+    "evidence_refs": [
+     {
+      "path": "eval/dynamics_d05/prospective-registration.json",
+      "pointer": "/series/in_market",
+      "sha256": "1d9376e961ebdf19210a262fe6d5fa84f34ffd9daae9d1fcb58ff30acf99e8fb"
+     },
+     {
+      "path": "eval/dynamics_d05/holdout-report.json",
+      "pointer": "/final/verdicts/in_market/label",
+      "sha256": "65a040a64eaf01bb7f45cccbc1b59c4e14afddfc9550fa5cc6656fceddc8f6ad"
+     }
+    ],
+    "forecast": {
+     "expected": "NO_EVIDENCE_BEYOND_PERSISTENCE",
+     "kind": "label",
+     "probability": null
+    },
+    "issued_at": "2026-12-18T18:27:59Z",
+    "labels": [
+     "EXPLORATORY"
+    ],
+    "model": "finalist panel",
+    "note": "Carries the exploratory holdout verdict forward. The registration declared no probability.",
+    "prediction_id": "d20abfd767b04c66e6d20d8a35ffa3c523a27c4d7791a3e819818f7a0d06fa38",
+    "resolved": false,
+    "source": "IIMA data library",
+    "state": "NOT_DUE",
+    "target": {
+     "quantity": "verdict",
+     "registration_sha256": "9d418dd51e582df8305df78fcfc86b777f5fc874496e4cb73b24a901bed7587d",
+     "series": "in_market",
+     "source": "dynamics-d0.5-prospective",
+     "vintage_last_session_min": "2027-12-31",
+     "vintage_rule": "first IIMA daily file whose last session is >= 2027-12-31 (expected vintage label 2027-12; the 2025-12 file was the latest on 2026-11-29, so scoring is not expected before late 2028)"
+    },
+    "tool": "dynamics-d0.5",
+    "valid_at": "2028-01-01T00:00:00Z",
+    "world_hash": null
+   },
+   {
+    "claim": "India market factor (IIMA), NIFTY 50 proxy: garch[dist=t] has a lower mean QLIKE than naive[window=20] over the registered prospective window (origins to 2027-11-30)",
+    "evidence_refs": [
+     {
+      "path": "eval/dynamics_d05/prospective-registration.json",
+      "pointer": "/series/in_market/models",
+      "sha256": "1d9376e961ebdf19210a262fe6d5fa84f34ffd9daae9d1fcb58ff30acf99e8fb"
+     },
+     {
+      "path": "eval/dynamics_d05/holdout-in_market.json",
+      "pointer": "/results",
+      "sha256": "902717f8ba341af86ee876d2131a4f4bb3744f6e5e2331dd7ec6857f3686a7e4"
+     }
+    ],
+    "forecast": {
+     "expected": "LOWER_LOSS",
+     "kind": "label",
+     "probability": null
+    },
+    "issued_at": "2026-12-18T18:27:59Z",
+    "labels": [
+     "EXPLORATORY"
+    ],
+    "model": "garch",
+    "note": "Carries the sign of the holdout loss difference forward; it is not a significance claim.",
+    "prediction_id": "d5d9313500a4134296ca954ebbac2717376c0117e5d3fcf56de694a7b36ecf29",
+    "resolved": false,
+    "source": "IIMA data library",
+    "state": "NOT_DUE",
+    "target": {
+     "benchmark": "naive[window=20]",
+     "config_id": "garch[dist=t]",
+     "quantity": "qlike_vs_benchmark",
+     "registration_sha256": "9d418dd51e582df8305df78fcfc86b777f5fc874496e4cb73b24a901bed7587d",
+     "series": "in_market",
+     "source": "dynamics-d0.5-prospective",
+     "vintage_last_session_min": "2027-12-31",
+     "vintage_rule": "first IIMA daily file whose last session is >= 2027-12-31 (expected vintage label 2027-12; the 2025-12 file was the latest on 2026-11-29, so scoring is not expected before late 2028)"
+    },
+    "tool": "dynamics-d0.5",
+    "valid_at": "2028-01-01T00:00:00Z",
+    "world_hash": null
+   },
+   {
+    "claim": "India market factor (IIMA), NIFTY 50 proxy: har[scale=log] has a lower mean QLIKE than naive[window=20] over the registered prospective window (origins to 2027-11-30)",
+    "evidence_refs": [
+     {
+      "path": "eval/dynamics_d05/prospective-registration.json",
+      "pointer": "/series/in_market/models",
+      "sha256": "1d9376e961ebdf19210a262fe6d5fa84f34ffd9daae9d1fcb58ff30acf99e8fb"
+     },
+     {
+      "path": "eval/dynamics_d05/holdout-in_market.json",
+      "pointer": "/results",
+      "sha256": "902717f8ba341af86ee876d2131a4f4bb3744f6e5e2331dd7ec6857f3686a7e4"
+     }
+    ],
+    "forecast": {
+     "expected": "LOWER_LOSS",
+     "kind": "label",
+     "probability": null
+    },
+    "issued_at": "2026-12-18T18:27:59Z",
+    "labels": [
+     "EXPLORATORY"
+    ],
+    "model": "har",
+    "note": "Carries the sign of the holdout loss difference forward; it is not a significance claim.",
+    "prediction_id": "5b955049a6fd9afacefc539fe375cb15c754f925756570e40a563b9d45d2e4b1",
+    "resolved": false,
+    "source": "IIMA data library",
+    "state": "NOT_DUE",
+    "target": {
+     "benchmark": "naive[window=20]",
+     "config_id": "har[scale=log]",
+     "quantity": "qlike_vs_benchmark",
+     "registration_sha256": "9d418dd51e582df8305df78fcfc86b777f5fc874496e4cb73b24a901bed7587d",
+     "series": "in_market",
+     "source": "dynamics-d0.5-prospective",
+     "vintage_last_session_min": "2027-12-31",
+     "vintage_rule": "first IIMA daily file whose last session is >= 2027-12-31 (expected vintage label 2027-12; the 2025-12 file was the latest on 2026-11-29, so scoring is not expected before late 2028)"
+    },
+    "tool": "dynamics-d0.5",
+    "valid_at": "2028-01-01T00:00:00Z",
+    "world_hash": null
+   },
+   {
+    "claim": "India market factor (IIMA), NIFTY 50 proxy: hawkes[quantile=0.9] has a lower mean QLIKE than naive[window=20] over the registered prospective window (origins to 2027-11-30)",
+    "evidence_refs": [
+     {
+      "path": "eval/dynamics_d05/prospective-registration.json",
+      "pointer": "/series/in_market/models",
+      "sha256": "1d9376e961ebdf19210a262fe6d5fa84f34ffd9daae9d1fcb58ff30acf99e8fb"
+     },
+     {
+      "path": "eval/dynamics_d05/holdout-in_market.json",
+      "pointer": "/results",
+      "sha256": "902717f8ba341af86ee876d2131a4f4bb3744f6e5e2331dd7ec6857f3686a7e4"
+     }
+    ],
+    "forecast": {
+     "expected": "LOWER_LOSS",
+     "kind": "label",
+     "probability": null
+    },
+    "issued_at": "2026-12-18T18:27:59Z",
+    "labels": [
+     "EXPLORATORY"
+    ],
+    "model": "hawkes",
+    "note": "Carries the sign of the holdout loss difference forward; it is not a significance claim.",
+    "prediction_id": "4375b4bad32cccfc7b2549b52d27e5905a4bcfb86231693a3fe48c6ef9c7d30f",
+    "resolved": false,
+    "source": "IIMA data library",
+    "state": "NOT_DUE",
+    "target": {
+     "benchmark": "naive[window=20]",
+     "config_id": "hawkes[quantile=0.9]",
+     "quantity": "qlike_vs_benchmark",
+     "registration_sha256": "9d418dd51e582df8305df78fcfc86b777f5fc874496e4cb73b24a901bed7587d",
+     "series": "in_market",
+     "source": "dynamics-d0.5-prospective",
+     "vintage_last_session_min": "2027-12-31",
+     "vintage_rule": "first IIMA daily file whose last session is >= 2027-12-31 (expected vintage label 2027-12; the 2025-12 file was the latest on 2026-11-29, so scoring is not expected before late 2028)"
+    },
+    "tool": "dynamics-d0.5",
+    "valid_at": "2028-01-01T00:00:00Z",
+    "world_hash": null
+   },
+   {
+    "claim": "India market factor (IIMA), NIFTY 50 proxy: heston[proxy=ewma94] has a lower mean QLIKE than naive[window=20] over the registered prospective window (origins to 2027-11-30)",
+    "evidence_refs": [
+     {
+      "path": "eval/dynamics_d05/prospective-registration.json",
+      "pointer": "/series/in_market/models",
+      "sha256": "1d9376e961ebdf19210a262fe6d5fa84f34ffd9daae9d1fcb58ff30acf99e8fb"
+     },
+     {
+      "path": "eval/dynamics_d05/holdout-in_market.json",
+      "pointer": "/results",
+      "sha256": "902717f8ba341af86ee876d2131a4f4bb3744f6e5e2331dd7ec6857f3686a7e4"
+     }
+    ],
+    "forecast": {
+     "expected": "LOWER_LOSS",
+     "kind": "label",
+     "probability": null
+    },
+    "issued_at": "2026-12-18T18:27:59Z",
+    "labels": [
+     "EXPLORATORY"
+    ],
+    "model": "heston",
+    "note": "Carries the sign of the holdout loss difference forward; it is not a significance claim.",
+    "prediction_id": "6ff31bdb82b8742a8d31319a5179173c73bcd1106d4d931a0171be11cb3ea7fd",
+    "resolved": false,
+    "source": "IIMA data library",
+    "state": "NOT_DUE",
+    "target": {
+     "benchmark": "naive[window=20]",
+     "config_id": "heston[proxy=ewma94]",
+     "quantity": "qlike_vs_benchmark",
+     "registration_sha256": "9d418dd51e582df8305df78fcfc86b777f5fc874496e4cb73b24a901bed7587d",
+     "series": "in_market",
+     "source": "dynamics-d0.5-prospective",
+     "vintage_last_session_min": "2027-12-31",
+     "vintage_rule": "first IIMA daily file whose last session is >= 2027-12-31 (expected vintage label 2027-12; the 2025-12 file was the latest on 2026-11-29, so scoring is not expected before late 2028)"
+    },
+    "tool": "dynamics-d0.5",
+    "valid_at": "2028-01-01T00:00:00Z",
+    "world_hash": null
+   },
+   {
+    "claim": "India market factor (IIMA), NIFTY 50 proxy: lightgbm[n_estimators=200,num_leaves=7] has a lower mean QLIKE than naive[window=20] over the registered prospective window (origins to 2027-11-30)",
+    "evidence_refs": [
+     {
+      "path": "eval/dynamics_d05/prospective-registration.json",
+      "pointer": "/series/in_market/models",
+      "sha256": "1d9376e961ebdf19210a262fe6d5fa84f34ffd9daae9d1fcb58ff30acf99e8fb"
+     },
+     {
+      "path": "eval/dynamics_d05/holdout-in_market.json",
+      "pointer": "/results",
+      "sha256": "902717f8ba341af86ee876d2131a4f4bb3744f6e5e2331dd7ec6857f3686a7e4"
+     }
+    ],
+    "forecast": {
+     "expected": "LOWER_LOSS",
+     "kind": "label",
+     "probability": null
+    },
+    "issued_at": "2026-12-18T18:27:59Z",
+    "labels": [
+     "EXPLORATORY"
+    ],
+    "model": "lightgbm",
+    "note": "Carries the sign of the holdout loss difference forward; it is not a significance claim.",
+    "prediction_id": "4dc3c197bea5a6b5c9b79c95d44f500ee261668bbdb0f65957a16567932c841c",
+    "resolved": false,
+    "source": "IIMA data library",
+    "state": "NOT_DUE",
+    "target": {
+     "benchmark": "naive[window=20]",
+     "config_id": "lightgbm[n_estimators=200,num_leaves=7]",
+     "quantity": "qlike_vs_benchmark",
+     "registration_sha256": "9d418dd51e582df8305df78fcfc86b777f5fc874496e4cb73b24a901bed7587d",
+     "series": "in_market",
+     "source": "dynamics-d0.5-prospective",
+     "vintage_last_session_min": "2027-12-31",
+     "vintage_rule": "first IIMA daily file whose last session is >= 2027-12-31 (expected vintage label 2027-12; the 2025-12 file was the latest on 2026-11-29, so scoring is not expected before late 2028)"
+    },
+    "tool": "dynamics-d0.5",
+    "valid_at": "2028-01-01T00:00:00Z",
+    "world_hash": null
+   },
+   {
+    "claim": "India market factor (IIMA), NIFTY 50 proxy: ou[transform=log] has a lower mean QLIKE than naive[window=20] over the registered prospective window (origins to 2027-11-30)",
+    "evidence_refs": [
+     {
+      "path": "eval/dynamics_d05/prospective-registration.json",
+      "pointer": "/series/in_market/models",
+      "sha256": "1d9376e961ebdf19210a262fe6d5fa84f34ffd9daae9d1fcb58ff30acf99e8fb"
+     },
+     {
+      "path": "eval/dynamics_d05/holdout-in_market.json",
+      "pointer": "/results",
+      "sha256": "902717f8ba341af86ee876d2131a4f4bb3744f6e5e2331dd7ec6857f3686a7e4"
+     }
+    ],
+    "forecast": {
+     "expected": "LOWER_LOSS",
+     "kind": "label",
+     "probability": null
+    },
+    "issued_at": "2026-12-18T18:27:59Z",
+    "labels": [
+     "EXPLORATORY"
+    ],
+    "model": "ou",
+    "note": "Carries the sign of the holdout loss difference forward; it is not a significance claim.",
+    "prediction_id": "9ba35173a2451be3e05bc03bdc4b6eb7c8b8ea4e7f0a99af68a1c3513f6c5bfb",
+    "resolved": false,
+    "source": "IIMA data library",
+    "state": "NOT_DUE",
+    "target": {
+     "benchmark": "naive[window=20]",
+     "config_id": "ou[transform=log]",
+     "quantity": "qlike_vs_benchmark",
+     "registration_sha256": "9d418dd51e582df8305df78fcfc86b777f5fc874496e4cb73b24a901bed7587d",
+     "series": "in_market",
+     "source": "dynamics-d0.5-prospective",
+     "vintage_last_session_min": "2027-12-31",
+     "vintage_rule": "first IIMA daily file whose last session is >= 2027-12-31 (expected vintage label 2027-12; the 2025-12 file was the latest on 2026-11-29, so scoring is not expected before late 2028)"
+    },
+    "tool": "dynamics-d0.5",
+    "valid_at": "2028-01-01T00:00:00Z",
+    "world_hash": null
+   },
+   {
+    "claim": "India market factor (IIMA), NIFTY 50 proxy: sindy[degree=3,threshold=0.05] has a lower mean QLIKE than naive[window=20] over the registered prospective window (origins to 2027-11-30)",
+    "evidence_refs": [
+     {
+      "path": "eval/dynamics_d05/prospective-registration.json",
+      "pointer": "/series/in_market/models",
+      "sha256": "1d9376e961ebdf19210a262fe6d5fa84f34ffd9daae9d1fcb58ff30acf99e8fb"
+     },
+     {
+      "path": "eval/dynamics_d05/holdout-in_market.json",
+      "pointer": "/results",
+      "sha256": "902717f8ba341af86ee876d2131a4f4bb3744f6e5e2331dd7ec6857f3686a7e4"
+     }
+    ],
+    "forecast": {
+     "expected": "LOWER_LOSS",
+     "kind": "label",
+     "probability": null
+    },
+    "issued_at": "2026-12-18T18:27:59Z",
+    "labels": [
+     "EXPLORATORY"
+    ],
+    "model": "sindy",
+    "note": "Carries the sign of the holdout loss difference forward; it is not a significance claim.",
+    "prediction_id": "db3f0f947b5652a8fc79e8ef0c67023259ad6f2a0ea94795f0743ae0962bff34",
+    "resolved": false,
+    "source": "IIMA data library",
+    "state": "NOT_DUE",
+    "target": {
+     "benchmark": "naive[window=20]",
+     "config_id": "sindy[degree=3,threshold=0.05]",
+     "quantity": "qlike_vs_benchmark",
+     "registration_sha256": "9d418dd51e582df8305df78fcfc86b777f5fc874496e4cb73b24a901bed7587d",
+     "series": "in_market",
+     "source": "dynamics-d0.5-prospective",
+     "vintage_last_session_min": "2027-12-31",
+     "vintage_rule": "first IIMA daily file whose last session is >= 2027-12-31 (expected vintage label 2027-12; the 2025-12 file was the latest on 2026-11-29, so scoring is not expected before late 2028)"
+    },
+    "tool": "dynamics-d0.5",
+    "valid_at": "2028-01-01T00:00:00Z",
+    "world_hash": null
+   },
+   {
+    "claim": "US market factor (French), SPY proxy: the published D0.5 holdout verdict holds again over the registered prospective window (origins to 2027-11-30)",
+    "evidence_refs": [
+     {
+      "path": "eval/dynamics_d05/prospective-registration.json",
+      "pointer": "/series/us_market",
+      "sha256": "1d9376e961ebdf19210a262fe6d5fa84f34ffd9daae9d1fcb58ff30acf99e8fb"
+     },
+     {
+      "path": "eval/dynamics_d05/holdout-report.json",
+      "pointer": "/final/verdicts/us_market/label",
+      "sha256": "65a040a64eaf01bb7f45cccbc1b59c4e14afddfc9550fa5cc6656fceddc8f6ad"
+     }
+    ],
+    "forecast": {
+     "expected": "BEATS_PERSISTENCE",
+     "kind": "label",
+     "probability": null
+    },
+    "issued_at": "2026-12-18T18:27:59Z",
+    "labels": [
+     "EXPLORATORY"
+    ],
+    "model": "finalist panel",
+    "note": "Carries the exploratory holdout verdict forward. The registration declared no probability.",
+    "prediction_id": "d220bbe5462cb0e8aa7c95a9b5b47ce51a2a363549de3df1ab0e3a72c6e0cd7b",
+    "resolved": false,
+    "source": "Kenneth R. French data library",
+    "state": "NOT_DUE",
+    "target": {
+     "quantity": "verdict",
+     "registration_sha256": "9d418dd51e582df8305df78fcfc86b777f5fc874496e4cb73b24a901bed7587d",
+     "series": "us_market",
+     "source": "dynamics-d0.5-prospective",
+     "vintage_last_session_min": "2027-12-31",
+     "vintage_rule": "first Kenneth R. French daily FF3 file whose last session is >= 2027-12-31 (expected about 2028-02)"
+    },
+    "tool": "dynamics-d0.5",
+    "valid_at": "2028-01-01T00:00:00Z",
+    "world_hash": null
+   },
+   {
+    "claim": "US market factor (French), SPY proxy: garch[dist=normal] has a lower mean QLIKE than naive[window=20] over the registered prospective window (origins to 2027-11-30)",
+    "evidence_refs": [
+     {
+      "path": "eval/dynamics_d05/prospective-registration.json",
+      "pointer": "/series/us_market/models",
+      "sha256": "1d9376e961ebdf19210a262fe6d5fa84f34ffd9daae9d1fcb58ff30acf99e8fb"
+     },
+     {
+      "path": "eval/dynamics_d05/holdout-us_market.json",
+      "pointer": "/results",
+      "sha256": "61b39ab0aea6ec01e6569bf3ccb71e93ec6351b9fd611916eff9f134d55661f3"
+     }
+    ],
+    "forecast": {
+     "expected": "LOWER_LOSS",
+     "kind": "label",
+     "probability": null
+    },
+    "issued_at": "2026-12-18T18:27:59Z",
+    "labels": [
+     "EXPLORATORY"
+    ],
+    "model": "garch",
+    "note": "Carries the sign of the holdout loss difference forward; it is not a significance claim.",
+    "prediction_id": "cd00888ce584dd468e19145c85b9baf579bda6a98806c44e0885149ab8d57522",
+    "resolved": false,
+    "source": "Kenneth R. French data library",
+    "state": "NOT_DUE",
+    "target": {
+     "benchmark": "naive[window=20]",
+     "config_id": "garch[dist=normal]",
+     "quantity": "qlike_vs_benchmark",
+     "registration_sha256": "9d418dd51e582df8305df78fcfc86b777f5fc874496e4cb73b24a901bed7587d",
+     "series": "us_market",
+     "source": "dynamics-d0.5-prospective",
+     "vintage_last_session_min": "2027-12-31",
+     "vintage_rule": "first Kenneth R. French daily FF3 file whose last session is >= 2027-12-31 (expected about 2028-02)"
+    },
+    "tool": "dynamics-d0.5",
+    "valid_at": "2028-01-01T00:00:00Z",
+    "world_hash": null
+   },
+   {
+    "claim": "US market factor (French), SPY proxy: har[scale=level] has a lower mean QLIKE than naive[window=20] over the registered prospective window (origins to 2027-11-30)",
+    "evidence_refs": [
+     {
+      "path": "eval/dynamics_d05/prospective-registration.json",
+      "pointer": "/series/us_market/models",
+      "sha256": "1d9376e961ebdf19210a262fe6d5fa84f34ffd9daae9d1fcb58ff30acf99e8fb"
+     },
+     {
+      "path": "eval/dynamics_d05/holdout-us_market.json",
+      "pointer": "/results",
+      "sha256": "61b39ab0aea6ec01e6569bf3ccb71e93ec6351b9fd611916eff9f134d55661f3"
+     }
+    ],
+    "forecast": {
+     "expected": "LOWER_LOSS",
+     "kind": "label",
+     "probability": null
+    },
+    "issued_at": "2026-12-18T18:27:59Z",
+    "labels": [
+     "EXPLORATORY"
+    ],
+    "model": "har",
+    "note": "Carries the sign of the holdout loss difference forward; it is not a significance claim.",
+    "prediction_id": "0cf62a403e52a2e4ff5412461d25815cc39e96ee775d851a60e3a0a4f69240a8",
+    "resolved": false,
+    "source": "Kenneth R. French data library",
+    "state": "NOT_DUE",
+    "target": {
+     "benchmark": "naive[window=20]",
+     "config_id": "har[scale=level]",
+     "quantity": "qlike_vs_benchmark",
+     "registration_sha256": "9d418dd51e582df8305df78fcfc86b777f5fc874496e4cb73b24a901bed7587d",
+     "series": "us_market",
+     "source": "dynamics-d0.5-prospective",
+     "vintage_last_session_min": "2027-12-31",
+     "vintage_rule": "first Kenneth R. French daily FF3 file whose last session is >= 2027-12-31 (expected about 2028-02)"
+    },
+    "tool": "dynamics-d0.5",
+    "valid_at": "2028-01-01T00:00:00Z",
+    "world_hash": null
+   },
+   {
+    "claim": "US market factor (French), SPY proxy: hawkes[quantile=0.95] has a lower mean QLIKE than naive[window=20] over the registered prospective window (origins to 2027-11-30)",
+    "evidence_refs": [
+     {
+      "path": "eval/dynamics_d05/prospective-registration.json",
+      "pointer": "/series/us_market/models",
+      "sha256": "1d9376e961ebdf19210a262fe6d5fa84f34ffd9daae9d1fcb58ff30acf99e8fb"
+     },
+     {
+      "path": "eval/dynamics_d05/holdout-us_market.json",
+      "pointer": "/results",
+      "sha256": "61b39ab0aea6ec01e6569bf3ccb71e93ec6351b9fd611916eff9f134d55661f3"
+     }
+    ],
+    "forecast": {
+     "expected": "LOWER_LOSS",
+     "kind": "label",
+     "probability": null
+    },
+    "issued_at": "2026-12-18T18:27:59Z",
+    "labels": [
+     "EXPLORATORY"
+    ],
+    "model": "hawkes",
+    "note": "Carries the sign of the holdout loss difference forward; it is not a significance claim.",
+    "prediction_id": "d4cc4224b463ac8d2fb18608b65d261232771f32fc7696a33f8d128fd4a9a627",
+    "resolved": false,
+    "source": "Kenneth R. French data library",
+    "state": "NOT_DUE",
+    "target": {
+     "benchmark": "naive[window=20]",
+     "config_id": "hawkes[quantile=0.95]",
+     "quantity": "qlike_vs_benchmark",
+     "registration_sha256": "9d418dd51e582df8305df78fcfc86b777f5fc874496e4cb73b24a901bed7587d",
+     "series": "us_market",
+     "source": "dynamics-d0.5-prospective",
+     "vintage_last_session_min": "2027-12-31",
+     "vintage_rule": "first Kenneth R. French daily FF3 file whose last session is >= 2027-12-31 (expected about 2028-02)"
+    },
+    "tool": "dynamics-d0.5",
+    "valid_at": "2028-01-01T00:00:00Z",
+    "world_hash": null
+   },
+   {
+    "claim": "US market factor (French), SPY proxy: heston[proxy=ewma94] has a lower mean QLIKE than naive[window=20] over the registered prospective window (origins to 2027-11-30)",
+    "evidence_refs": [
+     {
+      "path": "eval/dynamics_d05/prospective-registration.json",
+      "pointer": "/series/us_market/models",
+      "sha256": "1d9376e961ebdf19210a262fe6d5fa84f34ffd9daae9d1fcb58ff30acf99e8fb"
+     },
+     {
+      "path": "eval/dynamics_d05/holdout-us_market.json",
+      "pointer": "/results",
+      "sha256": "61b39ab0aea6ec01e6569bf3ccb71e93ec6351b9fd611916eff9f134d55661f3"
+     }
+    ],
+    "forecast": {
+     "expected": "LOWER_LOSS",
+     "kind": "label",
+     "probability": null
+    },
+    "issued_at": "2026-12-18T18:27:59Z",
+    "labels": [
+     "EXPLORATORY"
+    ],
+    "model": "heston",
+    "note": "Carries the sign of the holdout loss difference forward; it is not a significance claim.",
+    "prediction_id": "34343ebbf71f53a05f223f03898dc4a7b77a27b28e9de78fcd9e643f1f26574d",
+    "resolved": false,
+    "source": "Kenneth R. French data library",
+    "state": "NOT_DUE",
+    "target": {
+     "benchmark": "naive[window=20]",
+     "config_id": "heston[proxy=ewma94]",
+     "quantity": "qlike_vs_benchmark",
+     "registration_sha256": "9d418dd51e582df8305df78fcfc86b777f5fc874496e4cb73b24a901bed7587d",
+     "series": "us_market",
+     "source": "dynamics-d0.5-prospective",
+     "vintage_last_session_min": "2027-12-31",
+     "vintage_rule": "first Kenneth R. French daily FF3 file whose last session is >= 2027-12-31 (expected about 2028-02)"
+    },
+    "tool": "dynamics-d0.5",
+    "valid_at": "2028-01-01T00:00:00Z",
+    "world_hash": null
+   },
+   {
+    "claim": "US market factor (French), SPY proxy: lightgbm[n_estimators=200,num_leaves=7] has a lower mean QLIKE than naive[window=20] over the registered prospective window (origins to 2027-11-30)",
+    "evidence_refs": [
+     {
+      "path": "eval/dynamics_d05/prospective-registration.json",
+      "pointer": "/series/us_market/models",
+      "sha256": "1d9376e961ebdf19210a262fe6d5fa84f34ffd9daae9d1fcb58ff30acf99e8fb"
+     },
+     {
+      "path": "eval/dynamics_d05/holdout-us_market.json",
+      "pointer": "/results",
+      "sha256": "61b39ab0aea6ec01e6569bf3ccb71e93ec6351b9fd611916eff9f134d55661f3"
+     }
+    ],
+    "forecast": {
+     "expected": "LOWER_LOSS",
+     "kind": "label",
+     "probability": null
+    },
+    "issued_at": "2026-12-18T18:27:59Z",
+    "labels": [
+     "EXPLORATORY"
+    ],
+    "model": "lightgbm",
+    "note": "Carries the sign of the holdout loss difference forward; it is not a significance claim.",
+    "prediction_id": "638e85573dafd1e593bb61ca1b6d0e86c80ba3795e9de37734f284b2b15b96ce",
+    "resolved": false,
+    "source": "Kenneth R. French data library",
+    "state": "NOT_DUE",
+    "target": {
+     "benchmark": "naive[window=20]",
+     "config_id": "lightgbm[n_estimators=200,num_leaves=7]",
+     "quantity": "qlike_vs_benchmark",
+     "registration_sha256": "9d418dd51e582df8305df78fcfc86b777f5fc874496e4cb73b24a901bed7587d",
+     "series": "us_market",
+     "source": "dynamics-d0.5-prospective",
+     "vintage_last_session_min": "2027-12-31",
+     "vintage_rule": "first Kenneth R. French daily FF3 file whose last session is >= 2027-12-31 (expected about 2028-02)"
+    },
+    "tool": "dynamics-d0.5",
+    "valid_at": "2028-01-01T00:00:00Z",
+    "world_hash": null
+   },
+   {
+    "claim": "US market factor (French), SPY proxy: ou[transform=log] has a lower mean QLIKE than naive[window=20] over the registered prospective window (origins to 2027-11-30)",
+    "evidence_refs": [
+     {
+      "path": "eval/dynamics_d05/prospective-registration.json",
+      "pointer": "/series/us_market/models",
+      "sha256": "1d9376e961ebdf19210a262fe6d5fa84f34ffd9daae9d1fcb58ff30acf99e8fb"
+     },
+     {
+      "path": "eval/dynamics_d05/holdout-us_market.json",
+      "pointer": "/results",
+      "sha256": "61b39ab0aea6ec01e6569bf3ccb71e93ec6351b9fd611916eff9f134d55661f3"
+     }
+    ],
+    "forecast": {
+     "expected": "LOWER_LOSS",
+     "kind": "label",
+     "probability": null
+    },
+    "issued_at": "2026-12-18T18:27:59Z",
+    "labels": [
+     "EXPLORATORY"
+    ],
+    "model": "ou",
+    "note": "Carries the sign of the holdout loss difference forward; it is not a significance claim.",
+    "prediction_id": "bb569a253c655e423876e22d9a1db1459e06dee4e9e73a170591fefb94381dae",
+    "resolved": false,
+    "source": "Kenneth R. French data library",
+    "state": "NOT_DUE",
+    "target": {
+     "benchmark": "naive[window=20]",
+     "config_id": "ou[transform=log]",
+     "quantity": "qlike_vs_benchmark",
+     "registration_sha256": "9d418dd51e582df8305df78fcfc86b777f5fc874496e4cb73b24a901bed7587d",
+     "series": "us_market",
+     "source": "dynamics-d0.5-prospective",
+     "vintage_last_session_min": "2027-12-31",
+     "vintage_rule": "first Kenneth R. French daily FF3 file whose last session is >= 2027-12-31 (expected about 2028-02)"
+    },
+    "tool": "dynamics-d0.5",
+    "valid_at": "2028-01-01T00:00:00Z",
+    "world_hash": null
+   },
+   {
+    "claim": "US market factor (French), SPY proxy: sindy[degree=2,threshold=0.05] has a lower mean QLIKE than naive[window=20] over the registered prospective window (origins to 2027-11-30)",
+    "evidence_refs": [
+     {
+      "path": "eval/dynamics_d05/prospective-registration.json",
+      "pointer": "/series/us_market/models",
+      "sha256": "1d9376e961ebdf19210a262fe6d5fa84f34ffd9daae9d1fcb58ff30acf99e8fb"
+     },
+     {
+      "path": "eval/dynamics_d05/holdout-us_market.json",
+      "pointer": "/results",
+      "sha256": "61b39ab0aea6ec01e6569bf3ccb71e93ec6351b9fd611916eff9f134d55661f3"
+     }
+    ],
+    "forecast": {
+     "expected": "LOWER_LOSS",
+     "kind": "label",
+     "probability": null
+    },
+    "issued_at": "2026-12-18T18:27:59Z",
+    "labels": [
+     "EXPLORATORY"
+    ],
+    "model": "sindy",
+    "note": "Carries the sign of the holdout loss difference forward; it is not a significance claim.",
+    "prediction_id": "d0308a3ef30b1327488d50132daab6abb19afdeeef0a80ea7b7fbe13c340e97c",
+    "resolved": false,
+    "source": "Kenneth R. French data library",
+    "state": "NOT_DUE",
+    "target": {
+     "benchmark": "naive[window=20]",
+     "config_id": "sindy[degree=2,threshold=0.05]",
+     "quantity": "qlike_vs_benchmark",
+     "registration_sha256": "9d418dd51e582df8305df78fcfc86b777f5fc874496e4cb73b24a901bed7587d",
+     "series": "us_market",
+     "source": "dynamics-d0.5-prospective",
+     "vintage_last_session_min": "2027-12-31",
+     "vintage_rule": "first Kenneth R. French daily FF3 file whose last session is >= 2027-12-31 (expected about 2028-02)"
+    },
+    "tool": "dynamics-d0.5",
+    "valid_at": "2028-01-01T00:00:00Z",
+    "world_hash": null
+   }
+  ],
+  "resolved": 0,
+  "sha256": "f231e2965028c8477e86458efbd7124bcb4ed2f316a9c0cf20bd686077486404",
+  "source": "eval/outcome_ledger/seed.jsonl"
+ },
+ "synthetic_demo": {
+  "by": {
+   "agent_architecture": [
+    {
+     "component": "debate",
+     "curve": [
+      {
+       "bin": [
+        0.0,
+        0.1
+       ],
+       "mean_p": 0.0285654762,
+       "n": 84,
+       "observed": 0.1547619048,
+       "observed_ci95": [
+        0.0927331047,
+        0.2469864221
+       ]
+      },
+      {
+       "bin": [
+        0.1,
+        0.2
+       ],
+       "mean_p": 0.1502027778,
+       "n": 36,
+       "observed": 0.3888888889,
+       "observed_ci95": [
+        0.2478487307,
+        0.551355409
+       ]
+      },
+      {
+       "bin": [
+        0.2,
+        0.3
+       ],
+       "mean_p": 0.24198,
+       "n": 25,
+       "observed": 0.24,
+       "observed_ci95": [
+        0.1149631369,
+        0.4342968336
+       ]
+      },
+      {
+       "bin": [
+        0.3,
+        0.4
+       ],
+       "mean_p": 0.34644375,
+       "n": 16,
+       "observed": 0.375,
+       "observed_ci95": [
+        0.1848123256,
+        0.6135895945
+       ]
+      },
+      {
+       "bin": [
+        0.4,
+        0.5
+       ],
+       "mean_p": 0.4487047619,
+       "n": 21,
+       "observed": 0.4761904762,
+       "observed_ci95": [
+        0.283440061,
+        0.6763046542
+       ]
+      },
+      {
+       "bin": [
+        0.5,
+        0.6
+       ],
+       "mean_p": 0.5548866667,
+       "n": 15,
+       "observed": 0.2,
+       "observed_ci95": [
+        0.0704754935,
+        0.4518544872
+       ]
+      },
+      {
+       "bin": [
+        0.6,
+        0.7
+       ],
+       "mean_p": 0.6467444444,
+       "n": 18,
+       "observed": 0.4444444444,
+       "observed_ci95": [
+        0.2455951813,
+        0.6628358436
+       ]
+      },
+      {
+       "bin": [
+        0.7,
+        0.8
+       ],
+       "mean_p": 0.74842,
+       "n": 20,
+       "observed": 0.6,
+       "observed_ci95": [
+        0.3865815008,
+        0.7811934676
+       ]
+      },
+      {
+       "bin": [
+        0.8,
+        0.9
+       ],
+       "mean_p": 0.8524121212,
+       "n": 33,
+       "observed": 0.5454545455,
+       "observed_ci95": [
+        0.3798593854,
+        0.7015706149
+       ]
+      },
+      {
+       "bin": [
+        0.9,
+        1.0
+       ],
+       "mean_p": 0.9630913043,
+       "n": 92,
+       "observed": 0.7717391304,
+       "observed_ci95": [
+        0.6761168172,
+        0.8455780799
+       ]
+      }
+     ],
+     "interval": {
+      "coverage_ci95": null,
+      "covered": null,
+      "n": 0,
+      "nominal": null
+     },
+     "label": {
+      "hit_ci95": null,
+      "hits": null,
+      "n": 0
+     },
+     "mean_brier": 0.2259805393,
+     "mean_log": 0.7291353976,
+     "mean_pinball": null,
+     "n": 400,
+     "pending": 40,
+     "resolved": 360
+    },
+    {
+     "component": "single",
+     "curve": [
+      {
+       "bin": [
+        0.0,
+        0.1
+       ],
+       "mean_p": 0.0723428571,
+       "n": 21,
+       "observed": 0.0,
+       "observed_ci95": [
+        0.0,
+        0.1546390189
+       ]
+      },
+      {
+       "bin": [
+        0.1,
+        0.2
+       ],
+       "mean_p": 0.1429129032,
+       "n": 31,
+       "observed": 0.1612903226,
+       "observed_ci95": [
+        0.0709262444,
+        0.3263435396
+       ]
+      },
+      {
+       "bin": [
+        0.2,
+        0.3
+       ],
+       "mean_p": 0.2507272727,
+       "n": 33,
+       "observed": 0.2424242424,
+       "observed_ci95": [
+        0.1283171338,
+        0.4102461983
+       ]
+      },
+      {
+       "bin": [
+        0.3,
+        0.4
+       ],
+       "mean_p": 0.3497351852,
+       "n": 54,
+       "observed": 0.3333333333,
+       "observed_ci95": [
+        0.2224141654,
+        0.466390364
+       ]
+      },
+      {
+       "bin": [
+        0.4,
+        0.5
+       ],
+       "mean_p": 0.4538325581,
+       "n": 43,
+       "observed": 0.4186046512,
+       "observed_ci95": [
+        0.2838455093,
+        0.5667142261
+       ]
+      },
+      {
+       "bin": [
+        0.5,
+        0.6
+       ],
+       "mean_p": 0.5502230769,
+       "n": 39,
+       "observed": 0.3846153846,
+       "observed_ci95": [
+        0.2489137347,
+        0.5410093854
+       ]
+      },
+      {
+       "bin": [
+        0.6,
+        0.7
+       ],
+       "mean_p": 0.649172093,
+       "n": 43,
+       "observed": 0.5581395349,
+       "observed_ci95": [
+        0.4110761445,
+        0.6956669016
+       ]
+      },
+      {
+       "bin": [
+        0.7,
+        0.8
+       ],
+       "mean_p": 0.7406595745,
+       "n": 47,
+       "observed": 0.6595744681,
+       "observed_ci95": [
+        0.5167092456,
+        0.7783255616
+       ]
+      },
+      {
+       "bin": [
+        0.8,
+        0.9
+       ],
+       "mean_p": 0.8488363636,
+       "n": 33,
+       "observed": 0.8181818182,
+       "observed_ci95": [
+        0.6561176837,
+        0.9138923179
+       ]
+      },
+      {
+       "bin": [
+        0.9,
+        1.0
+       ],
+       "mean_p": 0.932825,
+       "n": 16,
+       "observed": 0.9375,
+       "observed_ci95": [
+        0.7167126243,
+        0.9888806552
+       ]
+      }
+     ],
+     "interval": {
+      "coverage_ci95": [
+       0.5531718922,
+       0.7133191136
+      ],
+      "covered": 86,
+      "n": 135,
+      "nominal": [
+       0.8
+      ]
+     },
+     "label": {
+      "hit_ci95": [
+       0.5306298022,
+       0.6926464458
+      ],
+      "hits": 83,
+      "n": 135
+     },
+     "mean_brier": 0.1969557804,
+     "mean_log": 0.5737292593,
+     "mean_pinball": null,
+     "n": 700,
+     "pending": 70,
+     "resolved": 630
+    }
+   ],
+   "model": [
+    {
+     "component": "synthetic-calibrated",
+     "curve": [
+      {
+       "bin": [
+        0.0,
+        0.1
+       ],
+       "mean_p": 0.0723428571,
+       "n": 21,
+       "observed": 0.0,
+       "observed_ci95": [
+        0.0,
+        0.1546390189
+       ]
+      },
+      {
+       "bin": [
+        0.1,
+        0.2
+       ],
+       "mean_p": 0.1429129032,
+       "n": 31,
+       "observed": 0.1612903226,
+       "observed_ci95": [
+        0.0709262444,
+        0.3263435396
+       ]
+      },
+      {
+       "bin": [
+        0.2,
+        0.3
+       ],
+       "mean_p": 0.2507272727,
+       "n": 33,
+       "observed": 0.2424242424,
+       "observed_ci95": [
+        0.1283171338,
+        0.4102461983
+       ]
+      },
+      {
+       "bin": [
+        0.3,
+        0.4
+       ],
+       "mean_p": 0.3497351852,
+       "n": 54,
+       "observed": 0.3333333333,
+       "observed_ci95": [
+        0.2224141654,
+        0.466390364
+       ]
+      },
+      {
+       "bin": [
+        0.4,
+        0.5
+       ],
+       "mean_p": 0.4538325581,
+       "n": 43,
+       "observed": 0.4186046512,
+       "observed_ci95": [
+        0.2838455093,
+        0.5667142261
+       ]
+      },
+      {
+       "bin": [
+        0.5,
+        0.6
+       ],
+       "mean_p": 0.5502230769,
+       "n": 39,
+       "observed": 0.3846153846,
+       "observed_ci95": [
+        0.2489137347,
+        0.5410093854
+       ]
+      },
+      {
+       "bin": [
+        0.6,
+        0.7
+       ],
+       "mean_p": 0.649172093,
+       "n": 43,
+       "observed": 0.5581395349,
+       "observed_ci95": [
+        0.4110761445,
+        0.6956669016
+       ]
+      },
+      {
+       "bin": [
+        0.7,
+        0.8
+       ],
+       "mean_p": 0.7406595745,
+       "n": 47,
+       "observed": 0.6595744681,
+       "observed_ci95": [
+        0.5167092456,
+        0.7783255616
+       ]
+      },
+      {
+       "bin": [
+        0.8,
+        0.9
+       ],
+       "mean_p": 0.8488363636,
+       "n": 33,
+       "observed": 0.8181818182,
+       "observed_ci95": [
+        0.6561176837,
+        0.9138923179
+       ]
+      },
+      {
+       "bin": [
+        0.9,
+        1.0
+       ],
+       "mean_p": 0.932825,
+       "n": 16,
+       "observed": 0.9375,
+       "observed_ci95": [
+        0.7167126243,
+        0.9888806552
+       ]
+      }
+     ],
+     "interval": {
+      "coverage_ci95": null,
+      "covered": null,
+      "n": 0,
+      "nominal": null
+     },
+     "label": {
+      "hit_ci95": null,
+      "hits": null,
+      "n": 0
+     },
+     "mean_brier": 0.1969557804,
+     "mean_log": 0.5737292593,
+     "mean_pinball": null,
+     "n": 400,
+     "pending": 40,
+     "resolved": 360
+    },
+    {
+     "component": "synthetic-label-only",
+     "curve": [
+      {
+       "bin": [
+        0.0,
+        0.1
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.1,
+        0.2
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.2,
+        0.3
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.3,
+        0.4
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.4,
+        0.5
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.5,
+        0.6
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.6,
+        0.7
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.7,
+        0.8
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.8,
+        0.9
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.9,
+        1.0
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      }
+     ],
+     "interval": {
+      "coverage_ci95": null,
+      "covered": null,
+      "n": 0,
+      "nominal": null
+     },
+     "label": {
+      "hit_ci95": [
+       0.5306298022,
+       0.6926464458
+      ],
+      "hits": 83,
+      "n": 135
+     },
+     "mean_brier": null,
+     "mean_log": null,
+     "mean_pinball": null,
+     "n": 150,
+     "pending": 15,
+     "resolved": 135
+    },
+    {
+     "component": "synthetic-narrow-interval",
+     "curve": [
+      {
+       "bin": [
+        0.0,
+        0.1
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.1,
+        0.2
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.2,
+        0.3
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.3,
+        0.4
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.4,
+        0.5
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.5,
+        0.6
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.6,
+        0.7
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.7,
+        0.8
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.8,
+        0.9
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.9,
+        1.0
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      }
+     ],
+     "interval": {
+      "coverage_ci95": [
+       0.5531718922,
+       0.7133191136
+      ],
+      "covered": 86,
+      "n": 135,
+      "nominal": [
+       0.8
+      ]
+     },
+     "label": {
+      "hit_ci95": null,
+      "hits": null,
+      "n": 0
+     },
+     "mean_brier": null,
+     "mean_log": null,
+     "mean_pinball": null,
+     "n": 150,
+     "pending": 15,
+     "resolved": 135
+    },
+    {
+     "component": "synthetic-overconfident",
+     "curve": [
+      {
+       "bin": [
+        0.0,
+        0.1
+       ],
+       "mean_p": 0.0285654762,
+       "n": 84,
+       "observed": 0.1547619048,
+       "observed_ci95": [
+        0.0927331047,
+        0.2469864221
+       ]
+      },
+      {
+       "bin": [
+        0.1,
+        0.2
+       ],
+       "mean_p": 0.1502027778,
+       "n": 36,
+       "observed": 0.3888888889,
+       "observed_ci95": [
+        0.2478487307,
+        0.551355409
+       ]
+      },
+      {
+       "bin": [
+        0.2,
+        0.3
+       ],
+       "mean_p": 0.24198,
+       "n": 25,
+       "observed": 0.24,
+       "observed_ci95": [
+        0.1149631369,
+        0.4342968336
+       ]
+      },
+      {
+       "bin": [
+        0.3,
+        0.4
+       ],
+       "mean_p": 0.34644375,
+       "n": 16,
+       "observed": 0.375,
+       "observed_ci95": [
+        0.1848123256,
+        0.6135895945
+       ]
+      },
+      {
+       "bin": [
+        0.4,
+        0.5
+       ],
+       "mean_p": 0.4487047619,
+       "n": 21,
+       "observed": 0.4761904762,
+       "observed_ci95": [
+        0.283440061,
+        0.6763046542
+       ]
+      },
+      {
+       "bin": [
+        0.5,
+        0.6
+       ],
+       "mean_p": 0.5548866667,
+       "n": 15,
+       "observed": 0.2,
+       "observed_ci95": [
+        0.0704754935,
+        0.4518544872
+       ]
+      },
+      {
+       "bin": [
+        0.6,
+        0.7
+       ],
+       "mean_p": 0.6467444444,
+       "n": 18,
+       "observed": 0.4444444444,
+       "observed_ci95": [
+        0.2455951813,
+        0.6628358436
+       ]
+      },
+      {
+       "bin": [
+        0.7,
+        0.8
+       ],
+       "mean_p": 0.74842,
+       "n": 20,
+       "observed": 0.6,
+       "observed_ci95": [
+        0.3865815008,
+        0.7811934676
+       ]
+      },
+      {
+       "bin": [
+        0.8,
+        0.9
+       ],
+       "mean_p": 0.8524121212,
+       "n": 33,
+       "observed": 0.5454545455,
+       "observed_ci95": [
+        0.3798593854,
+        0.7015706149
+       ]
+      },
+      {
+       "bin": [
+        0.9,
+        1.0
+       ],
+       "mean_p": 0.9630913043,
+       "n": 92,
+       "observed": 0.7717391304,
+       "observed_ci95": [
+        0.6761168172,
+        0.8455780799
+       ]
+      }
+     ],
+     "interval": {
+      "coverage_ci95": null,
+      "covered": null,
+      "n": 0,
+      "nominal": null
+     },
+     "label": {
+      "hit_ci95": null,
+      "hits": null,
+      "n": 0
+     },
+     "mean_brier": 0.2259805393,
+     "mean_log": 0.7291353976,
+     "mean_pinball": null,
+     "n": 400,
+     "pending": 40,
+     "resolved": 360
+    }
+   ],
+   "source": [
+    {
+     "component": "seeded generator",
+     "curve": [
+      {
+       "bin": [
+        0.0,
+        0.1
+       ],
+       "mean_p": 0.0373209524,
+       "n": 105,
+       "observed": 0.1238095238,
+       "observed_ci95": [
+        0.0738016422,
+        0.2003719966
+       ]
+      },
+      {
+       "bin": [
+        0.1,
+        0.2
+       ],
+       "mean_p": 0.1468298507,
+       "n": 67,
+       "observed": 0.2835820896,
+       "observed_ci95": [
+        0.1897028118,
+        0.4009323828
+       ]
+      },
+      {
+       "bin": [
+        0.2,
+        0.3
+       ],
+       "mean_p": 0.2469568966,
+       "n": 58,
+       "observed": 0.2413793103,
+       "observed_ci95": [
+        0.1495887436,
+        0.3652998025
+       ]
+      },
+      {
+       "bin": [
+        0.3,
+        0.4
+       ],
+       "mean_p": 0.3489828571,
+       "n": 70,
+       "observed": 0.3428571429,
+       "observed_ci95": [
+        0.242459888,
+        0.459604503
+       ]
+      },
+      {
+       "bin": [
+        0.4,
+        0.5
+       ],
+       "mean_p": 0.45215,
+       "n": 64,
+       "observed": 0.4375,
+       "observed_ci95": [
+        0.322940097,
+        0.5591379104
+       ]
+      },
+      {
+       "bin": [
+        0.5,
+        0.6
+       ],
+       "mean_p": 0.5515185185,
+       "n": 54,
+       "observed": 0.3333333333,
+       "observed_ci95": [
+        0.2224141654,
+        0.466390364
+       ]
+      },
+      {
+       "bin": [
+        0.6,
+        0.7
+       ],
+       "mean_p": 0.6484557377,
+       "n": 61,
+       "observed": 0.5245901639,
+       "observed_ci95": [
+        0.4015715692,
+        0.6446951258
+       ]
+      },
+      {
+       "bin": [
+        0.7,
+        0.8
+       ],
+       "mean_p": 0.7429761194,
+       "n": 67,
+       "observed": 0.6417910448,
+       "observed_ci95": [
+        0.5221850984,
+        0.7460194292
+       ]
+      },
+      {
+       "bin": [
+        0.8,
+        0.9
+       ],
+       "mean_p": 0.8506242424,
+       "n": 66,
+       "observed": 0.6818181818,
+       "observed_ci95": [
+        0.5621255011,
+        0.7815099327
+       ]
+      },
+      {
+       "bin": [
+        0.9,
+        1.0
+       ],
+       "mean_p": 0.9586074074,
+       "n": 108,
+       "observed": 0.7962962963,
+       "observed_ci95": [
+        0.7107866711,
+        0.8614519306
+       ]
+      }
+     ],
+     "interval": {
+      "coverage_ci95": [
+       0.5531718922,
+       0.7133191136
+      ],
+      "covered": 86,
+      "n": 135,
+      "nominal": [
+       0.8
+      ]
+     },
+     "label": {
+      "hit_ci95": [
+       0.5306298022,
+       0.6926464458
+      ],
+      "hits": 83,
+      "n": 135
+     },
+     "mean_brier": 0.2114681598,
+     "mean_log": 0.6514323284,
+     "mean_pinball": null,
+     "n": 1100,
+     "pending": 110,
+     "resolved": 990
+    }
+   ],
+   "tool": [
+    {
+     "component": "tool-a",
+     "curve": [
+      {
+       "bin": [
+        0.0,
+        0.1
+       ],
+       "mean_p": 0.0723428571,
+       "n": 21,
+       "observed": 0.0,
+       "observed_ci95": [
+        0.0,
+        0.1546390189
+       ]
+      },
+      {
+       "bin": [
+        0.1,
+        0.2
+       ],
+       "mean_p": 0.1429129032,
+       "n": 31,
+       "observed": 0.1612903226,
+       "observed_ci95": [
+        0.0709262444,
+        0.3263435396
+       ]
+      },
+      {
+       "bin": [
+        0.2,
+        0.3
+       ],
+       "mean_p": 0.2507272727,
+       "n": 33,
+       "observed": 0.2424242424,
+       "observed_ci95": [
+        0.1283171338,
+        0.4102461983
+       ]
+      },
+      {
+       "bin": [
+        0.3,
+        0.4
+       ],
+       "mean_p": 0.3497351852,
+       "n": 54,
+       "observed": 0.3333333333,
+       "observed_ci95": [
+        0.2224141654,
+        0.466390364
+       ]
+      },
+      {
+       "bin": [
+        0.4,
+        0.5
+       ],
+       "mean_p": 0.4538325581,
+       "n": 43,
+       "observed": 0.4186046512,
+       "observed_ci95": [
+        0.2838455093,
+        0.5667142261
+       ]
+      },
+      {
+       "bin": [
+        0.5,
+        0.6
+       ],
+       "mean_p": 0.5502230769,
+       "n": 39,
+       "observed": 0.3846153846,
+       "observed_ci95": [
+        0.2489137347,
+        0.5410093854
+       ]
+      },
+      {
+       "bin": [
+        0.6,
+        0.7
+       ],
+       "mean_p": 0.649172093,
+       "n": 43,
+       "observed": 0.5581395349,
+       "observed_ci95": [
+        0.4110761445,
+        0.6956669016
+       ]
+      },
+      {
+       "bin": [
+        0.7,
+        0.8
+       ],
+       "mean_p": 0.7406595745,
+       "n": 47,
+       "observed": 0.6595744681,
+       "observed_ci95": [
+        0.5167092456,
+        0.7783255616
+       ]
+      },
+      {
+       "bin": [
+        0.8,
+        0.9
+       ],
+       "mean_p": 0.8488363636,
+       "n": 33,
+       "observed": 0.8181818182,
+       "observed_ci95": [
+        0.6561176837,
+        0.9138923179
+       ]
+      },
+      {
+       "bin": [
+        0.9,
+        1.0
+       ],
+       "mean_p": 0.932825,
+       "n": 16,
+       "observed": 0.9375,
+       "observed_ci95": [
+        0.7167126243,
+        0.9888806552
+       ]
+      }
+     ],
+     "interval": {
+      "coverage_ci95": null,
+      "covered": null,
+      "n": 0,
+      "nominal": null
+     },
+     "label": {
+      "hit_ci95": null,
+      "hits": null,
+      "n": 0
+     },
+     "mean_brier": 0.1969557804,
+     "mean_log": 0.5737292593,
+     "mean_pinball": null,
+     "n": 400,
+     "pending": 40,
+     "resolved": 360
+    },
+    {
+     "component": "tool-b",
+     "curve": [
+      {
+       "bin": [
+        0.0,
+        0.1
+       ],
+       "mean_p": 0.0285654762,
+       "n": 84,
+       "observed": 0.1547619048,
+       "observed_ci95": [
+        0.0927331047,
+        0.2469864221
+       ]
+      },
+      {
+       "bin": [
+        0.1,
+        0.2
+       ],
+       "mean_p": 0.1502027778,
+       "n": 36,
+       "observed": 0.3888888889,
+       "observed_ci95": [
+        0.2478487307,
+        0.551355409
+       ]
+      },
+      {
+       "bin": [
+        0.2,
+        0.3
+       ],
+       "mean_p": 0.24198,
+       "n": 25,
+       "observed": 0.24,
+       "observed_ci95": [
+        0.1149631369,
+        0.4342968336
+       ]
+      },
+      {
+       "bin": [
+        0.3,
+        0.4
+       ],
+       "mean_p": 0.34644375,
+       "n": 16,
+       "observed": 0.375,
+       "observed_ci95": [
+        0.1848123256,
+        0.6135895945
+       ]
+      },
+      {
+       "bin": [
+        0.4,
+        0.5
+       ],
+       "mean_p": 0.4487047619,
+       "n": 21,
+       "observed": 0.4761904762,
+       "observed_ci95": [
+        0.283440061,
+        0.6763046542
+       ]
+      },
+      {
+       "bin": [
+        0.5,
+        0.6
+       ],
+       "mean_p": 0.5548866667,
+       "n": 15,
+       "observed": 0.2,
+       "observed_ci95": [
+        0.0704754935,
+        0.4518544872
+       ]
+      },
+      {
+       "bin": [
+        0.6,
+        0.7
+       ],
+       "mean_p": 0.6467444444,
+       "n": 18,
+       "observed": 0.4444444444,
+       "observed_ci95": [
+        0.2455951813,
+        0.6628358436
+       ]
+      },
+      {
+       "bin": [
+        0.7,
+        0.8
+       ],
+       "mean_p": 0.74842,
+       "n": 20,
+       "observed": 0.6,
+       "observed_ci95": [
+        0.3865815008,
+        0.7811934676
+       ]
+      },
+      {
+       "bin": [
+        0.8,
+        0.9
+       ],
+       "mean_p": 0.8524121212,
+       "n": 33,
+       "observed": 0.5454545455,
+       "observed_ci95": [
+        0.3798593854,
+        0.7015706149
+       ]
+      },
+      {
+       "bin": [
+        0.9,
+        1.0
+       ],
+       "mean_p": 0.9630913043,
+       "n": 92,
+       "observed": 0.7717391304,
+       "observed_ci95": [
+        0.6761168172,
+        0.8455780799
+       ]
+      }
+     ],
+     "interval": {
+      "coverage_ci95": null,
+      "covered": null,
+      "n": 0,
+      "nominal": null
+     },
+     "label": {
+      "hit_ci95": null,
+      "hits": null,
+      "n": 0
+     },
+     "mean_brier": 0.2259805393,
+     "mean_log": 0.7291353976,
+     "mean_pinball": null,
+     "n": 400,
+     "pending": 40,
+     "resolved": 360
+    },
+    {
+     "component": "tool-c",
+     "curve": [
+      {
+       "bin": [
+        0.0,
+        0.1
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.1,
+        0.2
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.2,
+        0.3
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.3,
+        0.4
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.4,
+        0.5
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.5,
+        0.6
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.6,
+        0.7
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.7,
+        0.8
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.8,
+        0.9
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.9,
+        1.0
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      }
+     ],
+     "interval": {
+      "coverage_ci95": [
+       0.5531718922,
+       0.7133191136
+      ],
+      "covered": 86,
+      "n": 135,
+      "nominal": [
+       0.8
+      ]
+     },
+     "label": {
+      "hit_ci95": null,
+      "hits": null,
+      "n": 0
+     },
+     "mean_brier": null,
+     "mean_log": null,
+     "mean_pinball": null,
+     "n": 150,
+     "pending": 15,
+     "resolved": 135
+    },
+    {
+     "component": "tool-d",
+     "curve": [
+      {
+       "bin": [
+        0.0,
+        0.1
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.1,
+        0.2
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.2,
+        0.3
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.3,
+        0.4
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.4,
+        0.5
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.5,
+        0.6
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.6,
+        0.7
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.7,
+        0.8
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.8,
+        0.9
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      },
+      {
+       "bin": [
+        0.9,
+        1.0
+       ],
+       "mean_p": null,
+       "n": 0,
+       "observed": null,
+       "observed_ci95": null
+      }
+     ],
+     "interval": {
+      "coverage_ci95": null,
+      "covered": null,
+      "n": 0,
+      "nominal": null
+     },
+     "label": {
+      "hit_ci95": [
+       0.5306298022,
+       0.6926464458
+      ],
+      "hits": 83,
+      "n": 135
+     },
+     "mean_brier": null,
+     "mean_log": null,
+     "mean_pinball": null,
+     "n": 150,
+     "pending": 15,
+     "resolved": 135
+    }
+   ]
+  },
+  "label": "SYNTHETIC",
+  "note": "Seeded random forecasts and outcomes. They describe no market and no real model.",
+  "pending": 110,
+  "predictions": 1100,
+  "resolved": 990,
+  "seed": 909
+ }
+}

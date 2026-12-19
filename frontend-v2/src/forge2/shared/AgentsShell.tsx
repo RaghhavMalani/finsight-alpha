@@ -1,6 +1,7 @@
 // Forge v2 successor of frontend-v2/src/forge/shared/AgentsShell.tsx.
 // Kept separate because v1 is frozen phase evidence (scripts/research_archive.py SHARED_PATHS).
 import type { ReactNode } from "react";
+import { Link } from "@tanstack/react-router";
 import { ForgeShell } from "@/app/shell/ForgeShell";
 import { useDataMode } from "@/replay/mode";
 import { ProvenanceProvider } from "@/visual/Num";
@@ -12,7 +13,7 @@ export function AgentsShell({
   evidence = "real-api",
 }: {
   children: ReactNode;
-  evidence?: "real-api" | "synthetic" | "worlds" | "catalog";
+  evidence?: "real-api" | "synthetic" | "worlds" | "catalog" | "learn";
 }) {
   const mode = useDataMode();
   const label = {
@@ -20,6 +21,7 @@ export function AgentsShell({
     synthetic: "Synthetic reference experiment · not market evidence",
     worlds: "Synthetic task worlds · standalone manifests unavailable",
     catalog: "Artifact catalog · real API runs and synthetic reference experiments",
+    learn: "Outcome ledger · exploratory predictions and a synthetic example",
   }[evidence];
   return (
     <ForgeShell>
@@ -30,6 +32,14 @@ export function AgentsShell({
           </span>
           <span>{label}</span>
           <span className="agents-muted">Read only · no model execution</span>
+          {/* ForgeShell's section tabs are frozen phase evidence, so Learn is linked from here. */}
+          <Link
+            to="/learn"
+            className="agents-link ml-auto"
+            aria-current={evidence === "learn" ? "page" : undefined}
+          >
+            Learn · outcome ledger
+          </Link>
         </aside>
         <ProvenanceProvider>{children}</ProvenanceProvider>
       </div>
