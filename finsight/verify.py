@@ -79,7 +79,7 @@ def verify(workers: int = 4) -> list[dict[str, Any]]:
     with ThreadPoolExecutor(workers) as pool:
         done = list(pool.map(_script, (line for line, _ in CHECKS)))
     out = [{"shows": shows, **row} for (_, shows), row in zip(CHECKS, done)]
-    return [{"shows": "Every file behind the results below has its recorded hash", **_evidence()}, *out,
+    return [{"shows": "The results, their recorded inputs and the code that made them have their recorded hashes", **_evidence()}, *out,
             {"shows": "The grader refuses the luckiest of 40 strategies without skill, and passes a planted edge", **_grader()}]
 
 

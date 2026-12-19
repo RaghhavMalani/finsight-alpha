@@ -10,9 +10,9 @@ It shows that the published numbers follow from the committed files. Three limit
 
 - **It does not refit the models.** The p-values of the tournament come from the losses of each forecast, which were not published. `verify` takes those p-values as recorded and works out everything after them: the Holm correction, the labels and the selections.
 - **D1 to D4 and the router are checked by hash and against their web pages,** not computed again.
-- **A hash check sees a changed file.** `finsight/evidence.json` holds the hashes. Someone who changes a file and its hash together is caught only by the Git history.
+- **A hash check sees a changed file.** `finsight/evidence.json` holds the hashes, and `finsight/evidence.py` lists what it covers. Shared helper code outside that list is covered by the tests only. Someone who changes a file and its hash together is caught only by the Git history.
 
- Left out because they take minutes: `scripts/verify_factors.py`, `scripts/verify_regimes.py`, `scripts/verify_data_organ.py` and the tests. CI runs those.
+Left out because they take minutes: `scripts/verify_factors.py`, `scripts/verify_regimes.py`, `scripts/verify_data_organ.py` and the tests. CI runs those.
 
 `scripts/verify_engine_certification.py` reports `SOURCE_DRIFT`, and that is expected. It certifies the v0.2.4 execution engine together with the files around it, and some of those have changed since. The old certificate stays as it was and does not cover the current code.
 
@@ -26,7 +26,7 @@ It shows that the published numbers follow from the committed files. Three limit
 | `--smallest-effect SD` | The smallest mean return worth finding, in standard deviations per period. Without it, power is not measured |
 | Exit code | 0 verified, 1 not verified, 2 the file cannot be graded |
 
-A gap in the returns is refused, not filled with zero. So are rows of the wrong width, repeated names, and returns so large that they look like percentages. Small percentages can still slip through, so check the "typical move" in the output. A configuration that never traded still counts as a try. The checks come from the [verifier network](u7-verifier-network.md). A check with nothing to read says "not measured", and then the best verdict possible is `VERIFIED_PARTIAL`.
+A gap in the returns is refused, not filled with zero. So are rows of the wrong width, repeated names, and returns so large that they look like percentages. Small percentages can still slip through, so check the "typical move" in the output. A configuration that traded in fewer than 10 periods is not graded, but it still counts as a try. The checks come from the [verifier network](u7-verifier-network.md). A check with nothing to read says "not measured", and then the best verdict possible is `VERIFIED_PARTIAL`.
 
 ### How often the grader is wrong
 

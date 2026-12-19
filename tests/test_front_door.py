@@ -71,7 +71,8 @@ def test_drawdown_and_sharpe_are_the_textbook_ones():
     (lambda t: t.assign(c1="x"), "something other than numbers"),
     (lambda t: t.assign(c0=t.c0 * 100 - 5), "loses 100%"),
     (lambda t: t.head(59), "at least 60"),
-    (lambda t: t * 0, "ever moves"),
+    (lambda t: t * 0, "no configuration moves"),
+    (lambda t: t.assign(c0=0.0, c1=0.0, c2=np.r_[0.02, np.zeros(503)]), "no configuration moves"),
 ])
 def test_a_file_that_cannot_be_graded_is_refused_with_the_reason(tmp_path, change, reason):
     path = _csv(tmp_path / "t.csv", change(_noise(k=3)))
@@ -104,6 +105,21 @@ def test_no_layout_can_hide_a_try_or_grade_the_row_numbers(tmp_path):
     (tmp_path / "e.csv").write_text("\n".join([*lines[:50], "#" + lines[50], *lines[51:]]))  # a row commented out
     with pytest.raises(InputError):
         read_trials(tmp_path / "e.csv")
+
+
+def test_comments_names_and_gaps_are_told_apart(tmp_path):
+    body = [f"{v:.5f},{-v:.5f}" for v in _noise(k=1).c0]
+    path = tmp_path / "t.csv"
+    for first, names in ((["#1,#2"], ["#1", "#2"]), (["# made, by, hand", "a,b"], ["a", "b"]), (["# 1,# 2"], ["# 1", "# 2"])):
+        path.write_text("\n".join([*first, *body, "", ""]))
+        table = read_trials(path)
+        assert (list(table.columns), len(table)) == (names, 504)
+    path.write_text("\n".join(body))
+    with pytest.raises(InputError, match="first row holds numbers"):
+        read_trials(path)
+    path.write_text("\n".join(["a", *["0.01", "-0.01"] * 40, "", "0.01"]))
+    with pytest.raises(InputError, match="0 values under 1 names"):
+        read_trials(path)
 
 
 def test_a_strategy_that_never_traded_still_counts():
@@ -152,9 +168,16 @@ def test_every_check_exists_and_a_failing_one_fails_the_command(monkeypatch, cap
 
 def test_verify_covers_every_published_result():
     run = {line.split()[0] for line, _ in verify.CHECKS}
-    assert run >= {"verify_dynamics_d0_5.py", "verify_dynamics_d0_5_1.py", "build_outcome_ledger_seed.py", "build_world_fork_demo.py"}
-    views = {p.name for p in (ROOT / "scripts").glob("export_*_view.py") if "pinned_view" in p.read_text(encoding="utf-8")}
-    assert views <= run, views - run
+    other = {"verify_dynamics_d0_5.py", "verify_dynamics_d0_5_1.py", "build_outcome_ledger_seed.py", "build_world_fork_demo.py",
+             "verify_forge_baseline_bytes.py"}
+    assert run == other | {p.name for p in (ROOT / "scripts").glob("export_*_view.py")}
+
+
+def test_the_evidence_covers_everything_the_freezes_name():
+    record = json.loads(evidence.RECORD.read_text(encoding="utf-8"))
+    for name in ("eval/dynamics_d1/freeze.json", "eval/router/freeze.json"):
+        listed = json.loads((ROOT / name).read_text(encoding="utf-8"))["files"]
+        assert set(listed) - set(record) <= {"docs/u13-router.md"}  # the results were added to this one later
 
 
 def test_a_changed_missing_or_unrecorded_evidence_file_is_reported(monkeypatch, tmp_path):

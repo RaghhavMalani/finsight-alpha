@@ -1,4 +1,4 @@
-"""Record, or check, the hash of every file the published results rest on.
+"""Record, or check, the hashes of the published results, their recorded inputs, and the code that made them.
 
     python -m finsight.evidence --write     # after a new result is frozen
     python -m finsight.evidence             # check
@@ -20,7 +20,9 @@ GLOBS = (
     "eval/dynamics_d05/**/*", "eval/dynamics_d051/**/*", "eval/dynamics_d1/**/*", "eval/router/**/*",
     "eval/outcome_ledger/**/*", "eval/world_forks/**/*", "eval/risk_depth/**/*",
     "data/exports/forge_v0_2_5_real_baseline/**/*", "data/exports/forge_v0_2_5_1_behavioral_hardening/**/*",
-    "src/dynamics_d05/*.py", "src/dynamics_d1/*.py", "src/router/*.py",
+    "eval/tasks/**/*", "eval/certification/**/*", "docs/dynamics-d*-preregistration.md",
+    "src/dynamics_d05/*.py", "src/dynamics_d1/*.py", "src/router/*.py", "src/risk_depth/*.py",
+    "src/verifier_network/*.py", "src/outcome_ledger/*.py", "src/world_forks/*.py", "scripts/run_*.py",
 )
 
 
