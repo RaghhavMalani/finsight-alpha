@@ -43,7 +43,7 @@ The server is named `forge`, so a client shows these as `forge.freeze_world` or 
 
 ## What keeps it honest
 
-- **`verify_finding` takes data, not conclusions.** The server computes the statistics. Every distinct finding sent in a session counts as a trial, whatever its horizon, so a p-value that passes alone fails after twenty other tries.
+- **`verify_finding` takes data, not conclusions.** The server computes the statistics. Every distinct finding sent in a session counts as a trial, whatever its horizon, so data that pass alone can fail after twenty other tries. The thresholds shrink fast enough to add up to at most 5% however long the session runs.
 - **Its limit:** the count starts at zero in each session. Trials run elsewhere are unknown, and every answer says so.
 - **Labels travel with results.** Worlds are SYNTHETIC or CALLER_SUPPLIED. D0.5 stays EXPLORATORY with every claim flag false.
 - **Missing is null, never zero.** Series with gaps are refused, not filled.

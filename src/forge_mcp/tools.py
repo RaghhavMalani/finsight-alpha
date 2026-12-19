@@ -15,11 +15,9 @@ from typing import Any, Mapping, Sequence
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
 from src.eval.canonical import canonical_sha256
 from src.verifier_network import Claim, LedgerRegistry, VerifierNetwork
-from src.verifier_network.stats import diebold_mariano, newey_west_var
 from src.world.market_world import MarketWorld
 from src.world_forks.demo import THESES, base_world
 from src.world_forks.forks import SCENARIOS, ScopedShock, Thesis, ThesisResult, WorldTree, survival
@@ -134,9 +132,7 @@ class ForgeSession:
     def __init__(self) -> None:
         self.trees: dict[str, WorldTree] = {}  # root id -> tree
         self.synthetic: set[str] = set()
-        self.registry = LedgerRegistry()
-        self.network = VerifierNetwork(registry=self.registry)
-        self.graded = 0
+        self.findings: dict[str, tuple[str, np.ndarray, dict[str, np.ndarray], int, float | None]] = {}
 
     # -- worlds ---------------------------------------------------------------------------------
     def _tree(self, world_id: str) -> WorldTree:
@@ -220,20 +216,11 @@ class ForgeSession:
         _whole("horizon", horizon, 1, 250)
         if (returns is None) == (model_losses is None) or (returns is not None and baseline_losses):
             raise ForgeError("give either returns, or model_losses with baseline_losses")
-        if self.graded >= MAX_TRIALS:
+        if len(self.findings) >= MAX_TRIALS:
             raise ForgeError(f"this session already graded {MAX_TRIALS} findings")
-        data: dict[str, Any]
-        sharpe = None
+        base: dict[str, np.ndarray] = {}
         if returns is not None:
             x = _numbers("returns", returns, 30)
-            lags = max(horizon - 1, int(4 * (len(x) / 100) ** (2 / 9)))
-            var = newey_west_var(x - x.mean(), lags)
-            if not var > 0:
-                raise ForgeError("returns have no variation to test")
-            t = float(x.mean() / math.sqrt(var / len(x)))
-            p, test = float(stats.t.sf(t, len(x) - 1)), f"one-sided t on the mean, Newey-West with {lags} lags"
-            sharpe = float(x.mean() / x.std(ddof=1))
-            data = {"returns": x, "series": x, "sharpe": sharpe}
         else:
             x = _numbers("model_losses", model_losses, 30)
             if not baseline_losses or len(baseline_losses) > 8:
@@ -241,26 +228,28 @@ class ForgeSession:
             base = {k: _numbers(f"baseline {k!r}", v, 30) for k, v in baseline_losses.items()}
             if any(len(b) != len(x) for b in base.values()):
                 raise ForgeError("every baseline needs the same origins as the model")
-            # Beating every baseline is an intersection-union test: its p-value is the largest one.
-            dm = [diebold_mariano(x, b, horizon) for b in base.values()]
-            worst = max(dm, key=lambda d: d["p"])
-            t, p, test = worst["stat"], worst["p"], "one-sided Diebold-Mariano against each baseline, the largest p"
-            # A ledger writes a baseline name once, so the name carries a hash of its data.
-            data = {"model_losses": x,
-                    "baseline_losses": {f"{k}#{sha256(b.tobytes()).hexdigest()[:8]}": b for k, b in base.items()}}
-        if not (math.isfinite(t) and math.isfinite(p)):
-            raise ForgeError("the test statistic is undefined for this data")
-        scope = f"{FAMILY}/h{horizon}"  # one ledger per loss horizon, all in one family
-        ledger = self.registry.get(scope) or self.registry.open(scope, FAMILY, loss_horizon=horizon)
-        for k, b in data.get("baseline_losses", {}).items():
-            ledger.record_baseline(k, b)
-        key = ledger.record({"hypothesis": " ".join(hypothesis.split()).lower(),
-                             "data": sha256(x.tobytes()).hexdigest()[:16]}, p_value=p, sharpe=sharpe, data=x)
-        self.graded += 1
-        report = self.network.run(Claim(claim_id=key, produced_by="mcp-client", statement=hypothesis, scope=scope,
-                                        n_obs=len(x), smallest_effect_of_interest=smallest_effect, **data))
-        return clean({**report.to_dict(), "hypothesis": hypothesis, "test": test, "t": t, "p_value": p, "n_obs": len(x),
-                      "findings_counted": self.registry.n_hypotheses(self.registry.related(scope, set())),
+        if not x.std() > 0 or any(not (x - b).std() > 0 for b in base.values()):
+            raise ForgeError("the data have no variation to test")
+        kind = "returns" if returns is not None else "losses"
+        key = canonical_sha256([" ".join(hypothesis.split()).lower(), kind, horizon, sha256(x.tobytes()).hexdigest(),
+                                {k: sha256(b.tobytes()).hexdigest() for k, b in base.items()}])[:16]
+        sent = self.findings.setdefault(key, (kind, x, base, horizon, smallest_effect))
+        if sent[4] != smallest_effect:
+            raise ForgeError(f"this finding was first graded with smallest_effect {sent[4]}; it cannot be changed afterwards")
+        registry = LedgerRegistry()
+        for k, (kind_, data, baselines, h, effect) in self.findings.items():
+            ledger = registry.open(k, FAMILY, loss_horizon=h, smallest_effect=effect)
+            for name, b in baselines.items():
+                ledger.record_baseline(name, b)
+            ledger.record(k, **{kind_: data})
+            ledger.close()
+        # Findings arrive one at a time. The k-th may use 0.05 * 6 / (pi * k)^2 of error, which adds
+        # up to 0.05 however long the session runs. The network divides by N, so it is given N times that.
+        position, n = list(self.findings).index(key) + 1, len(self.findings)
+        alpha = min(0.05, 0.05 * 6 / (math.pi * position) ** 2 * n)
+        report = VerifierNetwork(registry).run(Claim(key, "mcp-client", key, statement=hypothesis, alpha=alpha)).to_dict()
+        return clean({**report, "hypothesis": hypothesis, "n_obs": len(x),
+                      "findings_counted": n, "alpha_after_correction": alpha / n,
                       "note": "The count covers findings sent in this session. Trials run elsewhere are unknown here and "
                               "would make the correction stricter."})
 

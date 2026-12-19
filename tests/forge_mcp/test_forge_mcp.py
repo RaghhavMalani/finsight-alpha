@@ -62,28 +62,48 @@ def test_rule_statistics(forge):
         assert list(m.values()) == [pytest.approx(expected)]
 
 
+def failed(report):
+    return {r["verifier"] for r in report["results"] if r["status"] == "fail"}
+
+
 def test_every_finding_counts_as_a_trial(forge):
     """The same data passes alone and fails once enough other ideas were tried in the session."""
     x = np.random.default_rng(3).normal(0, 1, 400)
-    x = (x - x.mean()) / x.std() + 0.12  # a p-value near 0.01
+    x = (x - x.mean()) / x.std() + 0.14  # a p-value near 0.003
     alone = ok(ForgeSession().verify_finding("momentum pays", returns=x.tolist()))
-    assert alone["p_value"] < 0.05 and alone["verdict"] != "REJECTED"
+    assert "multiple_testing" not in failed(alone) and alone["findings_counted"] == 1
     rng = np.random.default_rng(4)
     for i in range(20):
         forge.verify_finding(f"idea {i}", returns=rng.normal(0, 1, 400).tolist())
     late = ok(forge.verify_finding("momentum pays", returns=x.tolist()))
-    assert late["p_value"] == alone["p_value"] and late["findings_counted"] == 21 and late["verdict"] == "REJECTED"
+    assert late["findings_counted"] == 21 and "multiple_testing" in failed(late)
     # Sending one finding twice does not count twice, and a new horizon does not reset the count.
     assert forge.verify_finding("Momentum  pays", returns=x.tolist())["findings_counted"] == 21
     assert forge.verify_finding("momentum pays", returns=x.tolist(), horizon=5)["findings_counted"] == 22
 
 
+def test_the_error_budget_lasts_the_whole_session(forge):
+    """However many findings are sent, their thresholds never add up to more than 5%."""
+    rng = np.random.default_rng(6)
+    spent = [forge.verify_finding(f"idea {i}", returns=rng.normal(0, 1, 60).tolist())["alpha_after_correction"] for i in range(40)]
+    assert 0.045 < sum(spent) < 0.05 and spent == sorted(spent, reverse=True)
+
+
+def test_the_smallest_effect_is_fixed_before_the_first_grade(forge):
+    x = np.random.default_rng(7).normal(0.1, 1, 400).tolist()
+    forge.verify_finding("drift", returns=x, smallest_effect=0.2)
+    with pytest.raises(ForgeError, match="cannot be changed"):
+        forge.verify_finding("drift", returns=x, smallest_effect=0.5)
+
+
 def test_losses_are_judged_against_the_hardest_baseline(forge):
-    base = np.random.default_rng(5).gamma(2, 1, 400)
-    easy, hard = (base * 2).tolist(), (base * 0.7).tolist()
-    r = ok(forge.verify_finding("beats both", model_losses=(base * 0.9).tolist(),
-                                baseline_losses={"easy": easy, "hard": hard}))
-    assert r["p_value"] > 0.5 and r["verdict"] == "REJECTED"
+    rng = np.random.default_rng(5)
+    base = rng.gamma(2, 1, 400)
+    model = base * 0.9 + rng.normal(0, 0.05, 400)
+    easy = {"easy": (base * 2).tolist()}
+    assert "baseline_dominance" not in failed(forge.verify_finding("beats one", model_losses=model.tolist(), baseline_losses=easy))
+    both = ok(forge.verify_finding("beats both", model_losses=model.tolist(), baseline_losses=easy | {"hard": (base * 0.7).tolist()}))
+    assert both["verdict"] == "REJECTED" and {"baseline_dominance", "multiple_testing"} <= failed(both)
     with pytest.raises(ForgeError, match="same origins"):
         forge.verify_finding("short", model_losses=base.tolist(), baseline_losses={"b": base[:-1].tolist()})
 
