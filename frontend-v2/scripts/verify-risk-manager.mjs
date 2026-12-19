@@ -488,12 +488,12 @@ for (const [id, item] of values) {
   assert.equal(counted, original.payload.items.length, "Every upstream origin is counted");
   const upstream = new Map(original.payload.items.map((row) => [row.id, row]));
   for (const origin of origins)
-    assert.deepEqual(
-      origin,
-      {
+    assert.equal(
+      stable(origin),
+      stable({
         ...upstream.get(origin.id),
         evidence: upstream.get(origin.id)?.evidence.slice(-RETAINED),
-      },
+      }),
       "Every upstream origin field is conserved",
     );
   originProofs.push({ state_ref: id, cutoff: item.evidence_cutoff, origins: origins.length });
