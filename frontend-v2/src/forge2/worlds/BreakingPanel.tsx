@@ -87,13 +87,12 @@ function Points({ load, thesis }: { load: Breaking; thesis: string }) {
   const { points } = load.body.theses[thesis];
   return (
     <div className="agents-scroll" role="region" aria-label="Breaking points" tabIndex={0}>
-      <table className="agents-table" data-testid="breaking-points">
+      <table className="agents-table worlds-breaks" data-testid="breaking-points">
         <thead>
           <tr>
             <th scope="col">One shock</th>
-            <th scope="col">Going down</th>
-            <th scope="col">Going up</th>
-            <th scope="col">Nearest, in typical one-step moves</th>
+            <th scope="col">Where the decision changes</th>
+            <th scope="col">Nearest, in typical moves</th>
           </tr>
         </thead>
         <tbody>
@@ -104,10 +103,12 @@ function Points({ load, thesis }: { load: Breaking; thesis: string }) {
               <tr key={p.axis} data-axis={p.axis} data-status={p.status}>
                 <th scope="row">{axis.label}</th>
                 <td>
-                  <Break load={load} axis={axis} ptr={`${ptr}/down`} d={p.down} />
-                </td>
-                <td>
-                  <Break load={load} axis={axis} ptr={`${ptr}/up`} d={p.up} />
+                  <div>
+                    down: <Break load={load} axis={axis} ptr={`${ptr}/down`} d={p.down} />
+                  </div>
+                  <div>
+                    up: <Break load={load} axis={axis} ptr={`${ptr}/up`} d={p.up} />
+                  </div>
                 </td>
                 <td>
                   {p.nearest === null ? (
@@ -156,6 +157,7 @@ function Together({ load, thesis }: { load: Breaking; thesis: string }) {
           The decision holds on{" "}
           <Num
             n={num(breakingOrigin(load, `${base}/share_holding`), map.share_holding, "rate")}
+            display={`${Math.round(map.share_holding * 100)}%`}
             label="Share of the grid where the decision holds"
           />{" "}
           of the grid.

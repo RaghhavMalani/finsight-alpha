@@ -37,3 +37,14 @@
   fill: var(--ag-muted);
   font-size: 11.5px;
 }
+@media (max-width: 640px) {
+  .agents-table.worlds-breaks {
+    min-width: 0;
+  }
+  .agents-table.worlds-breaks th,
+  .agents-table.worlds-breaks td {
+    padding-inline: 8px;
+    font-size: 12px;
+    white-space: normal;
+  }
+}
