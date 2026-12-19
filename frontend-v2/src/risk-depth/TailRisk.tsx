@@ -216,14 +216,14 @@ function Report({ load }: { load: Source }) {
           </table>
         </div>
         <p className="text-[12px] text-muted-foreground">
-          “Right” means the test found no fault at the 5% level. It is not proof.
+          “Right” means the test found no fault at the usual level. It is not proof.
         </p>
       </Block>
 
       <div className="grid gap-4 *:min-w-0 lg:grid-cols-2">
         <Block
           title="How deep could a year go?"
-          lead="The chance that the next 250 sessions include a fall of at least this much, if they are made of months like the past ones."
+          lead="The chance that the next year of trading includes a fall of at least this much, if they are made of months like the past ones."
         >
           <table className="w-full text-[12.5px]" data-testid="tail-drawdown">
             <tbody>
