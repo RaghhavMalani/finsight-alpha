@@ -235,7 +235,9 @@ class LedgerRegistry:
         if not all(self._ledgers[s].closed for s in related):
             return None, related
         n = sum(self._ledgers[s].n_hypotheses for s in related)
-        self._graded[scope] = Round.for_tries(n, self._planned[self._ledgers[scope].family]), related
+        # The smallest plan of the linked families: a new family could choose its plan knowing the winner.
+        planned = min(self._planned[self._ledgers[s].family] for s in related)
+        self._graded[scope] = Round.for_tries(n, planned), related
         return self._graded[scope]
 
     def ledgers(self, scopes: list[str]) -> list[TrialLedger]:
