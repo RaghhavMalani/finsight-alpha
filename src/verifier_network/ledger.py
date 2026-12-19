@@ -12,7 +12,9 @@ import numpy as np
 
 TRIAL_DATA = ("returns", "losses")  # what a search is scored on; links scopes that share a trial
 OUTCOMES = ("evaluated", "failed")
-SAME_TRIAL = 0.999  # absolute correlation: rescaled, shifted, flipped and rounded copies all pass it
+# Absolute correlation. Rescaled, shifted, flipped and rounded copies pass it; two weak forecasters of
+# one target, whose losses can correlate at 0.9996, do not.
+SAME_TRIAL = 0.99999
 
 
 def _array(data: Any, what: str) -> np.ndarray:
@@ -150,10 +152,18 @@ class TrialLedger:
 
 @dataclass(frozen=True)
 class Round:
-    """The gradings made at one point in a family's research, and the correction they share."""
+    """The correction a claim pays: its N, and its part of the significance level."""
 
     number: int
     capacity: int  # the N every claim in the round is corrected for
+
+    @classmethod
+    def for_tries(cls, n: int, planned: int) -> "Round":
+        """Room for the planned number of tries, doubled until ``n`` fits."""
+        number, capacity = 1, planned
+        while capacity < n:
+            number, capacity = number + 1, 2 * capacity
+        return cls(number, capacity)
 
     @property
     def spend(self) -> float:
@@ -168,21 +178,30 @@ class LedgerRegistry:
     shared trial, however many steps away. So a search cannot shrink N by spreading over many
     one-entry scopes, or by re-running its winner alone under another name.
 
-    Research goes on after a verdict. The first grading starts round 1 with N = everything tried so
-    far. Once later tries exceed that N, a new round starts with at least twice the room and a
-    smaller part of the significance level. A scope keeps the round it was first graded in, so a
-    verdict never changes, and over any number of rounds the chance that the family gets a false
-    one stays within alpha.
+    Research goes on after a verdict, and a producer can choose when to ask for one. So the
+    correction must not depend on when that is. A family says before its first trial how many it
+    plans (one, if it does not say). Up to that many, a claim is in round 1. Each later round has
+    twice the room and a smaller part of the significance level. Only N decides the round, and a
+    scope keeps the one it was first graded in. At most ``capacity`` tries are ever tested in a
+    round, each at its part of alpha over ``capacity``, so a family's chance of any false verdict
+    stays within alpha however often, and at whatever moment, it grades.
     """
 
     def __init__(self) -> None:
         self._ledgers: dict[str, TrialLedger] = {}
-        self._graded: dict[str, tuple[Round, list[str]]] = {}  # a scope's round, and the scopes it corrected for
+        self._planned: dict[str, int] = {}  # by family
+        self._graded: dict[str, tuple[Round, list[str]]] = {}  # a scope's round, and the scopes it was corrected for
 
-    def open(self, scope: str, family: str, *, loss_horizon: int = 1, smallest_effect: float | None = None) -> TrialLedger:
+    def open(self, scope: str, family: str, *, planned: int | None = None, loss_horizon: int = 1,
+             smallest_effect: float | None = None) -> TrialLedger:
         if scope in self._ledgers:
             raise ValueError(f"scope {scope!r} already has a ledger")
+        if planned is not None and (isinstance(planned, bool) or not isinstance(planned, int) or planned < 1):
+            raise ValueError("planned must be an integer >= 1")
+        if planned is not None and self._planned.get(family, planned) != planned:
+            raise ValueError(f"family {family!r} already started with a plan of {self._planned[family]}")
         ledger = TrialLedger(scope, family, loss_horizon, smallest_effect)
+        self._planned.setdefault(family, planned or 1)
         self._ledgers[scope] = ledger
         return ledger
 
@@ -216,15 +235,8 @@ class LedgerRegistry:
         if not all(self._ledgers[s].closed for s in related):
             return None, related
         n = sum(self._ledgers[s].n_hypotheses for s in related)
-        earlier = {self._graded[s][0] for s in related if s in self._graded}
-        latest = max(earlier, key=lambda r: r.capacity, default=None)
-        if latest is None:
-            latest = Round(1, n)
-        elif n > latest.capacity:
-            latest = Round(1 + max(len(earlier), *(r.number for r in earlier)), max(n, 2 * latest.capacity))
-        for s in related:
-            self._graded.setdefault(s, (latest, related))
-        return latest, related
+        self._graded[scope] = Round.for_tries(n, self._planned[self._ledgers[scope].family]), related
+        return self._graded[scope]
 
     def ledgers(self, scopes: list[str]) -> list[TrialLedger]:
         return [self._ledgers[s] for s in scopes]

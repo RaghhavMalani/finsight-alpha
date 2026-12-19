@@ -30,11 +30,6 @@ class Evidence:
     n_hypotheses: int  # over every related scope
     spend: float = 1.0  # this round's part of alpha
 
-    @property
-    def outside(self) -> int:
-        """Bonferroni factor for the tries a within-scope correction does not see."""
-        return 1 + max(0, self.n_hypotheses - self.ledger.n_hypotheses)
-
 
 @dataclass(frozen=True)
 class NetworkResult:
@@ -117,8 +112,10 @@ class MultipleTesting:
     one cannot be left out:
     - p-value: Holm if the ledger holds one for all N, otherwise Bonferroni;
     - returns: the deflated Sharpe, and a dependence-robust mean test times N;
-    - losses: Diebold-Mariano against every baseline times N, and SPA over every model tried.
-    The level is the claim's alpha times its round's part of it (``ledger.Round``).
+    - losses: Diebold-Mariano against every baseline times N, and SPA over every model of the search.
+    The level is the claim's alpha times its round's part of it (``ledger.Round``). SPA is a second
+    look at one search and takes plain alpha: its bootstrap cannot resolve the small levels of a long
+    family, and Diebold-Mariano already carries the correction.
     A null claim ("no effect") is supported by an equivalence test, never by a large p-value.
     """
 
@@ -188,10 +185,11 @@ class MultipleTesting:
                                       f"Diebold-Mariano p {_f(p_dm)} against the hardest baseline after Bonferroni, N = {n}",
                                       {"p_adjusted": _f(p_dm), "n_hypotheses": n}))
             best = min(baselines.values(), key=lambda a: float(a.mean()))
-            p_spa = min(1.0, e.outside * stats.spa_pvalue(best, np.column_stack(list(tried.values())), horizon=h,
-                                                          block=min(max(20, h), len(m) // 4), reps=self.spa_reps))
-            checks.append(CheckResult("spa", p_spa < alpha, f"SPA p {_f(p_spa)} that none of the {len(tried)} models beats the best baseline",
-                                      {"p_adjusted": _f(p_spa), "models": len(tried), "n_hypotheses": n}))
+            p_spa = stats.spa_pvalue(best, np.column_stack(list(tried.values())), horizon=h,
+                                     block=min(max(20, h), len(m) // 4), reps=self.spa_reps)
+            checks.append(CheckResult("spa", p_spa < c.alpha,
+                                      f"SPA p {_f(p_spa)} that none of this search's {len(tried)} models beats the best baseline",
+                                      {"p": _f(p_spa), "models": len(tried)}))
 
     @staticmethod
     def _null(c: Claim, e: Evidence, p: float | None, r: np.ndarray | None, losses: np.ndarray | None,
@@ -233,9 +231,10 @@ class ParameterIdentifiability:
         gaps = [g for g in (None if lo is None else p.estimate - lo, None if hi is None else hi - p.estimate) if g is not None]
         if gaps:
             # On a bound means closer to it than the estimate is known. Without an SE, use the box or the bound.
-            gap, known = min(gaps), p.se is not None and math.isfinite(p.se) and p.se > 0
+            # With neither an SE nor a box, the profile has to show it.
+            gap = min(gaps)
             box = sum(gaps) if len(gaps) == 2 else max(abs(p.estimate), abs(hi if lo is None else lo))
-            out.append(CheckResult(f"interior:{p.name}", gap > (0.1 * p.se if known else self.bound_tol * box),
+            out.append(CheckResult(f"interior:{p.name}", gap > (0.1 * p.se if p.se is not None else self.bound_tol * box),
                                    f"{p.name} = {_f(p.estimate)} in [{p.lower_bound}, {p.upper_bound}]",
                                    {"estimate": _f(p.estimate), "gap": _f(gap)}))
         if p.se is not None:

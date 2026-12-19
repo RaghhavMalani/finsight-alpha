@@ -22,6 +22,8 @@ from src.verifier_network import (
     VerifierNetwork,
 )
 from src.verifier_network import stats
+from src.verifier_network.ledger import Round
+from src.verifier_network.verifiers import Evidence, MultipleTesting
 from src.verifier_network.adapters import hawkes_parameters
 from src.verifiers.core import VerificationStatus as S
 
@@ -31,10 +33,11 @@ def _rng(seed: int) -> np.random.Generator:
     return np.random.default_rng(seed)
 
 
-def _search(trials: dict, *, baselines: dict | None = None, scope="s", family="lab", registry=None, horizon=1, effect=0.2):
-    """A closed search. ``trials`` maps a hypothesis to the keyword arguments of ``record``."""
+def _search(trials: dict, *, baselines: dict | None = None, scope="s", family="lab", registry=None, horizon=1, effect=0.2, planned=None):
+    """A closed search, planned at its own size unless ``planned`` says otherwise. ``trials`` maps a hypothesis to the keyword arguments of ``record``."""
     registry = registry or LedgerRegistry()
-    ledger = registry.open(scope, family, loss_horizon=horizon, smallest_effect=effect)
+    new = all(L.family != family for L in registry.ledgers(list(registry._ledgers)))
+    ledger = registry.open(scope, family, planned=planned or (max(1, len(trials)) if new else None), loss_horizon=horizon, smallest_effect=effect)
     for name, losses in (baselines or {}).items():
         ledger.record_baseline(name, losses)
     for key, facts in trials.items():
@@ -166,7 +169,7 @@ def test_rerunning_the_winner_elsewhere_inherits_every_try_behind_it():
     _search({"w": {"returns": extra}}, scope="c", family="C", registry=reg)
     _search({"w": {"returns": rng.normal(size=300)}}, scope="d", family="D", registry=reg)
     n = {s: _grade(reg, "w", s).by_name()["ledger_provenance"].checks[0].details["n_hypotheses"] for s in "bcd"}
-    assert n == {"b": 53, "c": 53, "d": 1}
+    assert n == {"b": 64, "c": 64, "d": 1}  # room for 53
 
 
 def _adjusted(report) -> dict[str, float]:
@@ -182,11 +185,11 @@ def test_every_statistic_pays_for_tries_in_sibling_searches():
     for i in range(4):
         _search({"x": {"p_value": 0.5}}, scope=f"sibling{i}", registry=reg)
     sr0 = [c.details["sr0"] for a in (alone, _grade(reg, "h")) for c in a.by_name()["multiple_testing"].checks if c.code == "deflated_sharpe"]
-    assert sr0[0] == 0 and sr0[1] == pytest.approx(stats.expected_max_sharpe(5, 400), rel=1e-4)
+    assert sr0[0] == 0 and sr0[1] == pytest.approx(stats.expected_max_sharpe(8, 400), rel=1e-4)  # room for 5
     alone, with_siblings = _adjusted(alone), _adjusted(_grade(reg, "h"))
-    assert set(alone) == {"mean_return", "beats_baselines", "spa"}
+    assert set(alone) == {"mean_return", "beats_baselines"}
     for code, p in alone.items():
-        assert 0 < p < 0.2 and with_siblings[code] == pytest.approx(5 * p, rel=1e-4), code
+        assert 0 < p < 0.2 and with_siblings[code] == pytest.approx(8 * p, rel=1e-4), code
 
     quiet = {"returns": rng.normal(0, 1, 400)}
     one = _adjusted(_grade(_search({"h": quiet}), "h", direction="null"))["equivalence"]
@@ -203,6 +206,9 @@ def test_every_statistic_uses_the_recorded_horizon():
             t = stats.mean_test(x, h)
             report = _grade(_search({"h": facts}, baselines={"naive": naive}, horizon=h), "h")
             assert _adjusted(report)[code] == pytest.approx(sps.t.sf(t["stat"], t["df"]), rel=1e-4)
+            got = next(c.details["p"] for c in report.by_name()["multiple_testing"].checks if c.code == "spa")
+            spa = stats.spa_pvalue(naive, facts["losses"][:, None], horizon=h, block=max(20, h))
+            assert got == pytest.approx(spa, abs=1e-6)
 
 
 def test_dependent_returns_can_pass_the_sharpe_and_still_fail_the_mean_test():
@@ -317,7 +323,8 @@ def test_a_model_must_beat_the_hardest_baseline():
 
 def test_a_model_identical_to_its_baseline_is_no_improvement():
     x = _rng(12).normal(1, 0.3, 200)
-    assert _grade(_search({"h": {"losses": x}}, baselines={"naive": x}), "h").verdict == "REJECTED"
+    report = _grade(_search({"h": {"losses": x}}, baselines={"naive": x}), "h")
+    assert report.verdict == "REJECTED" and _failed(report, "baseline_dominance") == {"beats:naive"}
 
 
 def test_overlapping_returns_are_not_counted_as_independent():
@@ -570,33 +577,65 @@ def test_a_verdict_never_changes_and_later_tries_pay_more():
     for k in range(30):
         _search({"h": {"p_value": 0.5}}, scope=f"later{k}", registry=reg)
         seen.append(_round(_grade(reg, "h", f"later{k}")))
-    assert seen == [(2, 20)] * 10 + [(3, 40)] * 20  # room at least doubles, so a new round is rare
+    assert seen == [(2, 20)] * 10 + [(3, 40)] * 20
     assert _grade(reg, "h0").to_dict() == first.to_dict()
     # The first round's winner, run again alone, pays for everything tried since.
     _search({"again": {"p_value": 0.002}}, scope="again", registry=reg)
     assert _failed(_grade(reg, "again", "again"), "multiple_testing") == {"fwer"}
 
 
+def test_the_plan_is_fixed_before_the_first_trial():
+    reg = LedgerRegistry()
+    reg.open("a", "lab", planned=10)
+    reg.open("b", "lab")
+    with pytest.raises(ValueError, match="already started with a plan of 10"):
+        reg.open("c", "lab", planned=100)
+    reg.open("d", "unplanned")
+    with pytest.raises(ValueError, match="plan of 1"):
+        reg.open("e", "unplanned", planned=50)
+    for bad in (0, 1.5, True):
+        with pytest.raises(ValueError):
+            reg.open("f", "other", planned=bad)
+    assert _round(_grade(_search({f"h{i}": {"p_value": 0.5} for i in range(5)}, planned=1), "h0")) == (4, 8)
+
+
 def test_the_rounds_never_spend_more_than_alpha():
-    reg, spent = LedgerRegistry(), {}
-    for k in range(300):
-        _search({"h": {"p_value": 0.5}}, scope=f"s{k}", registry=reg)
-        r, _ = reg.grade(f"s{k}")
-        spent[k] = r.spend / r.capacity  # the level of this one test
-    assert 0.7 < sum(spent.values()) <= 1
+    for planned in (1, 10):
+        rounds = [Round.for_tries(n, planned) for n in range(1, 5000)]
+        assert all(r.capacity >= n for n, r in enumerate(rounds, 1))
+        assert 0.6 < sum(r.spend / r.capacity for r in rounds) <= 1
 
 
-def test_grading_as_you_go_does_not_beat_the_correction():
-    """A family that records one noise strategy, grades it and repeats still gets few false passes."""
+def _lucky_families(planned, families=3000, tries=200) -> float:
+    """Noise, graded the moment trial k would pass. This is the best possible choice of when to stop."""
+    level = np.array([0.05 * r.spend / r.capacity for r in (Round.for_tries(k, planned) for k in range(1, tries + 1))])
+    return float((_rng(50).random((families, tries)) < level).any(1).mean())
+
+
+def test_stopping_at_a_lucky_moment_does_not_beat_the_correction():
+    assert _lucky_families(1) < 0.06 and _lucky_families(50) < 0.06
+    # The same through the network: look after every trial, and close and grade once one would pass.
     rng, lucky = _rng(47), 0
-    for _ in range(60):
-        reg = LedgerRegistry()
-        for k in range(30):
-            _search({"h": {"returns": rng.normal(size=250)}}, scope=f"s{k}", registry=reg)
-            if _grade(reg, "h", f"s{k}").verdict.startswith("VERIFIED"):
-                lucky += 1
+    for _ in range(150):
+        trials = {}
+        for k in range(1, 41):
+            trials[f"h{k}"] = {"p_value": float(rng.random())}
+            if trials[f"h{k}"]["p_value"] < 0.05 * Round.for_tries(k, 1).spend / k:
+                report = _grade(_search(trials, planned=1), f"h{k}")
+                lucky += _status(report, "multiple_testing") == S.PASS
                 break
-    assert lucky <= 7  # 5% of 60 is 3; 8 or more would happen 1% of the time
+    assert lucky <= 13  # 5% of 150 is 7.5; 14 or more would happen 2% of the time
+
+
+def test_every_statistic_pays_the_rounds_share_of_alpha():
+    rng = _rng(51)
+    naive = rng.normal(1, 0.3, 400)
+    ledger = _search({"h": {"returns": rng.normal(0.3, 1, 400), "losses": naive - 0.05 + rng.normal(0, 0.1, 400), "p_value": 1e-6}},
+                     baselines={"naive": naive}).get("s")
+    claim = Claim("h", "researcher", "s")
+    assert MultipleTesting().verify(claim, Evidence(ledger, 1, 1.0)).status == S.PASS
+    broke = MultipleTesting().verify(claim, Evidence(ledger, 1, 1e-30))
+    assert {c.code for c in broke.checks if not c.passed} == {"fwer", "deflated_sharpe", "mean_return", "beats_baselines"}
 
 
 @pytest.mark.parametrize("copy", [lambda x: x.astype(np.float32), lambda x: -x, lambda x: 3 * x + 1, lambda x: np.round(x, 3)])
@@ -605,8 +644,17 @@ def test_a_disguised_copy_of_a_trial_still_links_two_families(copy):
     _search({"a": {"returns": x}}, scope="a", family="A", registry=reg)
     _search({"b": {"losses": copy(x)}}, scope="b", family="B", registry=reg)
     _search({"c": {"returns": x + _rng(49).normal(0, 0.1, 1000)}}, scope="c", family="C", registry=reg)
-    _search({"d": {"returns": np.full(1000, 0.1)}}, scope="d", family="D", registry=reg)
+    for s in "de":  # two strategies that never trade are not one trial
+        _search({s: {"returns": np.full(1000, 0.1)}}, scope=s, family=s, registry=reg)
     assert reg.related("a") == ["a", "b"] and reg.related("d") == ["d"]
+
+
+def test_two_weak_forecasters_of_one_target_are_two_trials():
+    reg, rng = LedgerRegistry(), _rng(52)
+    y = rng.normal(size=1000)
+    for s in "ab":
+        _search({s: {"losses": (y - 0.02 * rng.normal(size=1000)) ** 2}}, scope=s, family=s, registry=reg)
+    assert reg.related("a") == ["a"]
 
 
 def test_the_network_owns_alpha_and_refuses_self_grading():

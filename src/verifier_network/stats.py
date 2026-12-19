@@ -109,7 +109,8 @@ def spa_pvalue(benchmark: np.ndarray, models: np.ndarray, *, horizon: int = 1, b
     """Hansen's (2005) test that no model beats the benchmark, with his consistent recentring.
 
     Each loss difference is first divided by its own standard error. Without that the noisiest model
-    sets the critical value, and one useless model can hide a good one.
+    sets the critical value, and one useless model can hide a good one. That error is not estimated
+    again in each resample, so the test is liberal; it may only add a reason to refuse.
     """
     from arch.bootstrap import SPA
 
