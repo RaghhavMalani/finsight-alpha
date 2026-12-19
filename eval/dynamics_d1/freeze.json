@@ -1,0 +1,45 @@
+{
+ "claims": {
+  "causal_identification": false,
+  "economic_utility": false,
+  "predictive_validity": false
+ },
+ "files": {
+  "docs/dynamics-d1-preregistration.md": "2a735111b82395968ad596a55d72c6ffc2ba39c30a05208a090070fd9f546b7a",
+  "scripts/run_dynamics_d1.py": "2549b574d39af0b3fc3912946af9f1d6c0edd203dfbf76ebfe485eb8f627a60d",
+  "src/dynamics_d1/data.py": "c260b36cf4281ed4353d13b1c1fdc4335e610dcb3afcc6e8b00b598a6bc4b800",
+  "src/dynamics_d1/density.py": "a64cace0a334269643a5d953d12d20a2615a02902e81061e936426cff3465de7",
+  "src/dynamics_d1/equations.py": "e5a750770dd02c17ce122ba57fa679a38b2bb68effd62239ce554c4fbac89012",
+  "src/dynamics_d1/ising.py": "5bb5528f040f66d18de828e54085f72d1958ad29cc67aac9c865babf300bdf95",
+  "src/dynamics_d1/spec.py": "33a238261da9a17a8386b7d14a9bbc4c85f45b33d9760d72c33a9041a393b9ce",
+  "src/dynamics_d1/transfer.py": "1f2673e694f68373de9efce3dfe673153775dba69c4571c80de2ca151c0e8295",
+  "src/verifier_network/stats.py": "2e00183a10d1702aef723086298b0677c5bb2fbd7442a5bdc6e70583dc1b9cc6"
+ },
+ "inputs": {
+  "first": "1990-01-02",
+  "last": "2026-09-30",
+  "sessions": 9254,
+  "sessions_dropped_as_unmatched": 0,
+  "sources": [
+   {
+    "attribution": "Kenneth R. French Data Library; Fama and French research factors and momentum.",
+    "dataset_key": "ken-french:daily-factors",
+    "sha256": "96c23b88e651cbfff3740a53f8225e59ee39893371e96385a1d8125ec2cd9c89",
+    "url": "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/F-F_Research_Data_Factors_daily_CSV.zip"
+   },
+   {
+    "attribution": "Kenneth R. French Data Library; 10 Industry Portfolios, daily.",
+    "dataset_key": "ken-french:industry10-daily",
+    "sha256": "4c79bad80b6f4eee9d08e649ce223d1c51aadd65043b65baca50b54981d38d25",
+    "url": "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/10_Industry_Portfolios_daily_CSV.zip"
+   }
+  ]
+ },
+ "libraries": {
+  "arch": "8.0.0",
+  "numpy": "2.3.4",
+  "pysindy": "2.1.0",
+  "scipy": "1.16.3"
+ },
+ "version": "dynamics-d1"
+}

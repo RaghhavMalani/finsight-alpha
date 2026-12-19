@@ -28,7 +28,7 @@ def _read(key: str) -> tuple[bytes, dict[str, Any]]:
     licence = publication_license(source.dataset_key)
     if licence["status"] != "ACTIVE" or "publish_derived" not in licence["permitted_uses"]:
         raise PermissionError(f"{source.dataset_key} has no publication licence")
-    raw = (data_root() / ("local-only" if local else "published") / source.name).read_bytes()
+    raw = (data_root() / ("local-only/french" if local else "published") / source.name).read_bytes()
     return raw, {"dataset_key": source.dataset_key, "url": source.url, "sha256": sha256(raw).hexdigest(),
                  "attribution": licence["attribution"]}
 
