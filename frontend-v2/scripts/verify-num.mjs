@@ -301,6 +301,17 @@ try {
   const d05Stem = d05File.replace(/\.json$/, "").replace(/[.]/g, "\\.");
   const d05Url = new RegExp(`^/(?:[\\w-]+/)*${d05Stem}(?:-[\\w-]+)?\\.json$`);
   const d05Seen = new Set();
+  // The U8 SYNTHETIC fork-demo tree on /worlds is pinned the same way, by
+  // src/forge2/worlds/worlds-pin.generated.ts; its pointers resolve in the served JSON.
+  const wfPin = readFileSync(
+    fileURLToPath(new URL("../src/forge2/worlds/worlds-pin.generated.ts", import.meta.url)),
+    "utf8",
+  );
+  const wfFile = /file:\s*"([^"]+)"/.exec(wfPin)[1];
+  const wfSha = /sha256:\s*"([0-9a-f]{64})"/.exec(wfPin)[1];
+  const wfStem = wfFile.replace(/\.json$/, "").replace(/[.]/g, "\\.");
+  const wfUrl = new RegExp(`^/(?:[\\w-]+/)*${wfStem}(?:-[\\w-]+)?\\.json$`);
+  const wfSeen = new Set();
   const digests = new Map();
   for (const m of [manifest, riskManifest, factorManifest])
     for (const e of Object.values(m.artifacts)) if (e.url) digests.set(e.url, e.sha256);
@@ -350,6 +361,12 @@ try {
         d05Seen.add(x.src);
         if (x.sha !== d05Sha)
           r.bad.push({ ...x, why: `replay SHA ${x.sha || "(none)"} is not the D0.5 pin's` });
+        else if (!resolves(await body(x.src), x.ptr))
+          r.bad.push({ ...x, why: `pointer ${x.ptr} does not resolve in ${x.src}` });
+      } else if (wfUrl.test(x.src)) {
+        wfSeen.add(x.src);
+        if (x.sha !== wfSha)
+          r.bad.push({ ...x, why: `replay SHA ${x.sha || "(none)"} is not the world-fork pin's` });
         else if (!resolves(await body(x.src), x.ptr))
           r.bad.push({ ...x, why: `pointer ${x.ptr} does not resolve in ${x.src}` });
       } else if (pinUrl.test(x.src)) {
@@ -851,6 +868,7 @@ try {
   for (const [seen, sha, name] of [
     [pinSeen, pinSha, "geo pin"],
     [d05Seen, d05Sha, "D0.5 pin"],
+    [wfSeen, wfSha, "world-fork pin"],
   ])
     for (const src of seen) {
       const bytes = await (await context.request.get(base + src)).body();
@@ -864,6 +882,12 @@ try {
   if (!only || only === "/dynamics")
     if (!d05Seen.size) {
       console.log("FAIL   D0.5 views named no value from the pinned export");
+      failed++;
+    }
+  // The fork tree on /worlds is enforced the same way.
+  if (!only || only === "/worlds")
+    if (!wfSeen.size) {
+      console.log("FAIL   /worlds named no value from the pinned fork tree");
       failed++;
     }
   if (errors.length) console.log(`page errors: ${[...new Set(errors)].slice(0, 5).join(" | ")}`);

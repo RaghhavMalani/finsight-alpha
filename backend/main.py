@@ -24,9 +24,11 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, RedirectResponse
 
+from backend.validation import validation_error
 from backend.routes import (
     agent,
     analytics,
@@ -104,6 +106,9 @@ app = FastAPI(
     version=config.APP_VERSION,
     lifespan=_lifespan,
 )
+
+
+app.add_exception_handler(RequestValidationError, validation_error)
 
 
 @app.exception_handler(Exception)
@@ -212,6 +217,8 @@ from backend.routes import truth as truth_routes
 app.include_router(truth_routes.router)
 from backend.routes import geo_graph
 app.include_router(geo_graph.router)
+from backend.routes import world_forks
+app.include_router(world_forks.router)
 
 
 # The NEW front-end (frontend-v2 / FinSight Terminal) is the primary UI.
