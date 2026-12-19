@@ -212,12 +212,20 @@
   table-layout: fixed;
 }
 .router-decisions th:first-child {
-  width: 10%;
+  width: 9%;
+}
+.router-decisions th:nth-child(2) {
+  width: 31%;
 }
 .router-decisions th:nth-child(n + 4) {
-  width: 14%;
+  width: 10%;
 }
 @media (max-width: 640px) {
+  .router-bar {
+    width: 90px;
+  }
+}
+@media (max-width: 900px) {
   .agents-table.router-decisions,
   .router-decisions tbody,
   .router-decisions tr,
