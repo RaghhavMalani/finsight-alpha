@@ -100,6 +100,7 @@
 .router-path li[data-verdict] {
   border-color: var(--ag-faint);
   color: var(--ag-fg);
+}
 .learn-lead {
   display: grid;
   gap: 8px;
