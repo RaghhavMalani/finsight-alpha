@@ -41,7 +41,7 @@ class InputError(ValueError):
     """The file cannot be graded, with the reason."""
 
 
-def read_trials(path: str | Path) -> pd.DataFrame:
+def read_trials(path: str | Path, fewest: int = MIN_PERIODS) -> pd.DataFrame:
     """One column per configuration. Anything that could hide a try or misread a return is refused."""
     try:
         lines = Path(path).read_text(encoding="utf-8-sig").splitlines()
@@ -71,8 +71,8 @@ def read_trials(path: str | Path) -> pd.DataFrame:
         raise InputError("every column needs a name of its own")
     if all(map(_number, names)) and any(float(n) != int(float(n)) for n in names):
         raise InputError("the first row holds numbers: it must name each column, for example threshold_0.05")
-    if len(body) < MIN_PERIODS:
-        raise InputError(f"{len(body)} periods; at least {MIN_PERIODS} are needed")
+    if len(body) < fewest:
+        raise InputError(f"{len(body)} periods; at least {fewest} are needed")
     return pd.DataFrame({n: _returns(n, c) for n, c in zip(names, columns)})
 
 
@@ -208,10 +208,10 @@ def main(argv: list[str]) -> int:
     a = p.parse_args(argv)
     try:
         g = grade(read_trials(a.csv), pick=a.pick, also_tried=a.also_tried, smallest_effect=a.smallest_effect, per_year=a.per_year)
-    except InputError as error:
+        if a.json:
+            Path(a.json).write_text(json.dumps(g, indent=1, default=str) + "\n", encoding="utf-8")
+    except (InputError, OSError) as error:
         print(f"cannot grade: {error}")
         return 2
-    if a.json:
-        Path(a.json).write_text(json.dumps(g, indent=1, default=str) + "\n", encoding="utf-8")
     print(render(g))
     return 0 if g["verdict"].startswith("VERIFIED") else 1

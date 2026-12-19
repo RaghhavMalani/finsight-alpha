@@ -96,3 +96,9 @@ Decisions taken while you were away. Newest last. Each says what I chose and how
 - **Verifier ledger trust (#58).** The harness writes the trial ledger. A producer that never reports a search it ran elsewhere cannot be caught; the docs say so.
 - **422 responses no longer repeat the request (#59).** FastAPI's default echoed the input, which can leak a password and crashed on some Unicode. Undo: remove the handler line in `backend/main.py`.
 - **The demo is encoded in Chrome.** No ffmpeg is installed, so `frontend-v2/scripts/webm-to-mp4.mjs` re-encodes the recording with the browser's H.264 encoder.
+
+## 2026-12-20 — decisions made overnight
+- **The README was replaced (U17).** It had grown to 575 lines and parts were wrong. The old text is kept in `docs/project-history.md`. Undo: move it back.
+- **CI installs pinned versions (U17).** `constraints.txt` holds the versions of a green run. To update them, take the versions from a newer green run. The daily data workflow (`organs.yml`) is byte-frozen, so it still installs the newest ones.
+- **`finsight watch` takes a compound yearly return, not a Sharpe ratio (U18).** A ratio needs an estimate of volatility, and when volatility fell that raised false alarms to 70%.
+- **No licence was added.** That is yours to choose.

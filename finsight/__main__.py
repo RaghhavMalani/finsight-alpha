@@ -8,6 +8,7 @@ USAGE = """usage: python -m finsight <command>
 
   verify             check the published results against the files in this repository (offline)
   grade trials.csv   grade a backtest, counting every version that was tried (offline)
+  watch live.csv     test a live strategy, and look as often as you like (offline)
   live               start the API, the live feeds and the web app
 
 python -m finsight <command> --help says more."""
@@ -23,6 +24,8 @@ def main(argv: list[str] | None = None) -> int:
         from finsight.verify import main as run
     elif command == "grade":
         from finsight.grade import main as run
+    elif command == "watch":
+        from finsight.watch import main as run
     elif command == "live":
         from finsight.live_cli import main as run
     else:

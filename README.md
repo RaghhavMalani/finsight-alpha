@@ -42,6 +42,14 @@ REJECTED: at least one check failed.
 
 The grader is strict, and [its error rates are measured](docs/u17-front-door.md#how-often-the-grader-is-wrong). It refused all 200 searches without an edge. With 40 tries and five years of daily returns it also refused a real edge 95 times in 100 at a Sharpe ratio of 1, and 37 times in 100 at a ratio of 2. So REJECTED means "not shown", not "no edge".
 
+## Watch a live strategy
+
+```bash
+python -m finsight watch live.csv --worst-loss 0.10
+```
+
+Look every day for ten years, and the usual 5% test calls a strategy without any edge real 41% of the time. [This one](docs/u18-watch.md) does so 3% of the time, however often you look and whenever you stop. It also tells you when a strategy earns less than it promised. It needs patience: in simulations a true Sharpe ratio of 2 took 1.7 years to show in half of all cases, and a ratio of 1 took about six.
+
 ## Results so far
 
 None of these is evidence that a strategy makes money. Every such claim flag in the repository is false, and a check fails if one is turned on.
