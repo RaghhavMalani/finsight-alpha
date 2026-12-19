@@ -206,9 +206,17 @@ def test_every_statistic_uses_the_recorded_horizon():
             t = stats.mean_test(x, h)
             report = _grade(_search({"h": facts}, baselines={"naive": naive}, horizon=h), "h")
             assert _adjusted(report)[code] == pytest.approx(sps.t.sf(t["stat"], t["df"]), rel=1e-4)
-            got = next(c.details["p"] for c in report.by_name()["multiple_testing"].checks if c.code == "spa")
-            spa = stats.spa_pvalue(naive, facts["losses"][:, None], horizon=h, block=max(20, h))
-            assert got == pytest.approx(spa, abs=1e-6)
+
+
+def test_spa_scales_each_model_at_the_recorded_horizon():
+    rng = _rng(53)  # with one model the scale cancels out, so use a smooth one and a rough one
+    naive = rng.normal(1, 0.3, 2000)
+    smooth = np.convolve(rng.normal(0, 1, 2024), np.ones(25) / 5, "valid")
+    losses = np.column_stack([naive - 0.2 - smooth, naive - 0.02 + rng.normal(0, 1, 2000)])
+    report = _grade(_search({"a": {"losses": losses[:, 0]}, "b": {"losses": losses[:, 1]}}, baselines={"naive": naive}, horizon=25), "a")
+    got = next(c.details["p"] for c in report.by_name()["multiple_testing"].checks if c.code == "spa")
+    right, wrong = (stats.spa_pvalue(naive, losses, horizon=h, block=25) for h in (25, 1))
+    assert got == pytest.approx(right, abs=1e-6) and abs(right - wrong) > 0.005
 
 
 def test_dependent_returns_can_pass_the_sharpe_and_still_fail_the_mean_test():
@@ -597,6 +605,16 @@ def test_the_plan_is_fixed_before_the_first_trial():
         with pytest.raises(ValueError):
             reg.open("f", "other", planned=bad)
     assert _round(_grade(_search({f"h{i}": {"p_value": 0.5} for i in range(5)}, planned=1), "h0")) == (4, 8)
+
+
+def test_a_second_family_cannot_plan_around_a_known_winner():
+    rng = _rng(54)
+    naive, trials = rng.normal(1, 0.3, 400), {}
+    for k in range(20):
+        trials[f"h{k}"] = {"losses": naive + rng.normal(0, 0.1, 400)}
+    reg = _search(trials, baselines={"naive": naive}, planned=1)
+    _search({"again": trials["h7"]}, baselines={"naive": naive}, scope="b", family="B", planned=21, registry=reg)
+    assert _round(_grade(reg, "again", "b")) == (6, 32) and _round(_grade(reg, "h7")) == (6, 32)
 
 
 def test_the_rounds_never_spend_more_than_alpha():
