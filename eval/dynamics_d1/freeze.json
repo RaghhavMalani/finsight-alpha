@@ -5,15 +5,19 @@
   "predictive_validity": false
  },
  "files": {
-  "docs/dynamics-d1-preregistration.md": "2a735111b82395968ad596a55d72c6ffc2ba39c30a05208a090070fd9f546b7a",
-  "scripts/run_dynamics_d1.py": "2549b574d39af0b3fc3912946af9f1d6c0edd203dfbf76ebfe485eb8f627a60d",
+  "docs/dynamics-d1-preregistration.md": "705d79591aea219ce1341d93d7708e14e5819aff723ac3019b84891e2bf3086d",
+  "scripts/run_dynamics_d1.py": "2e96c4c65b4124432a74c35e272bd00cc391695f5796757db444036b955b3b9a",
   "src/dynamics_d1/data.py": "c260b36cf4281ed4353d13b1c1fdc4335e610dcb3afcc6e8b00b598a6bc4b800",
   "src/dynamics_d1/density.py": "a64cace0a334269643a5d953d12d20a2615a02902e81061e936426cff3465de7",
-  "src/dynamics_d1/equations.py": "e5a750770dd02c17ce122ba57fa679a38b2bb68effd62239ce554c4fbac89012",
-  "src/dynamics_d1/ising.py": "5bb5528f040f66d18de828e54085f72d1958ad29cc67aac9c865babf300bdf95",
-  "src/dynamics_d1/spec.py": "33a238261da9a17a8386b7d14a9bbc4c85f45b33d9760d72c33a9041a393b9ce",
-  "src/dynamics_d1/transfer.py": "1f2673e694f68373de9efce3dfe673153775dba69c4571c80de2ca151c0e8295",
-  "src/verifier_network/stats.py": "2e00183a10d1702aef723086298b0677c5bb2fbd7442a5bdc6e70583dc1b9cc6"
+  "src/dynamics_d1/equations.py": "c0934f6b02f9fd7edbe312cc443d4e01966e442536fd9902c85cdb05976e7b4d",
+  "src/dynamics_d1/ising.py": "c6d75cefa202c62f304030f3167a049c2b5dc5728cdb56b63318b0d0779b5327",
+  "src/dynamics_d1/spec.py": "28661734aefbb37beb70a1e6e5d5b175aa5f53fe096a43b31dc21c6d426585b3",
+  "src/dynamics_d1/transfer.py": "4c3e6ddcf57241c8142d5410d1e348cab4678b7b7b417e5addf38e8354f07ef4",
+  "src/verifier_network/claim.py": "535a6b2e431764c88e9f10070bf6993ab2e1625a5f5e3690b9bed4b31e70ebc2",
+  "src/verifier_network/ledger.py": "5f6916772604fce53babfefb975ae01d11ccc5eea86f22333a63ce7722498671",
+  "src/verifier_network/network.py": "01ab1584afe7a3408550a9e08b457e6faf82330e10355fc2130a144e9cd8e486",
+  "src/verifier_network/stats.py": "ea28adf20072457da2d7fa6ab3d9c483569d233a1b1a2c51e03805367464bd30",
+  "src/verifier_network/verifiers.py": "a653f0785cd5dc430ab8ce185245653b8e228d4978145645fb2ddddcc7bf17be"
  },
  "inputs": {
   "first": "1990-01-02",
