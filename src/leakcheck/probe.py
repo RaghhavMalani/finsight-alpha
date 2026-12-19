@@ -16,13 +16,20 @@ from typing import Any
 
 import numpy as np
 
+def _step(f: np.ndarray) -> np.ndarray:
+    """The largest value in each column, or 1 if it is all zeros. A fixed step of 1 would swamp a series of daily
+    variances, and an honest FFT answer would then move by more than its own rounding."""
+    size = np.where(np.isfinite(f), np.abs(f), 0.0).max(axis=0, keepdims=True)
+    return np.where(size > 0, size, 1.0)
+
+
 # Each mode hides from a different kind of leak: a permutation keeps the mean and variance, a sign flip
 # keeps the magnitudes, and a constant keeps nothing.
 MODES: dict[str, Callable[[np.ndarray, np.random.Generator], np.ndarray]] = {
     "permute": lambda f, rng: rng.permutation(f, axis=0),
     "flip": lambda f, rng: -f,
     "amplify": lambda f, rng: f * (3.0 + rng.random()),
-    "constant": lambda f, rng: np.broadcast_to(f[:1] + 1.0, f.shape).copy(),
+    "constant": lambda f, rng: np.broadcast_to(f[:1] + _step(f), f.shape).copy(),
 }
 
 
@@ -96,10 +103,10 @@ def probe_lookahead(fn: Callable[[np.ndarray], Any], data: Any, at: int, *, tria
         raise ValueError("no trial could change the future rows")
     if not moved:
         return out | {"verdict": "ONLY_ROUNDING" if out["rounding_change"] else "NO_LEAK_FOUND"}
-    ahead, rows = [], _rows_to_try(n_future)
+    ahead, rows, step = [], _rows_to_try(n_future), _step(x[at + 1:])[0]
     for k in rows:
         y = x.copy()
-        y[at + k] = np.where(np.isfinite(y[at + k]), y[at + k] * -2.0 + 1.0, 1.0)
+        y[at + k] = np.where(np.isfinite(y[at + k]), y[at + k] * -2.0 + step, step)
         if _gap(base, run(y), unit, tol) > tol:
             ahead.append(k)
     return out | {"verdict": "LEAK", "modes_that_moved_it": sorted(moved), "largest_change": largest or None,

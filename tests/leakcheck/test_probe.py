@@ -44,7 +44,7 @@ def test_every_column_and_missing_answers_count():
     two = np.column_stack([X, X[::-1]])
     r = probe_lookahead(lambda x: x[AT + 2, 1], two, AT)
     assert r["verdict"] == "LEAK" and r["rows_ahead"] == [2, 2]
-    r = probe_lookahead(lambda x: np.nan if x[AT + 1:].std() == 0 else 1.0, X, AT)  # an answer that vanishes
+    r = probe_lookahead(lambda x: np.nan if np.ptp(x[AT + 1:]) == 0 else 1.0, X, AT)  # an answer that vanishes
     assert r["verdict"] == "LEAK" and r["largest_change"] is None
     r = probe_lookahead(lambda x: [np.nan, x[AT]], X, AT)  # an answer missing both times
     assert r["verdict"] == "NO_LEAK_FOUND"
@@ -76,6 +76,18 @@ def test_a_large_column_does_not_hide_a_leak_in_a_small_one():
         assert probe_lookahead(leak, wide, AT)["verdict"] == "LEAK"
     flat = probe_lookahead(lambda x: [1.7e18, x[AT + 1]], X, AT)  # one list of unlike things: not called clean
     assert flat["verdict"] == "ONLY_ROUNDING" and flat["rounding_change"] > 0.01
+
+
+@pytest.mark.parametrize("scale", [1e-9, 1e-5, 1e-4, 1.0, 1e6])
+def test_the_size_of_the_data_changes_no_verdict(scale):
+    def average(x):  # a causal five-day average, computed by an FFT over the whole series
+        n = 2 * len(x)
+        return np.fft.irfft(np.fft.rfft(x, n) * np.fft.rfft(np.ones(5) / 5, n), n)[AT]
+
+    for seed in range(20):
+        x = np.random.default_rng(seed).normal(0, scale, 300)
+        assert probe_lookahead(average, x, AT, seed=seed)["verdict"] in ("ONLY_ROUNDING", "NO_LEAK_FOUND")
+        assert probe_lookahead(lambda x: x[AT + 1], x, AT, seed=seed)["rows_ahead"] == [1, 1]
 
 
 def test_a_long_future_says_that_not_every_row_was_tried():
