@@ -13,6 +13,7 @@ from src.risk_manager import sweep
 from src.risk_manager.contracts import canonical, clock, counts, decode, digest
 from src.risk_manager.publication import validate_public,read_artifact,ADMISSION_LIMIT
 from src.risk_manager.monitoring import monitoring_operation
+from src.risk_manager.retention import RETAINED, trim
 from src.risk_manager.reducer import (
     checked_lifecycle_ids, lifecycle_anchors, lifecycle_history, reduce,
 )
@@ -190,8 +191,12 @@ def test_later_valid_epochs_keep_all_current_origins_and_repeat_with_zero_writes
         assert original_history <= {row["payload"]["sweep_id"] for row in full_chain}
         state = values[manifest["routes"]["/risk-manager/state"]]
         origins = [o for i in state["payload"]["issues"] for o in i["origin_records"] if o["source"] != "phase2-fixture"]
-        assert len(origins) == origin_count
-        assert sorted(canonical(o) for o in origins) == sorted(canonical(o) for o in decode((tmp_path / "data/exports/data_organ_v0_1/issues.json").read_bytes())["items"])
+        rows = decode((tmp_path / "data/exports/data_organ_v0_1/issues.json").read_bytes())["items"]
+        assert len(rows) == origin_count
+        kept = sorted(canonical(o) for o in origins)
+        assert len(set(kept)) == len(kept) and set(kept) <= {canonical(trim(o)) for o in rows}
+        full = {i["origin_records"][0]["source"] for i in state["payload"]["issues"] if len(i["origin_records"]) == RETAINED}
+        assert {o["source"] for o in rows if canonical(trim(o)) not in kept} <= full
         assert {i["issue_id"] for i in state["payload"]["issues"]} == expected_ids
         for issue in state["payload"]["issues"]:
             assert issue["observation_ids"] == lifecycle_anchors(issue)

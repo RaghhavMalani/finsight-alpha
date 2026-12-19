@@ -106,7 +106,7 @@ jobs:
               npm run build
           - shard: risk
             run: |
-              npx prettier --check src/risk-manager src/routes/risk.tsx src/lib/book.ts src/lib/demoBook.ts src/components/risk/RiskLiveCommandCenter.tsx scripts/verify-risk-manager.mjs
+              npx prettier --check src/risk-manager src/risk-depth src/routes/risk.tsx src/lib/book.ts src/lib/demoBook.ts src/components/risk/RiskLiveCommandCenter.tsx scripts/verify-risk-manager.mjs
               node scripts/verify-risk-manager.mjs
               node scripts/verify-risk-local.mjs
           - shard: browser-terminal

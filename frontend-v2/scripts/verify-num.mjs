@@ -294,7 +294,9 @@ try {
     { name: "D0.5", ts: "dynamics05/d05-pin.generated.ts", needs: "/dynamics" },
     { name: "D1", ts: "dynamics1/d1-pin.generated.ts", needs: "/dynamics" },
     { name: "world-fork", ts: "forge2/worlds/worlds-pin.generated.ts", needs: "/worlds" },
+    { name: "breaking-point", ts: "forge2/worlds/breaking-pin.generated.ts", needs: "/worlds" },
     { name: "learn", ts: "forge2/learn/learn-pin.generated.ts", needs: "/learn" },
+    { name: "tail risk", ts: "risk-depth/risk-depth-pin.generated.ts", needs: "/risk" },
     { name: "router", ts: "forge2/learn/router-pin.generated.ts", needs: "/learn" },
   ].map((pin) => {
     const text = readFileSync(fileURLToPath(new URL(`../src/${pin.ts}`, import.meta.url)), "utf8");
@@ -713,6 +715,16 @@ try {
         });
         await until(p, '[data-d1-root] [data-testid="d1-exploratory"]', 30000);
         for (const s of await p.locator("[data-d1-root] details summary").all()) await s.click();
+        await p.waitForTimeout(800);
+      },
+    },
+    {
+      route: "/risk",
+      name: "tail risk",
+      run: async (p) => {
+        await p.goto(base + "/risk", { waitUntil: "networkidle" });
+        await p.getByRole("button", { name: "Tail risk", exact: true }).click();
+        await until(p, '[data-testid="tail-risk-label"]', 30000);
         await p.waitForTimeout(800);
       },
     },
