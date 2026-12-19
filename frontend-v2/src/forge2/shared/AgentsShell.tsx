@@ -12,7 +12,7 @@ export function AgentsShell({
   evidence = "real-api",
 }: {
   children: ReactNode;
-  evidence?: "real-api" | "synthetic" | "worlds" | "catalog";
+  evidence?: "real-api" | "synthetic" | "worlds" | "catalog" | "learn";
 }) {
   const mode = useDataMode();
   const label = {
@@ -20,6 +20,7 @@ export function AgentsShell({
     synthetic: "Synthetic reference experiment · not market evidence",
     worlds: "Synthetic task worlds · standalone manifests unavailable",
     catalog: "Artifact catalog · real API runs and synthetic reference experiments",
+    learn: "Outcome ledger · exploratory predictions and a synthetic example",
   }[evidence];
   return (
     <ForgeShell>
