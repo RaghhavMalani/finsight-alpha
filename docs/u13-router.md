@@ -67,17 +67,20 @@ Scored once, after the freeze commit, on twelve held-out tasks (`eval/router/rep
 
 ### Erratum
 
-The replay left out one task's spending cap. `v0251_case_009` allows $0.09 of experiments and every
-other task $0.20. Three published paths on that task spend $0.12, which the original suite would have
-stopped. A review found it before the merge. `src/router/budget.py` now enforces the cap; the policies,
-the score and the held-out groups are unchanged, and the frozen report stays as it was.
+The replay left out one task's spending cap. `v0251_case_009` allows $0.09 of experiments, where
+the other eleven scored tasks allow $0.20. Three published paths on that task spend $0.12, which the original suite would have
+stopped. A review found it before the merge. `src/router/budget.py` now enforces the cap. How
+policies learn, the score and the held-out groups are unchanged, and the frozen report stays as it was.
+The router trained on every path was refitted, because its training paths now respect the cap.
 
 | Figure | Published | Corrected |
 | --- | ---: | ---: |
 | Run every experiment, verified | 11 of 12 | 10 of 12 |
 | Run every experiment, mean regret | 0.338 (0.148 to 0.739) | 0.414 (0.173 to 0.805) |
 | Learned from every training path, mean regret | 0.436 (0.194 to 0.755) | 0.431 (0.191 to 0.753) |
+| The same, reduction against the logged models | -0.163 (-0.429 to 0.026) | -0.158 (-0.426 to 0.030) |
 | Follow-up router, mean regret | 0.353 | 0.345 |
+| The same, reduction against the logged models | -0.080 (-0.401 to 0.256) | -0.072 (-0.386 to 0.257) |
 
 The main result and every other row did not move.
 
@@ -116,6 +119,7 @@ experiments were sometimes chosen at random, and new tasks nobody tuned a rule o
 
 ## In the app
 
-`/learn` (F4) shows the corrected result: each policy's regret, the path it took on every held-out task
+`/learn` (F4) shows the corrected result: the regret of six of the seven policies (not the one trained on
+v0.2.5 logs only), the path it took on every held-out task
 beside the cheapest valid one, and the offline estimate beside the exact value. The page draws a
 pinned copy made by `scripts/export_router_view.py`.
