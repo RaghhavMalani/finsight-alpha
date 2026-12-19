@@ -7,3 +7,5 @@ PyYAML==6.0.2
 arch==8.0.0
 lightgbm==4.7.0
 pysindy==2.1.0
+# U11 MCP server (tests/forge_mcp); optional at runtime: pip install -e ".[mcp]".
+mcp==1.28.1
