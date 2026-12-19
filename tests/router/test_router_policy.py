@@ -23,6 +23,15 @@ LOGS = load_logs("v0.2.5.1")
 REPORT = json.loads((run_router.OUT / "report.json").read_text(encoding="utf-8"))
 
 
+def digits(value):
+    """Twelve significant digits: the last bit of a float differs between Windows and Linux maths libraries."""
+    if isinstance(value, dict):
+        return {k: digits(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [digits(v) for v in value]
+    return float(f"{value:.12g}") if isinstance(value, float) else value
+
+
 def test_no_policy_reads_the_answer_or_an_experiment_it_has_not_run():
     learned = from_logs(TASKS, LOGS)
     table = Supported(TASKS, LOGS)
@@ -41,7 +50,7 @@ def test_no_policy_reads_the_answer_or_an_experiment_it_has_not_run():
 
 def test_the_published_report_is_what_the_code_gives():
     again = run_router.evaluate()
-    assert {k: v for k, v in REPORT.items() if k != "freeze_commit"} == json.loads(json.dumps(again))
+    assert digits({k: v for k, v in REPORT.items() if k != "freeze_commit"}) == digits(json.loads(json.dumps(again)))
 
 
 def test_nothing_frozen_moved():
@@ -54,7 +63,7 @@ def test_nothing_frozen_moved():
 
 def test_the_erratum_is_what_the_corrected_code_gives():
     written = json.loads((run_router.OUT / "erratum.json").read_text(encoding="utf-8"))
-    assert written == json.loads(json.dumps(correct_router.corrected()))
+    assert digits(written) == digits(json.loads(json.dumps(correct_router.corrected())))
     assert set(written["changed"]) == {"results/run_everything", "results/learned_from_replay", "contrasts/learned_from_replay vs logged_models",
                                        "followup/mean_regret", "followup/regret_reduction_vs_logged_models", "followup/ci95"}
     assert not any(written["report"]["claim_flags"].values())
