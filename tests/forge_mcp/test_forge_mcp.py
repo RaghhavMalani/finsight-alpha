@@ -322,6 +322,6 @@ def test_no_tool_writes_calls_out_or_runs_code():
 
 
 def test_a_date_too_far_away_is_refused_with_the_reason():
-    for day in ("2262-04-11", "9999-12-31"):
-        with pytest.raises(ForgeError, match="too far away"):
+    for day in ("2262-04-11", "9999-12-31", "0001-01-01", "2201-01-01"):
+        with pytest.raises(ForgeError, match="outside 1700 to 2200"):
             ForgeSession().freeze_world("2025-02-01T00:00:00Z", {"a": [{"observed_at": "2025-01-01", "available_from": day, "v": 1}]})

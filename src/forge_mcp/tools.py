@@ -100,6 +100,8 @@ def _frame(name: str, rows: Any) -> pd.DataFrame:
         # A bare number has no unit, and a value that cannot be read is an error, not a hidden row.
         if not all(isinstance(v, str) and _TIME.fullmatch(v) for v in frame[c]):
             raise ForgeError(f"dataset {name!r}: every {c} must be ISO 8601 text with a full date, such as 2025-01-31T16:00:00Z")
+        if not frame[c].str[:4].astype(int).between(1700, 2200).all():  # pandas versions differ on how far dates may go
+            raise ForgeError(f"dataset {name!r}: {c} holds a year outside 1700 to 2200")
         bare = frame[c].str.len() == 10
         try:
             t = pd.to_datetime(frame[c], utc=True, format="ISO8601")
@@ -107,7 +109,7 @@ def _frame(name: str, rows: Any) -> pd.DataFrame:
                 t = t.where(~bare, t + pd.Timedelta(days=1) - pd.Timedelta(microseconds=1))
             text = t.dt.ceil("us").dt.strftime("%Y-%m-%dT%H:%M:%S.%fZ")
         except (ValueError, OverflowError):
-            raise ForgeError(f"dataset {name!r}: {c} holds a value that is not an ISO 8601 time, or a date too far away") from None
+            raise ForgeError(f"dataset {name!r}: {c} holds a value that is not an ISO 8601 time") from None
         if t.isna().any():
             raise ForgeError(f"dataset {name!r}: {c} holds an empty time")
         frame[c] = text
