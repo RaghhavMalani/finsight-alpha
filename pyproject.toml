@@ -36,6 +36,9 @@ dependencies = [
     "websocket-client>=1.8,<2",
 ]
 
+[project.optional-dependencies]
+mcp = ["mcp>=1.28,<2"]
+
 [tool.vercel]
 entrypoint = "backend.main:app"
 
