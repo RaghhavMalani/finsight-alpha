@@ -40,7 +40,7 @@ class InputError(ValueError):
     """The file cannot be graded, with the reason."""
 
 
-def read_trials(path: str | Path) -> pd.DataFrame:
+def read_trials(path: str | Path, fewest: int = MIN_PERIODS) -> pd.DataFrame:
     """One column per configuration. Anything that could hide a try or misread a return is refused."""
     try:
         lines = Path(path).read_text(encoding="utf-8-sig").splitlines()
@@ -61,8 +61,8 @@ def read_trials(path: str | Path) -> pd.DataFrame:
         raise InputError("no returns in the file")
     if "" in names or len(set(names)) < len(names):
         raise InputError("every column needs a name of its own")
-    if len(body) < MIN_PERIODS:
-        raise InputError(f"{len(body)} periods; at least {MIN_PERIODS} are needed")
+    if len(body) < fewest:
+        raise InputError(f"{len(body)} periods; at least {fewest} are needed")
     return pd.DataFrame({n: _returns(n, c) for n, c in zip(names, columns)})
 
 

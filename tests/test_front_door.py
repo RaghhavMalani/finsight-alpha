@@ -188,7 +188,7 @@ def test_the_example_is_what_its_script_writes(tmp_path):
 
 
 def test_local_links_in_the_front_documents_resolve():
-    for name in ("README.md", "docs/project-history.md", "docs/u17-front-door.md"):
+    for name in ("README.md", "docs/project-history.md", "docs/u17-front-door.md", "docs/u18-watch.md"):
         path = ROOT / name
         for link in re.findall(r"\]\(([^)#]+)(?:#[^)]*)?\)", path.read_text(encoding="utf-8")):
             if not link.startswith("http"):
