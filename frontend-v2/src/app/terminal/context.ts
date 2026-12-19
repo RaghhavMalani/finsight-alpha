@@ -770,7 +770,7 @@ export function defaultContext(
 }
 export function workspaceOf(pathname: string): TerminalWorkspace | null {
   if (
-    ["/runs", "/bench", "/artifacts", "/worlds", "/reality"].some(
+    ["/runs", "/bench", "/artifacts", "/worlds", "/learn", "/reality"].some(
       (p) => pathname === p || pathname.startsWith(p + "/"),
     )
   )

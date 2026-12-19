@@ -19,6 +19,7 @@ import { Route as ExecutionRouteImport } from './routes/execution'
 import { Route as FactorsRouteImport } from './routes/factors'
 import { Route as ForgeRouteImport } from './routes/forge'
 import { Route as GlobeRouteImport } from './routes/globe'
+import { Route as LearnRouteImport } from './routes/learn'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as MarketsRouteImport } from './routes/markets'
 import { Route as ObservatoryRouteImport } from './routes/observatory'
@@ -88,6 +89,11 @@ const ForgeRoute = ForgeRouteImport.update({
 const GlobeRoute = GlobeRouteImport.update({
   id: '/globe',
   path: '/globe',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LearnRoute = LearnRouteImport.update({
+  id: '/learn',
+  path: '/learn',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -202,6 +208,7 @@ export interface FileRoutesByFullPath {
   '/factors': typeof FactorsRoute
   '/forge': typeof ForgeRoute
   '/globe': typeof GlobeRoute
+  '/learn': typeof LearnRoute
   '/login': typeof LoginRoute
   '/markets': typeof MarketsRouteWithChildren
   '/observatory': typeof ObservatoryRoute
@@ -233,6 +240,7 @@ export interface FileRoutesByTo {
   '/factors': typeof FactorsRoute
   '/forge': typeof ForgeRoute
   '/globe': typeof GlobeRoute
+  '/learn': typeof LearnRoute
   '/login': typeof LoginRoute
   '/observatory': typeof ObservatoryRoute
   '/regimes': typeof RegimesRoute
@@ -264,6 +272,7 @@ export interface FileRoutesById {
   '/factors': typeof FactorsRoute
   '/forge': typeof ForgeRoute
   '/globe': typeof GlobeRoute
+  '/learn': typeof LearnRoute
   '/login': typeof LoginRoute
   '/markets': typeof MarketsRouteWithChildren
   '/observatory': typeof ObservatoryRoute
@@ -298,6 +307,7 @@ export interface FileRouteTypes {
     | '/factors'
     | '/forge'
     | '/globe'
+    | '/learn'
     | '/login'
     | '/markets'
     | '/observatory'
@@ -329,6 +339,7 @@ export interface FileRouteTypes {
     | '/factors'
     | '/forge'
     | '/globe'
+    | '/learn'
     | '/login'
     | '/observatory'
     | '/regimes'
@@ -359,6 +370,7 @@ export interface FileRouteTypes {
     | '/factors'
     | '/forge'
     | '/globe'
+    | '/learn'
     | '/login'
     | '/markets'
     | '/observatory'
@@ -392,6 +404,7 @@ export interface RootRouteChildren {
   FactorsRoute: typeof FactorsRoute
   ForgeRoute: typeof ForgeRoute
   GlobeRoute: typeof GlobeRoute
+  LearnRoute: typeof LearnRoute
   LoginRoute: typeof LoginRoute
   MarketsRoute: typeof MarketsRouteWithChildren
   ObservatoryRoute: typeof ObservatoryRoute
@@ -473,6 +486,13 @@ declare module '@tanstack/react-router' {
       path: '/globe'
       fullPath: '/globe'
       preLoaderRoute: typeof GlobeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/learn': {
+      id: '/learn'
+      path: '/learn'
+      fullPath: '/learn'
+      preLoaderRoute: typeof LearnRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -676,6 +696,7 @@ const rootRouteChildren: RootRouteChildren = {
   FactorsRoute: FactorsRoute,
   ForgeRoute: ForgeRoute,
   GlobeRoute: GlobeRoute,
+  LearnRoute: LearnRoute,
   LoginRoute: LoginRoute,
   MarketsRoute: MarketsRouteWithChildren,
   ObservatoryRoute: ObservatoryRoute,

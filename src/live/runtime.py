@@ -16,6 +16,8 @@ import logging
 import os
 from datetime import datetime, timedelta
 
+from src import outcome_ledger
+
 from . import exposure, model
 from .bus import Bus
 from .feeds import all_feeds
@@ -26,6 +28,9 @@ from .store import LiveStore, StoreError
 from .triggers import Triggers
 
 logger = logging.getLogger("finsight.live")
+
+OUTCOME_SEED = outcome_ledger.resolver.ROOT / "eval/outcome_ledger/seed.jsonl"
+OUTCOME_INTERVAL_S = 6 * 3600  # outcomes are published daily at most; four looks a day are enough
 
 _service: "LiveService | None" = None
 
@@ -49,6 +54,8 @@ class LiveService:
         self.triggers = triggers if triggers is not None else Triggers()
         self.scheduler: Scheduler | None = None
         self.replay_status: dict = {}
+        self.outcomes: outcome_ledger.PredictionStore | None = None
+        self.outcome_status: dict = {"state": "NOT_RUNNING"}
         self.started_at = clock()
         self._stop = asyncio.Event()
         self._tasks: list[asyncio.Task] = []
@@ -133,6 +140,8 @@ class LiveService:
                                        clock=self.clock, last_success=self._last_successes())
             await self.scheduler.start(self._stop)
             self._tasks.append(asyncio.create_task(self._seal_loop(), name="live-seal"))
+            self.resolve_outcomes()
+            self._tasks.append(asyncio.create_task(self._resolve_loop(), name="live-outcomes"))
         else:
             self._tasks.append(asyncio.create_task(self.replay(), name="live-replay"))
 
@@ -169,6 +178,39 @@ class LiveService:
                     self.store.seal_errors["*"] = f"{type(error).__name__}: {error}"
                     logger.exception("live seal loop failed")
 
+    def resolve_outcomes(self) -> None:
+        """Open the outcome ledger beside the live store, import the committed seed, resolve what is due.
+
+        A ledger that fails its own chain check is left untouched and reported, never rebuilt.
+        """
+        now = self.clock()
+        try:
+            if self.outcomes is None:
+                ledger = outcome_ledger.PredictionStore(self.store.root / "outcomes" / "ledger.jsonl")
+                if OUTCOME_SEED.is_file():
+                    outcome_ledger.import_seed(ledger, outcome_ledger.PredictionStore(OUTCOME_SEED))
+                self.outcomes = ledger
+            report = outcome_ledger.resolve_due(self.outcomes, outcome_ledger.default_sources(), now=now)
+            states: dict[str, int] = {}
+            for p in report["pending"]:
+                states[p["state"]] = states.get(p["state"], 0) + 1
+            self.outcome_status = {"state": "OK", "last_run_at": model.iso(now), "head": self.outcomes.head,
+                                   "resolved_now": len(report["resolved"]), "pending": states}
+            if report["resolved"]:
+                logger.info("resolved %s predictions", len(report["resolved"]))
+        except Exception as error:  # noqa: BLE001 - the ledger must not take the live spine down
+            self.outcome_status = {"state": "ERROR", "last_run_at": model.iso(now),
+                                   "reason": f"{type(error).__name__}: {error}"}
+            logger.exception("outcome resolver failed")
+
+    async def _resolve_loop(self) -> None:
+        while not self._stop.is_set():
+            try:
+                await asyncio.wait_for(self._stop.wait(), timeout=OUTCOME_INTERVAL_S)
+                return
+            except asyncio.TimeoutError:
+                self.resolve_outcomes()
+
     async def replay(self, days: list[str] | None = None, *, speed: float = 60.0, max_gap_s: float = 2.0) -> int:
         """Publish recorded days in stored order, pacing gaps by ``speed`` (capped)."""
         days = days or sorted(set(self.store.sealed_days()) | set(self.store.days()))
@@ -199,6 +241,7 @@ class LiveService:
             "feeds": feeds,
             "replay": self.replay_status or None,
             "risk_coverage": self.risk.coverage() if self.risk else None,
+            "outcomes": self.outcome_status,
         }
 
 
