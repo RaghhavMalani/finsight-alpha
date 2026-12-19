@@ -197,7 +197,7 @@ function Report({ load }: { load: Source }) {
                   How often
                 </th>
                 <th role="columnheader" scope="col" className={TH}>
-                  How large
+                  How often and how large
                 </th>
                 <th role="columnheader" scope="col" className={TH}>
                   At random
@@ -229,7 +229,11 @@ function Report({ load }: { load: Source }) {
                         "Kupiec test",
                       )}
                     </td>
-                    <td role="cell" data-label="How large" className={`${TD} ${CELL} ${LABEL}`}>
+                    <td
+                      role="cell"
+                      data-label="How often and how large"
+                      className={`${TD} ${CELL} ${LABEL}`}
+                    >
                       {verdict(
                         `${p}/shortfall/p`,
                         b.shortfall.p,
@@ -349,8 +353,8 @@ function Report({ load }: { load: Source }) {
           title="Do industries crash together?"
           lead={
             <>
-              For the most extreme days, a fitted model puts the chance that another industry
-              crashes too at{" "}
+              When one industry crashes, a model fitted to the most extreme days puts the chance
+              that any one other does too at{" "}
               {n(
                 "/joint_tails/all_history/mean_tail_dependence",
                 r.joint_tails.all_history.mean_tail_dependence,
@@ -429,7 +433,7 @@ function Report({ load }: { load: Source }) {
           title="What drives it, and what is missing"
           lead={
             <>
-              The market itself explains{" "}
+              Over the last thousand sessions, the market itself explains{" "}
               {n(
                 "/factors/factor_share/0",
                 r.factors.factor_share[0],

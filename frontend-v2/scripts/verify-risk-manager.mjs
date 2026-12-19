@@ -126,13 +126,13 @@ const vectorsProcess = spawnSync(
     `
 from pathlib import Path
 import json
-from src.risk_manager.contracts import decode, pack_sweep, digest, canonical
+from src.risk_manager.contracts import decode, hydrate_sweep, pack_sweep, digest, canonical
 root=Path.cwd()
 manifest=decode((root/'frontend-v2/public/replay-manifest.json').read_bytes())
 vectors=[]
 for identity,entry in manifest['artifacts'].items():
     if entry['kind']!='risk-sweep': continue
-    logical=decode((root/'frontend-v2/public'/entry['url'].lstrip('/')).read_bytes())
+    logical=hydrate_sweep(decode((root/'frontend-v2/public'/entry['url'].lstrip('/')).read_bytes()))
     vectors.append(dict(identity=identity,logical=logical,wire=pack_sweep(logical),observations_sha256=digest(logical['payload']['observations'])))
 # This is the same admitted, memory-only genesis used by backend QA, never an operational sweep.
 from unittest.mock import patch
@@ -469,17 +469,33 @@ for (const [id, item] of values) {
   assert.equal(originalRaw.length, selectedRef.bytes);
   assert.equal(hash(originalRaw), selectedRef.sha256);
   const original = strictJSON(originalRaw.toString("utf8"));
-  const origins = item.payload.issues
-    .filter((issue) => issue.category === "DATA")
-    .flatMap((issue) => issue.origin_records);
-  assert.equal(origins.length, original.payload.items.length);
+  const dataIssues = item.payload.issues.filter((issue) => issue.category === "DATA");
+  const origins = dataIssues.flatMap((issue) => issue.origin_records);
   assert.equal(new Set(origins.map((origin) => origin.id)).size, origins.length);
-  const sorted = (rows) => [...rows].sort((a, b) => a.id.localeCompare(b.id));
-  assert.deepEqual(
-    sorted(origins),
-    sorted(original.payload.items),
-    "Every upstream origin field is conserved",
-  );
+  // An Issue keeps its newest 30 source records and each record its newest 30 evidence IDs
+  // (src/risk_manager/retention.py); its observation counts them all. Which ones may go is
+  // checked in full by scripts/risk_archive.py.
+  const RETAINED = 30;
+  let counted = 0;
+  for (const issue of dataIssues) {
+    if (!issue.origin_records.length) continue;
+    const total = owner.payload.observations.find(
+      (row) => row.observation_id === issue.last_observation_id,
+    ).assertions[0].value;
+    assert.equal(issue.origin_records.length, Math.min(total, RETAINED));
+    counted += total;
+  }
+  assert.equal(counted, original.payload.items.length, "Every upstream origin is counted");
+  const upstream = new Map(original.payload.items.map((row) => [row.id, row]));
+  for (const origin of origins)
+    assert.deepEqual(
+      origin,
+      {
+        ...upstream.get(origin.id),
+        evidence: upstream.get(origin.id)?.evidence.slice(-RETAINED),
+      },
+      "Every upstream origin field is conserved",
+    );
   originProofs.push({ state_ref: id, cutoff: item.evidence_cutoff, origins: origins.length });
 }
 const policyBytes = readFileSync(new URL("eval/risk_manager/v0.1/policy.json", repo));

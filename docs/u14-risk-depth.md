@@ -7,7 +7,7 @@ answer is missing, never zero.
 | --- | --- | --- |
 | What is a bad day? | VaR and expected shortfall from past returns | Fewer than 10 losses beyond the cut |
 | What about a day worse than any in the sample? | A generalised Pareto tail with a 95% profile interval for its shape | Fewer than 50 exceedances; no shortfall if its mean may not exist |
-| Was the forecast right? | Kupiec (how often), Christoffersen (do breaks cluster), Acerbi–Székely (how large) | Too few breaks to judge |
+| Was the forecast right? | Kupiec (how often), Christoffersen (do breaks cluster), Acerbi–Székely (how often and how large, together) | Too few breaks to judge |
 | How deep could a loss run? | Drawdown probability by block bootstrap | Less than ten blocks of history |
 | Do things crash together? | Gaussian against Student t copula | |
 | What drives it? | Variance split by factor, the rest, and each holding | |
@@ -32,13 +32,13 @@ The third gets the number and size of breaks right. Its breaks still cluster, so
 another is likelier than it says.
 
 - **One day in a thousand:** a loss of 6.3%, and 8.6% on average beyond that. The tail shape is 0.23
-  (0.13 to 0.36).
+  (0.13 to 0.36). That interval treats days as independent; crises cluster, so the truth is less certain.
 - **A year ahead:** a 16% chance of a drawdown of at least 20%, and 5% of at least 30%, if the future
   is made of months like the past ones. The 2007–09 crisis took 53%.
-- **Crashing together:** for the most extreme days, the fitted t copula puts the chance that another
-  industry crashes too at 30% over the full history and 11% over the last 1,000 days. These are limits
-  of a fitted model, not counted frequencies. In the same limit a Gaussian copula gives zero.
-- **What drives it:** the market explains 86% of the variance.
+- **Crashing together:** when one industry crashes, the fitted t copula puts the chance that any one named
+  other does too at 30% over the full history and 11% over the last 1,000 days, averaged over pairs.
+  These are limits of a fitted model for the most extreme days, not counted frequencies. In the same limit a Gaussian copula gives zero.
+- **What drives it:** over the last 1,000 days, the market explains 86% of the variance.
 - **Liquidity is not measured.** The French files carry no spread or volume.
 
 Change over time matters more than these decimals: the same calculation gives a dependence three times
@@ -59,5 +59,5 @@ of 100, and the fastest grew from 6 to 19 in 13 days. Each record's list of evid
 
 `src/risk_manager/retention.py` now keeps the newest 30 records of an Issue, and the newest 30 ids of a
 record. Nothing is lost: the sealed Data issues artifact that the Issue cites still holds them all.
-`scripts/risk_archive.py` checks this on every state. A record may be missing only if its Issue is full
-of newer ones, and the counts must match. Deleting, changing or duplicating a record is refused.
+`scripts/risk_archive.py` checks this on every state. A record may be missing only if a full Issue of
+its source and kind is short by it and kept only newer ones, and the counts must match. Deleting, changing or duplicating a record is refused.

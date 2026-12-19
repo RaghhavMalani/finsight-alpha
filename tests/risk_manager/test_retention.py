@@ -66,6 +66,30 @@ def test_losing_or_changing_a_record_is_refused(sabotage):
         _check(issues, rows + other)
 
 
+def test_one_full_issue_cannot_cover_for_another():
+    old, new = [_row(n) for n in range(40)], [_row(n) for n in range(40, 80)]  # two windows of one source
+    _check([_issue(old), _issue(new)], old + new)
+    cheat = dict(origin_records=old[:RETAINED], n=40)  # kept its oldest and lost its newest
+    with pytest.raises(ValueError, match="newer records remain"):
+        _check([cheat, _issue(new)], old + new)
+
+
+def test_a_missing_record_needs_a_full_issue_of_its_own_source_and_kind():
+    a, b = [_row(n) for n in range(31)], [_row(n, source="b") for n in range(31)]
+    wrong = [dict(origin_records=retain(a), n=32), dict(origin_records=retain(b), n=30)]
+    with pytest.raises(ValueError, match="newer records remain"):
+        _check(wrong, a + b)
+    short = dict(origin_records=retain(a)[:20], n=31)
+    with pytest.raises(ValueError, match="lost"):
+        _check([short], a)
+
+
+def test_a_record_without_a_time_is_not_taken_for_an_old_one():
+    rows = [dict(_row(0), last_seen_at=None)] + [_row(n) for n in range(1, 40)]
+    assert rows[0] in retain(rows) and rows[1] not in retain(rows)
+    _check([_issue(rows)], rows)
+
+
 def test_five_more_years_of_failures_still_fit():
     with forbidden_calls():
         evidence = EvidenceReaders(ROOT).read()

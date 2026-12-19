@@ -31,6 +31,8 @@ def test_extreme_value_tail_recovers_a_student_t():
     lo, hi = out["shape_interval"]
     assert lo < 0.25 < hi and hi - lo < 0.2
     assert out["var"] == pytest.approx(stats.t.ppf(0.999, 4), rel=0.06)
+    u, shape, scale = out["threshold"], out["shape"], out["scale"]  # the mean excess of a Pareto tail over its VaR
+    assert out["es"] == pytest.approx(out["var"] + (scale + shape * (out["var"] - u)) / (1 - shape))
     assert out["es"] == pytest.approx(stats.t.expect(lambda x: x, (4,), lb=stats.t.ppf(0.999, 4), conditional=True), rel=0.12)
 
 
@@ -61,9 +63,18 @@ def test_kupiec_and_christoffersen():
     lr = -2 * (k * math.log(p) + (n - k) * math.log(1 - p) - k * math.log(k / n) - (n - k) * math.log(1 - k / n))
     assert bad["p_coverage"] == pytest.approx(stats.chi2.sf(lr, 1)) and bad["p_independence"] < 1e-6
     assert tails.coverage_test(np.zeros(1000, bool), 0.975)["p_independence"] is None
+    # 200 days in which 10 of 20 breaks follow a break: 10/20 after a break, 10/179 after a quiet day.
+    b = np.zeros(200, dtype=bool)
+    for i in range(10):
+        b[20 * i + 1: 20 * i + 3] = True
+    lone = lambda s, t: s * math.log(s / t) + (t - s) * math.log(1 - s / t)  # noqa: E731
+    lr = 2 * (lone(10, 20) + lone(10, 179) - lone(20, 199))
+    assert tails.coverage_test(b, 0.9)["p_independence"] == pytest.approx(stats.chi2.sf(lr, 1))
 
 
 def test_the_shortfall_test_has_its_size_and_sees_an_understated_tail():
+    r = np.r_[np.full(20, -0.03), np.zeros(380)]  # 20 breaks of 3% where 10 of 2% were forecast
+    assert tails.shortfall_test(r, np.full(400, 0.01), np.full(400, 0.02), 0.975, reps=9)["z"] == pytest.approx(1 - 20 * 1.5 / 10)
     rng, sd, rejected = np.random.default_rng(4), 0.01, 0
     v, e = 1.95996 * sd, sd * stats.norm.pdf(1.95996) / 0.025
     for i in range(100):
@@ -86,6 +97,11 @@ def test_filtered_var_uses_only_the_past_and_covers():
         return np.r_[f["var"][522:702], f["es"][522:702]]
 
     assert probe_lookahead(forecast, r[:760], 700, trials=2)["verdict"] == "NO_LEAK_FOUND"
+    crash = r.copy()
+    crash[700] = -0.5  # it must not be in its own forecast, and must be in the next day's
+    after = tails.filtered(crash, 500)
+    assert (after["var"][700], after["es"][700]) == (out["var"][700], out["es"][700])
+    assert after["es"][701] > 2 * out["es"][701]
 
 
 def test_drawdown_by_hand_and_against_brownian_motion():
@@ -98,6 +114,14 @@ def test_drawdown_by_hand_and_against_brownian_motion():
     out = portfolio.drawdown_probability(r, 1000, (0.0, 0.5), reps=4000)
     assert out["probabilities"][0]["p"] == 1 and out["probabilities"][1]["p"] == 0
     assert out["median"] == pytest.approx(math.sqrt(math.pi * 1000 / 2) * 0.001, rel=0.12)
+
+
+def test_drawdown_keeps_runs_of_bad_days_together():
+    rng, x = np.random.default_rng(11), np.zeros(5000)
+    for t in range(1, 5000):
+        x[t] = 0.9 * x[t - 1] + rng.normal(0, 0.001)
+    runs = [portfolio.drawdown_probability(x, 250, (0.1,), block=b, reps=1000)["median"] for b in (1, 50)]
+    assert runs[1] > 2 * runs[0]
 
 
 def test_drawdown_needs_history():
@@ -115,6 +139,8 @@ def test_copula_recovers_dependence_whatever_the_margins():
     out = portfolio.copula(np.column_stack([np.exp(x[:, 0]), x[:, 1] ** 3]))  # monotone changes leave it alone
     assert out["nu"] == pytest.approx(4, rel=0.25) and out["correlation"][0, 1] == pytest.approx(0.6, abs=0.04)
     assert out["tail_dependence"][0, 1] == pytest.approx(2 * stats.t.cdf(-math.sqrt(5 * 0.4 / 1.6), 5), abs=0.06)
+    nu, rho = out["nu"], out["correlation"][0, 1]
+    assert out["tail_dependence"][0, 1] == pytest.approx(2 * stats.t.cdf(-math.sqrt((nu + 1) * (1 - rho) / (1 + rho)), nu + 1))
     assert out["delta_bic"] < -10
     assert portfolio.copula(_t_sample(math.inf, 0.6, 5000, 8))["delta_bic"] > 0
 
@@ -132,7 +158,8 @@ def test_factor_parts_add_up_to_the_variance():
     w = np.array([0.5, 0.3, 0.2])
     out = portfolio.factor_split(x, w, f)
     assert out["factor_share"].sum() + out["specific_share"] == pytest.approx(1)
-    assert out["asset_share"].sum() == pytest.approx(1)
+    cov = np.cov(x.T, ddof=0)
+    assert out["asset_share"] == pytest.approx([w[i] * sum(cov[i, j] * w[j] for j in range(3)) / (w @ cov @ w) for i in range(3)])
     assert out["variance"] == pytest.approx(np.var(x @ w))
     assert out["exposure"] == pytest.approx([0.65, 0.34], abs=0.03)
 
