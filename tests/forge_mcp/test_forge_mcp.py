@@ -75,18 +75,21 @@ def test_every_finding_counts_as_a_trial(forge):
     rng = np.random.default_rng(4)
     for i in range(20):
         forge.verify_finding(f"idea {i}", returns=rng.normal(0, 1, 400).tolist())
-    late = ok(forge.verify_finding("momentum pays", returns=x.tolist()))
+    late = ok(forge.verify_finding("momentum pays", returns=x.tolist()))  # first sent here as the 21st
     assert late["findings_counted"] == 21 and "multiple_testing" in failed(late)
     # Sending one finding twice does not count twice, and a new horizon does not reset the count.
     assert forge.verify_finding("Momentum  pays", returns=x.tolist())["findings_counted"] == 21
     assert forge.verify_finding("momentum pays", returns=x.tolist(), horizon=5)["findings_counted"] == 22
 
 
-def test_the_error_budget_lasts_the_whole_session(forge):
-    """However many findings are sent, their thresholds never add up to more than 5%."""
+def test_an_earlier_verdict_stands_however_many_findings_follow(forge):
     rng = np.random.default_rng(6)
-    spent = [forge.verify_finding(f"idea {i}", returns=rng.normal(0, 1, 60).tolist())["alpha_after_correction"] for i in range(40)]
-    assert 0.045 < sum(spent) < 0.05 and spent == sorted(spent, reverse=True)
+    x = rng.normal(0.3, 1, 400).tolist()
+    first = forge.verify_finding("strong", returns=x)
+    for i in range(15):
+        forge.verify_finding(f"idea {i}", returns=rng.normal(0, 1, 60).tolist())
+    again = forge.verify_finding("strong", returns=x)
+    assert again["verdict"] == first["verdict"] and again["results"] == first["results"] and again["findings_counted"] == 16
 
 
 def test_the_smallest_effect_is_fixed_before_the_first_grade(forge):

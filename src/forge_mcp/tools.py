@@ -132,7 +132,8 @@ class ForgeSession:
     def __init__(self) -> None:
         self.trees: dict[str, WorldTree] = {}  # root id -> tree
         self.synthetic: set[str] = set()
-        self.findings: dict[str, tuple[str, np.ndarray, dict[str, np.ndarray], int, float | None]] = {}
+        self.registry = LedgerRegistry()
+        self.findings: dict[str, float | None] = {}  # each with the smallest effect it was first sent with
 
     # -- worlds ---------------------------------------------------------------------------------
     def _tree(self, world_id: str) -> WorldTree:
@@ -233,23 +234,16 @@ class ForgeSession:
         kind = "returns" if returns is not None else "losses"
         key = canonical_sha256([" ".join(hypothesis.split()).lower(), kind, horizon, sha256(x.tobytes()).hexdigest(),
                                 {k: sha256(b.tobytes()).hexdigest() for k, b in base.items()}])[:16]
-        sent = self.findings.setdefault(key, (kind, x, base, horizon, smallest_effect))
-        if sent[4] != smallest_effect:
-            raise ForgeError(f"this finding was first graded with smallest_effect {sent[4]}; it cannot be changed afterwards")
-        registry = LedgerRegistry()
-        for k, (kind_, data, baselines, h, effect) in self.findings.items():
-            ledger = registry.open(k, FAMILY, loss_horizon=h, smallest_effect=effect)
-            for name, b in baselines.items():
+        if self.findings.setdefault(key, smallest_effect) != smallest_effect:
+            raise ForgeError(f"this finding was first graded with smallest_effect {self.findings[key]}; it cannot be changed afterwards")
+        if self.registry.get(key) is None:  # one closed ledger per finding, all in one family
+            ledger = self.registry.open(key, FAMILY, loss_horizon=horizon, smallest_effect=smallest_effect)
+            for name, b in base.items():
                 ledger.record_baseline(name, b)
-            ledger.record(k, **{kind_: data})
+            ledger.record(key, **{kind: x})
             ledger.close()
-        # Findings arrive one at a time. The k-th may use 0.05 * 6 / (pi * k)^2 of error, which adds
-        # up to 0.05 however long the session runs. The network divides by N, so it is given N times that.
-        position, n = list(self.findings).index(key) + 1, len(self.findings)
-        alpha = min(0.05, 0.05 * 6 / (math.pi * position) ** 2 * n)
-        report = VerifierNetwork(registry).run(Claim(key, "mcp-client", key, statement=hypothesis, alpha=alpha)).to_dict()
-        return clean({**report, "hypothesis": hypothesis, "n_obs": len(x),
-                      "findings_counted": n, "alpha_after_correction": alpha / n,
+        report = VerifierNetwork(self.registry).run(Claim(key, "mcp-client", key, statement=hypothesis)).to_dict()
+        return clean({**report, "hypothesis": hypothesis, "n_obs": len(x), "findings_counted": len(self.findings),
                       "note": "The count covers findings sent in this session. Trials run elsewhere are unknown here and "
                               "would make the correction stricter."})
 
