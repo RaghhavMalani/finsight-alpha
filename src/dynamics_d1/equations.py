@@ -49,7 +49,8 @@ def run_test(industries: np.ndarray) -> dict[str, Any]:
             continue
         r = industries[:, j]
         # One scope per industry holds that industry's baselines; the shared family makes N count them all.
-        ledger = registry.open(f"dynamics-d1:sindy:{name}", spec.SINDY_FAMILY, loss_horizon=d05.HORIZON)
+        ledger = registry.open(f"dynamics-d1:sindy:{name}", spec.SINDY_FAMILY,
+                               planned=len(spec.INDUSTRIES) - len(spec.SINDY_EXCLUDED), loss_horizon=d05.HORIZON)
         plan = make_plan(len(r))
         losses: dict[str, np.ndarray] = {}
         for family, config in (("sindy", spec.SINDY), *spec.SINDY_BASELINES):
