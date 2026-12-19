@@ -188,6 +188,8 @@ def test_the_evidence_covers_everything_the_freezes_name():
 def test_a_changed_missing_or_unrecorded_evidence_file_is_reported(monkeypatch, tmp_path):
     assert verify._evidence()["passed"]
     record = json.loads(evidence.RECORD.read_text(encoding="utf-8"))
+    pages = {p for p in record if p.startswith("frontend-v2/")}
+    assert sum("pin.generated" in p for p in pages) >= 5 and any("d05-view" in p for p in pages)
     for name in ("eval/dynamics_d1/report.json", "eval/dynamics_d1/freeze.json", "eval/router/report.json", "src/router/env.py",
                  "eval/dynamics_d05/freeze.json", "eval/outcome_ledger/seed.jsonl",
                  "data/exports/forge_v0_2_5_1_behavioral_hardening/episodes.jsonl"):

@@ -91,9 +91,10 @@ def test_the_check_without_inputs_notices_a_changed_page(monkeypatch, tmp_path):
     section = next(k for k in ("scoreboard", "regime", "hawkes") if k in changed)
     changed[section] = {"changed": 1}
     changed["evidence"]["files"] = {}
+    changed["claim_flags"] = dict.fromkeys(changed["claim_flags"], True)
     monkeypatch.setattr(exporter, "committed", lambda: (path, json.dumps(changed).encode()))
     said = " ".join(exporter.check_frozen())
-    for part in (f"section {section} differs", "does not hash to its name", "does not pin", "other source files"):
+    for part in (f"section {section} differs", "does not hash to its name", "does not pin", "other source files", "every claim flag false", "export_sha256"):
         assert part in said
 
 
