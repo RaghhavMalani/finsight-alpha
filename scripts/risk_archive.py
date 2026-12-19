@@ -1,11 +1,11 @@
 """Narrow two-kind risk extension; old manifest subsets remain frozen."""
-from collections import Counter
 from pathlib import Path
 import re
 from urllib.parse import urlsplit, parse_qs, urlencode
 from src.risk_manager.contracts import decode, digest, clock
 from src.risk_manager.evidence import freeze_inventory
 from src.risk_manager.reducer import lifecycle_history,checked_lifecycle_ids
+from src.risk_manager.retention import check_retained
 from src.risk_manager.publication import read_artifact,source_observation,validate_observation_sources
 
 IDENTITY = re.compile(r"risk:(state|sweep):[a-f0-9]{64}")
@@ -199,10 +199,10 @@ def verify_graph(values, expected_origins):
             lifecycle(issue)
             checked_lifecycle_ids(issue,full_history)
             source_observation(issue,value)
-        origins = [origin for issue in state["issues"] for origin in issue["origin_records"]
-                   if origin["source"] != "phase2-fixture"]
-        if Counter(digest(o) for o in origins) != Counter(digest(o) for o in (expected_origins[payload["fingerprint"]] if isinstance(expected_origins,dict) else expected_origins)):
-            raise ValueError("Data origin evidence lost, duplicated or rewritten")
+        check_retained([issue for issue in state["issues"] if issue["origin_records"]
+                        and issue["origin_records"][0]["source"] != "phase2-fixture"],
+                       expected_origins[payload["fingerprint"]] if isinstance(expected_origins,dict) else expected_origins,
+                       lambda issue: observations_by_id[issue["last_observation_id"]][0]["assertions"][0]["value"])
     if used_states != set(states):
         raise ValueError("Unreferenced risk state in public namespace")
     return True
