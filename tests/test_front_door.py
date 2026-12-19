@@ -5,6 +5,7 @@ import json
 import re
 import subprocess
 import sys
+import tomllib
 from hashlib import sha256
 from pathlib import Path
 
@@ -15,6 +16,7 @@ import pytest
 from finsight import __main__ as cli
 from finsight import evidence, verify
 from finsight.grade import InputError, grade, read_trials, render
+from src.dynamics_d05.spec import LIBRARIES
 
 ROOT = Path(__file__).resolve().parents[1]
 EXAMPLE = ROOT / "examples" / "synthetic_trials.csv"
@@ -223,6 +225,13 @@ def test_local_links_in_the_front_documents_resolve():
 def test_every_dependency_is_pinned():
     pinned = {re.sub(r"[-_.]+", "-", line.split("==")[0]).lower() for line in (ROOT / "constraints.txt").read_text().splitlines()
               if "==" in line}
-    text = (ROOT / "pyproject.toml").read_text(encoding="utf-8").split("dependencies = [")[1].split("]")[0]
-    wanted = {re.split(r"[<>=\[]", n)[0].lower() for n in re.findall(r'"([^"]+)"', text)}
+    project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+    extras = project["optional-dependencies"]
+    wanted = {re.split(r"[<>=\[]", n)[0].lower() for n in [*project["dependencies"], *extras["mcp"], *extras["research"]]}
     assert wanted <= pinned, wanted - pinned
+    assert set(LIBRARIES) <= wanted  # the tournament's checks read the versions of these
+
+
+def test_a_missing_package_is_explained(monkeypatch, capsys):
+    monkeypatch.setattr(verify, "verify", lambda: [{"shows": "x", "check": "y", "seconds": 0, "passed": False, "said": "PackageNotFoundError: z"}])
+    assert verify.main([]) == 1 and "[research]" in capsys.readouterr().out

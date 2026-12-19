@@ -24,7 +24,7 @@ python -m finsight watch live.csv --worst-loss 0.10   # is this live strategy re
 
 ## What the trading-firm review found
 - **Nobody could check or use it quickly.** Fixed with the three commands above and a shorter README. The old one is in `docs/project-history.md`.
-- **CI installed whatever versions were newest.** It now uses `constraints.txt`, and one job does only what the README says, on Linux and Windows.
+- **CI installed whatever versions were newest.** It now uses `constraints.txt`, and one job does only what the README says, on Linux and Windows. On its first run that job found two packages the project had never declared.
 - **The grader is strict.** It refused all 200 searches without an edge. It also refused a true Sharpe ratio of 1 in 95 of 100 searches with 40 tries and five years of data. The README says so.
 - **Still missing for a real desk:** intraday data, bid-ask spreads and volumes. Without them, costs and capacity cannot be measured. That needs a paid data source.
 

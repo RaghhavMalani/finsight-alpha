@@ -90,7 +90,7 @@ def main(argv: list[str]) -> int:
     p.add_argument("--json", metavar="FILE", help="also write the results here")
     a = p.parse_args(argv)
     if not (ROOT / "scripts").is_dir():
-        print("verify needs a checkout of the repository: clone it and install with pip install -e .")
+        print('verify needs a checkout of the repository: clone it and install with pip install -e ".[research]"')
         return 2
     started = time.perf_counter()
     rows = verify()
@@ -98,6 +98,8 @@ def main(argv: list[str]) -> int:
         print(f"  {'ok  ' if r['passed'] else 'FAIL'}  {r['seconds']:5.1f}s  {r['shows']}")
         if not r["passed"]:
             print(f"                {r['check']}: {(r['said'].splitlines() or ['no output'])[-1]}")
+            if "PackageNotFoundError" in r["said"] or "ModuleNotFoundError" in r["said"]:
+                print('                A package is missing: pip install -e ".[research]" -c constraints.txt')
     failed = sum(not r["passed"] for r in rows)
     print(f"\n{len(rows) - failed} of {len(rows)} checks passed in {time.perf_counter() - started:.0f}s.")
     print("This shows that the published numbers follow from the committed files. It is not evidence that any strategy makes money.")

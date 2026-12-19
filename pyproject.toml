@@ -38,6 +38,8 @@ dependencies = [
 
 [project.optional-dependencies]
 mcp = ["mcp>=1.28,<2"]
+# The tournament models (src/dynamics_d05). Kept out of the core install, which the web API uses.
+research = ["lightgbm==4.7.0", "pysindy==2.1.0"]
 
 [project.scripts]
 finsight = "finsight.__main__:main"
