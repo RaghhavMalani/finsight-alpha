@@ -1,0 +1,48 @@
+.d1-h4 {
+  margin: 20px 0 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.d05-root td[data-best] {
+  color: var(--d05-text);
+  font-weight: 600;
+}
+.d05-root [data-testid="d1-equation-table"] td:not([data-best]) {
+  color: var(--d05-muted);
+}
+.d1-missing {
+  display: grid;
+  gap: 6px;
+}
+.d1-grid {
+  border-collapse: separate;
+  border-spacing: 2px;
+  font-size: 11px;
+}
+.d1-grid caption {
+  caption-side: bottom;
+  text-align: left;
+}
+.d1-grid th {
+  padding: 2px 6px;
+  color: var(--d05-muted);
+  font-weight: 500;
+  text-align: left;
+}
+.d1-grid td {
+  width: 44px;
+  height: 22px;
+  min-width: 34px;
+  background: #11181d;
+}
+.d1-grid td[aria-label] {
+  background: none;
+}
+.d1-grid td span {
+  display: block;
+  height: 100%;
+  background: var(--d05-blue);
+}
+[data-d1-root] .d05-stack {
+  margin-top: 14px;
+}
