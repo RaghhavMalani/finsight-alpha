@@ -1,35 +1,42 @@
-# Wake-up report — 19 Dec 2026
+# Wake-up report — 20 Dec 2026
 
-## The two things you asked
-- **Vercel:** https://finsight-alpha-web.vercel.app loads for a logged-out visitor. It shows D0.5 with its exploratory label and near-threshold note.
-- **MP4 demo:** `docs/demo/finsight-forge-demo.mp4` (162 s, 1280×720, H.264, 29 MB). It now includes the D0.5 scoreboard and physics lab. The WebM is gone.
+Your queue is done, U7 to U14, with U10 left as a dry run. After it I reviewed the whole product as a trading firm would, and fixed what that turned up.
 
-## Merged since the last report (25 Nov)
-- **#47 to #55** The first demo video, provenance on nine routes, the new Forge UI, and D0.5 from preregistration to freeze.
-- **#56** F5 D0.5 scoreboard and physics lab, salvaged from the stopped sub-agent.
-- **#57** `dynamics-d0.5.1`: French size and HiTec portfolios under registered keys. D0.5 is untouched and still exploratory.
-- **#59** U8 world forks: fork tree, diffs and "does the thesis survive?" on `/worlds`.
-- **#58** U7 verifier network: eight statistical verifiers and a provenance check, plus a ledger that counts every trial. It trusts what it is told: a runner that records false losses is not detected.
+## Try these first
+```bash
+python -m finsight verify             # does every published number follow from the files? Half a minute, offline
+python -m finsight grade trials.csv   # is this backtest better than luck, counting every try?
+python -m finsight watch live.csv --worst-loss 0.10   # is this live strategy real? Look every day
+```
 
-## #58: was the code or the test wrong?
-- **The `family` errors:** the tests were out of date. The ledger does need to know who ran a search.
-- **`test_baseline_dominance`:** the test was right that misaligned losses must be refused. The ledger now refuses them when they are recorded.
-- **`test_spa_approves_only_the_best_tried_model`:** the test was right that a noise model beside a real one must fail. SPA cannot say that about a single model, so each claim's own corrected comparison now does.
-- Five review rounds found deeper faults, all fixed. The last: a producer who watched results come in could stop at a lucky moment. The same trick now gets noise through 1 to 4% of the time, against a 5% limit (6 to 7% when losses are very skewed).
+## Merged
+| | What | Worth knowing |
+| --- | --- | --- |
+| #58, #59 | U7 verifier network, U8 world forks | |
+| #61 | U9 outcome ledger | Holds the 16 D0.5 predictions |
+| #62 | U11 MCP server | **I merged this one while CI was red.** It was fixed next, and a script now refuses a merge unless every check passed |
+| #63 | U12, D1 to D4 | Heston beats a normal curve (p 0.019). Nothing else held up |
+| #64 | U13 router | The learned router failed, 0 of 12, so it is not used |
+| #65 | U14 tail risk | The textbook forecast broke 300 times where 206 were expected. The Risk state no longer fills up |
+| #66 | U15 breaking points, U16 look-ahead probe | Ideas 1 and 4 from `docs/ideas.md` |
+| #67 | U17 front door | `verify`, `grade`, pinned versions, a README of one page |
+| this one | U18 `watch` | Idea 2 |
 
-## Next, one PR at a time
-- Built and waiting their turn: U9 outcome ledger, U11 MCP server, U12 dynamics, U13 router, U14 risk depth. U10 stays a labelled dry run.
-- **U12 ran once, as registered.** Heston densities beat a normal curve on US market returns (corrected p 0.019). The jump models, the early-warning signal, the information-flow links and all nine discovered equations did not hold up.
-- **U13's learned router failed,** and the usual offline estimate said it would do well. It is not used.
-- **U14, still in progress:** the Risk state was filling towards a limit of 100 source records per issue (6 to 19 in 13 days). The fix keeps the newest 30 and checks the rest against the sealed source.
-- `docs/ideas.md` arrives with U9.
+## What the trading-firm review found
+- **Nobody could check or use it quickly.** Fixed with the three commands above and a shorter README. The old one is in `docs/project-history.md`.
+- **CI installed whatever versions were newest.** It now uses `constraints.txt`, and one job does only what the README says, on Linux and Windows.
+- **The grader is strict.** It refused all 200 searches without an edge. It also refused a true Sharpe ratio of 1 in 95 of 100 searches with 40 tries and five years of data. The README says so.
+- **Still missing for a real desk:** intraday data, bid-ask spreads and volumes. Without them, costs and capacity cannot be measured. That needs a paid data source.
 
 ## Needs you (≤5)
-- **`FINSIGHT_SEC_CONTACT` is unset.** SEC EDGAR returns 403, so fundamentals use a labelled fixture.
-- **Spend cap is $0.** U10 stays a dry run until you set one.
+1. **Choose a licence.** The repository has none, so no firm may legally use the code. Apache-2.0 is the usual choice if you want companies to adopt it.
+2. **`FINSIGHT_SEC_CONTACT` is unset.** SEC EDGAR returns 403, so fundamentals use a labelled fixture.
+3. **The spend cap is $0.** U10 stays a dry run until you set one.
 
-## Known local failure
-- `test_forge_sandbox` fails its memory-limit check on this PC when run from a virtual environment, on `main` as well. The check watches the venv launcher, not the Python process it starts. It passes with the system Python and in CI.
+## Known problems
+- `test_forge_sandbox` fails its memory check on this PC from a virtual environment, on `main` as well. It passes in CI. It failed there once without a known cause; the file it tests is frozen.
+- `scripts/verify_engine_certification.py` reports `SOURCE_DRIFT`. That old certificate covers v0.2.4, and files around it have changed since.
 
-## Spend
-- Model API: $0 of $0.
+## Checked
+- The Vercel site loads for a logged-out visitor. The MP4 demo is at `docs/demo/finsight-forge-demo.mp4`. It predates U7 and later.
+- D0.5 is untouched and still exploratory. Every claim flag is false. Model spend: $0.

@@ -4,15 +4,17 @@ Ranked by how much each one adds over what is already here, and how soon it can 
 
 | # | Idea | Why it matters here | Builds on | Status |
 |---|---|---|---|---|
-| 1 | **Breaking point**: the smallest declared shock that flips a thesis | "Fragile" becomes a number: "this thesis breaks when NVDA falls x%". It also gives a map of which assumption breaks it first. | U8 forks | Next to build |
-| 2 | **Look-any-time evidence** (e-values) | D0.5 waits until 2028 for one look at p ≈ 0.05. An e-process can be checked every day and still keeps its error rate. | U9 ledger, U7 verifiers | Next to build |
-| 3 | **Claim linter**: paste any paragraph, and every number in it is traced to an artifact or marked untraced | Most AI finance text cannot be checked. This works on text from any model, with no model in the loop. | U2 provenance, U11 MCP | Planned with U11 |
-| 4 | **Lookahead fuzzer**: scramble everything after the as-of time and require the same answer | It catches leaks by experiment, not by review. It works on any thesis, factor or feature function. | MarketWorld | Planned with idea 1 |
+| 1 | **Breaking point**: the smallest declared shock that flips a thesis | "Fragile" becomes a number: "this thesis breaks when NVDA falls x%". It also gives a map of which assumption breaks it first. | U8 forks | Built (U15), on `/worlds` |
+| 2 | **Look-any-time evidence** (e-values) | D0.5 waits until 2028 for one look at p ≈ 0.05. An e-process can be checked every day and still keeps its error rate. | U9 ledger, U7 verifiers | Built for live strategies (U18): `finsight watch`. Not applied to D0.5 |
+| 3 | **Claim linter**: paste any paragraph, and every number in it is traced to an artifact or marked untraced | Most AI finance text cannot be checked. This works on text from any model, with no model in the loop. | U2 provenance, U11 MCP | Built (U11): `lint_claim` |
+| 4 | **Lookahead fuzzer**: scramble everything after the as-of time and require the same answer | It catches leaks by experiment, not by review. It works on any thesis, factor or feature function. | MarketWorld | Built (U16): `src/leakcheck` |
 | 5 | **Null twin**: beside each result, the same pipeline run on data with the signal destroyed | A reader sees how good a result looks when nothing is there. | U7, D0.5 | Not started |
 | 6 | **Lifetime alpha account**: every test the project has ever run spends from one error budget | U7 corrects within a family. Nothing yet corrects across months of research. | U7 registry | Not started |
 | 7 | **Graveyard**: a public page of rejected hypotheses with the reason each one died | Research tools show winners. The rejected list is the better evidence of care. | U7, U9 | Not started |
-| 8 | **Claim certificate**: one file that lets a stranger re-check a claim offline | Holds the hashes, ledger head, code version and a short check script. Trust stops depending on this site. | U2, U9 | Not started |
+| 8 | **Claim certificate**: one file that lets a stranger re-check a claim offline | Holds the hashes, ledger head, code version and a short check script. Trust stops depending on this site. | U2, U9 | Half built (U17): `finsight verify` checks everything from a clone. One file per claim is still to do |
 | 9 | **Disagreement map**: where the models disagree most, and whether disagreement predicted error | It uses model spread as information instead of averaging it away. | D0.5, U9 | Needs per-origin losses |
+| 10 | **Grade at the desk's door**: run `finsight grade` as a required check on a firm's own research repository, with the count of tries read from its run history | The count of tries is the one number people forget or understate. | U7, U17 | Not started |
+| 11 | **Costs from real quotes**: spreads, depth and capacity for every published signal | It is the first question a trading firm asks, and this project cannot answer it yet. | U14 | Needs a paid intraday source |
 
 ## Notes on the top four
 

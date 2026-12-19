@@ -62,7 +62,7 @@ def watch(x: np.ndarray, *, worst_loss: float, promised: float | None = None, be
     if not 0 < worst_loss <= 1:
         raise InputError("--worst-loss must be above 0 and at most 1: 0.10 is a loss of 10% in one period")
     if type(watched) is not int or watched < 1 or not 0 < per_year < math.inf or not 0 < alpha < 1:
-        raise InputError("--watched must be a whole number from 1, and --per-year above 0")
+        raise InputError("--watched must be a whole number from 1, and --per-year above 0 and finite")
     if (promised is None) != (best_gain is None):
         raise InputError("--promised and --best-gain go together")
     _within(x, -worst_loss, "lost more than the worst loss")
@@ -75,7 +75,7 @@ def watch(x: np.ndarray, *, worst_loss: float, promised: float | None = None, be
         if target >= limit:
             raise InputError("--promised must need less per period than --best-gain")
         _within(-x, -best_gain, "gained more than the best gain")
-        decay = {"promised_per_year": promised, "best_gain": best_gain, 
+        decay = {"promised_per_year": promised, "best_gain": best_gain,
                  **_bet(target - np.log1p(x), limit - target, needed)}
     verdict = "BELOW_PROMISE" if decay and decay["reached_at"] else "EDGE_SHOWN" if edge["reached_at"] else "KEEP_WATCHING"
     return {"verdict": verdict, "periods": len(x), "watched": watched, "worst_loss": worst_loss, "edge": edge, "decay": decay}
