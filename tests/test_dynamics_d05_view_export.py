@@ -84,6 +84,19 @@ def test_model_sections_recompute_from_the_frozen_files():
         assert view[key] == section, key
 
 
+def test_the_check_without_inputs_notices_a_changed_page(monkeypatch, tmp_path):
+    assert exporter.check_frozen() == []
+    path, body, view = _committed()
+    changed = json.loads(body)
+    section = next(k for k in ("scoreboard", "regime", "hawkes") if k in changed)
+    changed[section] = {"changed": 1}
+    changed["evidence"]["files"] = {}
+    monkeypatch.setattr(exporter, "committed", lambda: (path, json.dumps(changed).encode()))
+    said = " ".join(exporter.check_frozen())
+    for part in (f"section {section} differs", "does not hash to its name", "does not pin", "other source files"):
+        assert part in said
+
+
 def test_honesty_invariants():
     _, body, view = _committed()
     assert view["status"]["label"] == "EXPLORATORY"

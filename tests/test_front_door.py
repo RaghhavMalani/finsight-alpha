@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import subprocess
 import sys
@@ -230,6 +231,16 @@ def test_every_dependency_is_pinned():
     wanted = {re.split(r"[<>=\[]", n)[0].lower() for n in [*project["dependencies"], *extras["mcp"], *extras["research"]]}
     assert wanted <= pinned, wanted - pinned
     assert set(LIBRARIES) <= wanted  # the tournament's checks read the versions of these
+
+
+def test_verify_needs_nothing_from_this_computer(monkeypatch, tmp_path):
+    """On a stranger's computer there are no licensed prices in the home folder."""
+    for name in ("HOME", "USERPROFILE"):
+        monkeypatch.setenv(name, str(tmp_path))
+    for name in [n for n in os.environ if n.startswith("FINSIGHT_")]:
+        monkeypatch.delenv(name)
+    assert [r["check"] + ": " + r["said"] for r in verify.verify() if not r["passed"]] == []
+    assert not list(tmp_path.iterdir())
 
 
 def test_a_missing_package_is_explained(monkeypatch, capsys):

@@ -29,7 +29,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CHECKS: tuple[tuple[str, str], ...] = (
     ("verify_dynamics_d0_5.py", "Volatility tournament: selections, the Holm correction and verdicts, worked out again"),
     ("verify_dynamics_d0_5_1.py", "The two added US series: labels, correction, licences and the families not chosen"),
-    ("export_dynamics_d05_view.py --check", "The tournament page shows the frozen numbers"),
+    ("export_dynamics_d05_view.py --check-frozen", "The tournament page shows the frozen scores, labels and models"),
     ("export_dynamics_d1_view.py --check", "The D1 to D4 page shows its frozen numbers"),
     ("export_router_view.py --check", "The router page shows the corrected report"),
     ("export_outcome_ledger_view.py --check", "The outcome ledger page shows the recorded predictions"),

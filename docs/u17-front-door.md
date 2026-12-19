@@ -9,6 +9,7 @@ It runs the checks CI runs, on the committed files, four at a time. It is offlin
 It shows that the published numbers follow from the committed files. Three limits:
 
 - **It does not refit the models.** The p-values of the tournament come from the losses of each forecast, which were not published. `verify` takes those p-values as recorded and works out everything after them: the Holm correction, the labels and the selections.
+- **The charts drawn from prices are checked by hash only:** the phase portraits, landscapes and densities of the tournament page.
 - **D1 to D4 and the router are checked by hash and against their web pages,** not computed again.
 - **A hash check sees a changed file.** `finsight/evidence.json` holds the hashes, and `finsight/evidence.py` lists what it covers. Shared helper code outside that list is covered by the tests only. Someone who changes a file and its hash together is caught only by the Git history.
 
