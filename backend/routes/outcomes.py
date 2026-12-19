@@ -1,7 +1,8 @@
 """Outcome Ledger: read-only predictions, resolutions and reliability by component.
 
-Serves the live ledger while the live spine runs, and the committed seed otherwise. There is no
-write route: only the harness records predictions and only the resolver records outcomes.
+Serves the live ledger while the live spine runs, and the committed seed otherwise. A live ledger
+that cannot be read is a 503, never a quiet return to the seed. There is
+no write route: only the harness records predictions and only the resolver records outcomes.
 """
 
 from __future__ import annotations
@@ -18,8 +19,10 @@ router = APIRouter(prefix="/outcomes", tags=["outcomes"])
 
 def _store() -> tuple[PredictionStore, str]:
     service = runtime.get_service()
-    if service is not None and service.outcomes is not None:
-        return service.outcomes, "live"
+    if service is not None and service.outcome_status["state"] != "NOT_RUNNING":
+        if (live := service.outcomes) is None:
+            raise HTTPException(503, f"outcome ledger unavailable: {service.outcome_status.get('reason', 'not open')}")
+        return live, "live"
     if not runtime.OUTCOME_SEED.is_file():
         raise HTTPException(503, "outcome ledger unavailable: the committed seed is absent")
     try:

@@ -52,7 +52,8 @@
 .learn-tabs button {
   border: 1px solid var(--ag-line-2);
   border-radius: 6px;
-  padding: 4px 10px;
+  padding: 6px 12px;
+  min-height: 36px;
   color: var(--ag-muted);
 }
 .learn-tabs button[aria-pressed="true"] {
@@ -64,4 +65,57 @@
 }
 .agents-table tr[data-selected="true"] th {
   box-shadow: inset 2px 0 0 var(--ag-amber);
+}
+.learn-lead {
+  display: grid;
+  gap: 8px;
+  max-width: 76ch;
+  padding: 16px;
+}
+.learn-state {
+  font-size: 18px;
+  font-weight: 600;
+}
+.learn-series {
+  border-top: 1px solid var(--ag-line);
+  padding: 14px 16px 4px;
+}
+.learn-series h3 {
+  font-weight: 600;
+}
+.learn-series > p {
+  max-width: 76ch;
+  margin: 4px 0 8px;
+  font-size: 12.5px;
+}
+.agents-table.learn-open {
+  min-width: 0;
+}
+.agents-table.learn-open th,
+.agents-table.learn-open td {
+  padding: 7px 14px 7px 0;
+  overflow-wrap: anywhere;
+}
+.agents-table.learn-open td:last-child {
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+.agents-table.learn-pinned th button {
+  text-align: left;
+}
+.learn-synthetic > * {
+  border-style: dashed;
+}
+.agents-table.learn-pinned th:first-child {
+  position: sticky;
+  left: 0;
+  background: var(--ag-panel, var(--ag-bg));
+}
+.agents-table.learn-pinned tr[data-selected="true"] th:first-child {
+  background: var(--ag-raised);
+}
+@media (max-width: 640px) {
+  .learn-tabs button {
+    min-height: 44px;
+  }
 }

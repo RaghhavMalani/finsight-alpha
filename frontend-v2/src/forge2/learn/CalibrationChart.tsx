@@ -13,10 +13,12 @@ export function CalibrationChart({
   load,
   component,
   ptr,
+  synthetic,
 }: {
   load: LearnSource;
   component: Component;
   ptr: string;
+  synthetic: boolean;
 }) {
   const filled = component.curve.flatMap((b, i) =>
     b.mean_p !== null && b.observed !== null && b.observed_ci95
@@ -29,7 +31,7 @@ export function CalibrationChart({
       viewBox={`0 0 ${W} ${H}`}
       className="learn-chart"
       role="img"
-      aria-label={`Calibration of ${component.component}: observed frequency against forecast probability. The table beside it holds the same values.`}
+      aria-label={`${synthetic ? "Synthetic example. " : ""}Calibration of ${component.component}: observed frequency against forecast probability. The table beside it holds the same values.`}
       data-testid="calibration-chart"
       data-points={filled.length}
     >
@@ -47,6 +49,11 @@ export function CalibrationChart({
           </g>
         ))}
       </g>
+      {synthetic && (
+        <text x={x(0) + 8} y={y(1) + 16} className="learn-axis-title">
+          SYNTHETIC
+        </text>
+      )}
       <text x={x(0.5)} y={H - 6} textAnchor="middle" className="learn-axis-title">
         forecast probability
       </text>
