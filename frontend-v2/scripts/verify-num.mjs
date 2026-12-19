@@ -295,6 +295,7 @@ try {
     { name: "D1", ts: "dynamics1/d1-pin.generated.ts", needs: "/dynamics" },
     { name: "world-fork", ts: "forge2/worlds/worlds-pin.generated.ts", needs: "/worlds" },
     { name: "learn", ts: "forge2/learn/learn-pin.generated.ts", needs: "/learn" },
+    { name: "router", ts: "forge2/learn/router-pin.generated.ts", needs: "/learn" },
   ].map((pin) => {
     const text = readFileSync(fileURLToPath(new URL(`../src/${pin.ts}`, import.meta.url)), "utf8");
     const stem = /file:\s*"([^"]+)"/
