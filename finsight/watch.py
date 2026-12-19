@@ -1,18 +1,18 @@
 """Watch a live strategy, and look as often as you like.
 
     python -m finsight watch live.csv --worst-loss 0.10
-    python -m finsight watch live.csv --worst-loss 0.10 --expected-sharpe 1.5 --best-gain 0.10
+    python -m finsight watch live.csv --worst-loss 0.10 --promised 0.15 --best-gain 0.10
 
-``live.csv`` holds the returns since you fixed the rule, as decimals, with one column (and dates, if you
-like). Returns you used to choose the rule do not belong here: ``finsight grade`` is for those.
+``live.csv`` holds the returns since you fixed the rule, as decimals, after costs and above cash, in one
+column (and dates, if you like). Returns you used to choose the rule do not belong here: ``finsight grade`` is for those.
 
 An ordinary test allows one look, planned in advance. Check it every day and stop at a good moment, and it
 will call luck an edge far more often than it says. This one is a bet instead. It starts with 1 and stakes
-part of it each day on the strategy, using only earlier days to choose how much. If the strategy has no
-edge, no way of betting grows the stake on average, so it ever reaches 20 with a chance of at most 1 in 20,
-however often you look and whenever you stop.
+part of it each day on the strategy, using only earlier days to choose how much. If no day has a positive
+expected return, given the days before it, then the bet cannot grow on average, and it ever reaches 20 with
+a chance of at most 1 in 20, however often you look and whenever you stop.
 
-With --expected-sharpe, a second bet runs the other way: that the strategy earns less than it promised.
+With --promised, a second bet runs the other way: that the strategy earns less than that return a year.
 """
 
 from __future__ import annotations
@@ -24,6 +24,7 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
+from scipy.stats import invgauss
 
 from .grade import InputError, read_trials
 
@@ -41,7 +42,7 @@ def evidence(x: np.ndarray, worst: float) -> np.ndarray:
     mean = np.r_[0.0, np.cumsum(x)[:-1]] / n
     square = (PRIOR_DAYS * (worst / 10) ** 2 + np.r_[0.0, np.cumsum(x ** 2)[:-1]]) / n
     stake = np.clip(mean / square, 0.0, MAX_STAKE / worst)
-    return np.exp(np.cumsum(np.log1p(stake * x)))
+    return np.exp(np.minimum(np.cumsum(np.log1p(stake * x)), 690.0))  # stop short of overflow
 
 
 def _bet(x: np.ndarray, worst: float, needed: float) -> dict[str, Any]:
@@ -51,7 +52,7 @@ def _bet(x: np.ndarray, worst: float, needed: float) -> dict[str, Any]:
             "reached_at": int(reached[0]) + 1 if len(reached) else None}
 
 
-def watch(x: np.ndarray, *, worst_loss: float, expected_sharpe: float | None = None, best_gain: float | None = None,
+def watch(x: np.ndarray, *, worst_loss: float, promised: float | None = None, best_gain: float | None = None,
           watched: int = 1, per_year: float = 252, alpha: float = 0.05) -> dict[str, Any]:
     """Both bets on one return series. ``watched`` strategies share ``alpha`` between them."""
     x = np.asarray(x, float)
@@ -61,34 +62,34 @@ def watch(x: np.ndarray, *, worst_loss: float, expected_sharpe: float | None = N
         raise InputError("--worst-loss must be above 0 and at most 1: 0.10 is a loss of 10% in one period")
     if type(watched) is not int or watched < 1 or not per_year > 0 or not 0 < alpha < 1:
         raise InputError("--watched must be a whole number from 1, and --per-year above 0")
-    if (x < -worst_loss).any():
-        raise InputError(f"period {int(np.argmax(x < -worst_loss)) + 1} lost more than the worst loss you declared, so the bet proves "
-                         "nothing. Declare the limit before you start, and choose one that cannot be passed")
+    if (promised is None) != (best_gain is None):
+        raise InputError("--promised and --best-gain go together")
+    _within(x, -worst_loss, "lost more than the worst loss")
     needed = watched / alpha
-    out: dict[str, Any] = {"periods": len(x), "watched": watched, "edge": _bet(x, worst_loss, needed), "decay": None}
-    if expected_sharpe is not None:
-        if not expected_sharpe > 0 or best_gain is None or not best_gain > 0:
-            raise InputError("--expected-sharpe must be above 0, and needs --best-gain, the largest gain possible in one period")
-        if (x > best_gain).any():
-            raise InputError(f"period {int(np.argmax(x > best_gain)) + 1} gained more than the best gain you declared, so the bet proves nothing")
-        out["decay"] = {"expected_sharpe": expected_sharpe, **_decay(x, expected_sharpe / math.sqrt(per_year), best_gain, needed)}
-    edge, decay = out["edge"]["reached_at"], (out["decay"] or {}).get("reached_at")
-    out["verdict"] = "BELOW_PROMISE" if decay else "EDGE_SHOWN" if edge else "KEEP_WATCHING"
-    return out
+    edge, decay = _bet(x, worst_loss, needed), None
+    if promised is not None and best_gain is not None:
+        daily = promised / per_year
+        if not 0 < daily < best_gain:
+            raise InputError("--promised must be above 0, and less per period than --best-gain")
+        _within(-x, -best_gain, "gained more than the best gain")
+        decay = {"promised_per_year": promised, "best_gain": best_gain, **_bet(daily - x, best_gain - daily, needed)}
+    verdict = "BELOW_PROMISE" if decay and decay["reached_at"] else "EDGE_SHOWN" if edge["reached_at"] else "KEEP_WATCHING"
+    return {"verdict": verdict, "periods": len(x), "watched": watched, "worst_loss": worst_loss, "edge": edge, "decay": decay}
 
 
-def _decay(x: np.ndarray, promised: float, best: float, needed: float) -> dict[str, Any]:
-    """Evidence that the mean is below ``promised`` standard deviations. The spread comes from earlier periods only."""
-    square = np.r_[0.0, np.cumsum(x ** 2)[:-1]]
-    n = np.arange(len(x))
-    ready = n >= PRIOR_DAYS
-    target = np.where(ready, promised * np.sqrt(square / np.maximum(n, 1)), 0.0)
-    return _bet((target - x)[ready], best, needed) if ready.any() else {"now": 1.0, "highest": 1.0, "needed": needed, "reached_at": None}
+def _within(x: np.ndarray, floor: float, what: str) -> None:
+    if (x < floor).any():
+        raise InputError(f"period {int(np.argmax(x < floor)) + 1} {what} you declared, so the bet proves nothing. "
+                         "Declare the limit before you start, and choose one that cannot be passed")
 
 
-def typical_wait(sharpe: float, needed: float = 20) -> float:
-    """Years until a perfectly sized bet on a true Sharpe ratio reaches ``needed``: log(needed) over its growth, S^2 / 2."""
-    return 2 * math.log(needed) / sharpe ** 2
+def median_wait(sharpe: float, needed: float = 20) -> float:
+    """Years until the ideal bet on a true Sharpe ratio reaches ``needed``, in half of all cases.
+
+    The log of that bet drifts at S^2 / 2 a year with a spread of S, so the wait is inverse Gaussian.
+    """
+    b = math.log(needed)
+    return float(invgauss.median(2 / b, scale=b ** 2 / sharpe ** 2))
 
 
 SAYS = {
@@ -104,9 +105,12 @@ def render(w: dict[str, Any], name: str) -> str:
         if bet:
             when = f"reached in period {bet['reached_at']}" if bet["reached_at"] else "not reached"
             lines.append(f"  {label:<28} evidence now {bet['now']:.2f}, highest {bet['highest']:.2f}, needs {bet['needed']:.0f}: {when}")
-    lines += ["", f"{w['verdict']}: {SAYS[w['verdict']]}.",
-              f"At best, a true Sharpe ratio of 1 takes about {typical_wait(1, w['edge']['needed']):.0f} years to show, "
-              f"2 takes {typical_wait(2, w['edge']['needed']):.1f}, 3 takes {typical_wait(3, w['edge']['needed']):.1f}."]
+    limits = f"no period could lose more than {w['worst_loss']:.0%}"
+    if w["decay"]:
+        limits += f" or gain more than {w['decay']['best_gain']:.0%}"
+    wait = [median_wait(r, w["edge"]["needed"]) for r in (1, 2, 3)]
+    lines += ["", f"{w['verdict']}: {SAYS[w['verdict']]}.", f"This holds only if {limits}.",
+              f"Even the ideal bet has a median wait of {wait[0]:.1f} years for a true Sharpe ratio of 1, {wait[1]:.1f} for 2 and {wait[2]:.1f} for 3."]
     return "\n".join(lines)
 
 
@@ -115,8 +119,8 @@ def main(argv: list[str]) -> int:
     p.add_argument("csv")
     p.add_argument("--worst-loss", type=float, required=True, metavar="SHARE",
                    help="the largest loss possible in one period (0.10 is 10%%), fixed before you start")
-    p.add_argument("--expected-sharpe", type=float, metavar="S", help="the Sharpe ratio a year that was promised")
-    p.add_argument("--best-gain", type=float, metavar="SHARE", help="the largest gain possible in one period, for --expected-sharpe")
+    p.add_argument("--promised", type=float, metavar="SHARE", help="the return a year that was promised (0.15 is 15%%)")
+    p.add_argument("--best-gain", type=float, metavar="SHARE", help="the largest gain possible in one period, for --promised")
     p.add_argument("--watched", type=int, default=1, metavar="N", help="how many strategies you watch this way, counting this one")
     p.add_argument("--per-year", type=float, default=252, metavar="N", help="periods in a year (default 252, daily)")
     p.add_argument("--json", metavar="FILE", help="also write the result here")
@@ -125,12 +129,12 @@ def main(argv: list[str]) -> int:
         table = read_trials(a.csv, fewest=1)
         if len(table.columns) != 1:
             raise InputError(f"watch reads one strategy, and the file has {len(table.columns)} columns")
-        w = watch(table.iloc[:, 0].to_numpy(float), worst_loss=a.worst_loss, expected_sharpe=a.expected_sharpe, best_gain=a.best_gain,
+        w = watch(table.iloc[:, 0].to_numpy(float), worst_loss=a.worst_loss, promised=a.promised, best_gain=a.best_gain,
                   watched=a.watched, per_year=a.per_year)
-    except InputError as error:
+        if a.json:
+            Path(a.json).write_text(json.dumps(w, indent=1, allow_nan=False) + "\n", encoding="utf-8")
+    except (InputError, OSError) as error:
         print(f"cannot watch: {error}")
         return 2
-    if a.json:
-        Path(a.json).write_text(json.dumps(w, indent=1) + "\n", encoding="utf-8")
     print(render(w, table.columns[0]))
     return {"EDGE_SHOWN": 0, "BELOW_PROMISE": 1, "KEEP_WATCHING": 3}[w["verdict"]]

@@ -2,14 +2,14 @@
 
 ```bash
 python -m finsight watch live.csv --worst-loss 0.10
-python -m finsight watch live.csv --worst-loss 0.10 --expected-sharpe 2 --best-gain 0.10
+python -m finsight watch live.csv --worst-loss 0.10 --promised 0.15 --best-gain 0.10
 ```
 
 **The problem.** An ordinary test allows one look, planned in advance. A trading desk looks every day. Looked at daily for ten years, the usual 5% test calls a strategy without any edge real 41% of the time.
 
-**The answer.** A bet against luck. It starts at 1 and each day stakes a part of itself on the strategy, choosing how much from earlier days only. Without an edge, no way of betting makes the stake grow on average. So the chance that it ever reaches 20 is at most 1 in 20, however often you look and whenever you stop (Ville's inequality). This is an *e-process*: known in statistics, rare in trading tools.
+**The answer.** A bet against luck. It starts at 1 and each day stakes a part of itself on the strategy, choosing how much from earlier days only. If no day has a positive expected return, the bet cannot grow on average. So the chance that it ever reaches 20 is at most 1 in 20, however often you look and whenever you stop (Ville's inequality). This is an *e-process*: known in statistics, rare in trading tools.
 
-A second bet runs the other way: that the strategy earns less than the Sharpe ratio it promised.
+A second bet runs the other way: that the strategy earns less than the yearly return it promised.
 
 | Verdict | Meaning | Exit code |
 | --- | --- | ---: |
@@ -31,22 +31,26 @@ Simulated daily returns with 1% volatility over ten years, with `--worst-loss 0.
 | 2 | 100% | 1.7 years |
 | 3 | 100% | 1.1 years |
 
-| Promised a ratio of 2, and the truth is | Called below its promise | Middle wait |
-| --- | ---: | ---: |
-| 2 | 2.3% | |
-| 2, with fat tails and clustered volatility | 2.7% | |
-| 1 | 72% | 4.5 years |
-| 0 | 99.7% | 1.9 years |
-| 2 for two years, then 0 | 99% | 2.9 years after it died |
+The second bet, for a strategy that promised the return of a ratio of 2 (32% a year at this volatility). 1,000 runs for the first three rows, 300 for the others.
 
-**These waits are long, and that is the point.** Even a perfectly sized bet on a true ratio of S needs about 6 / S² years. No honest daily test of returns alone is much faster. A tool that promises an answer in a month is measuring something else.
+| The truth | Called below its promise within 10 years | Middle wait |
+| --- | ---: | ---: |
+| It keeps the promise | 1.2% | |
+| It keeps it, with fat tails and clustered volatility | 2.2% | |
+| It keeps it, and volatility halves after five years | 2.3% | |
+| A ratio of 1 | 70% | 4.4 years |
+| No edge | 99.7% | 1.9 years |
+| It keeps it for two years, then has no edge | 98% | 3.1 years after it died |
+
+**The waits are long.** Even the ideal bet has a median wait of about 4.5 / S² years for a true ratio of S. The price of looking whenever you like is real: for a ratio of 1, a single look planned in advance has the same 71% chance after about five years that this bet has after ten. If you can commit to one date, do that instead, as D0.5 does.
 
 ## What you must get right
 
-- **The worst loss is a promise.** The guarantee holds only if no period can lose more. If one does, the command refuses to answer. Declare the limit before you start. A tighter one finds an edge sooner.
+- **The worst loss is a promise.** The guarantee holds only if no period *could* lose more, not merely if none has yet. A strategy that earns pennies and hides a rare crash can reach the mark before its first crash. If a declared limit is passed, the command refuses to answer. A tighter limit finds an edge sooner.
+- **"No edge" means none on any day, given the days before it.** Returns with momentum can have an average of zero and still an expected gain after a good day. The bet can find that: with a daily autocorrelation of 0.3 it did so in 12% of runs.
 - **Only returns since the rule was fixed.** Returns used to choose the rule belong in `finsight grade`.
-- **Returns after costs.** The bet cannot see costs you leave out.
+- **After costs, and above cash.** The bet cannot see what you leave out.
 - **Count what you watch.** With `--watched 10`, the mark moves from 20 to 200, so that ten strategies share one 5% limit.
-- **The second bet is approximate.** It turns the promised ratio into a daily return with the spread of past days. If volatility falls for good, the target stays too high for a while and the bet can win wrongly. The first bet has no such gap.
+- **A mark once reached stays reached.** The output also shows the evidence now, which can be far lower if the edge has gone since. The second bet is the one to ask about that.
 
 It must not be used to change the label of D0.5. That question has its own registered test, with one look.

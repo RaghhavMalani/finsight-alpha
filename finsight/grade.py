@@ -204,10 +204,10 @@ def main(argv: list[str]) -> int:
     a = p.parse_args(argv)
     try:
         g = grade(read_trials(a.csv), pick=a.pick, also_tried=a.also_tried, smallest_effect=a.smallest_effect, per_year=a.per_year)
-    except InputError as error:
+        if a.json:
+            Path(a.json).write_text(json.dumps(g, indent=1, default=str) + "\n", encoding="utf-8")
+    except (InputError, OSError) as error:
         print(f"cannot grade: {error}")
         return 2
-    if a.json:
-        Path(a.json).write_text(json.dumps(g, indent=1, default=str) + "\n", encoding="utf-8")
     print(render(g))
     return 0 if g["verdict"].startswith("VERIFIED") else 1
