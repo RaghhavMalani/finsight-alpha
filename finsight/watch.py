@@ -12,7 +12,8 @@ part of it each day on the strategy, using only earlier days to choose how much.
 expected return, given the days before it, then the bet cannot grow on average, and it ever reaches 20 with
 a chance of at most 1 in 20, however often you look and whenever you stop.
 
-With --promised, a second bet runs the other way: that the strategy earns less than that return a year.
+With --promised, a second bet runs the other way: that the strategy earns less than that a year,
+compounded. It bets on the logs of the returns, whose average is exactly what compounds.
 """
 
 from __future__ import annotations
@@ -60,7 +61,7 @@ def watch(x: np.ndarray, *, worst_loss: float, promised: float | None = None, be
         raise InputError("the returns must be numbers, with no gaps")
     if not 0 < worst_loss <= 1:
         raise InputError("--worst-loss must be above 0 and at most 1: 0.10 is a loss of 10% in one period")
-    if type(watched) is not int or watched < 1 or not per_year > 0 or not 0 < alpha < 1:
+    if type(watched) is not int or watched < 1 or not 0 < per_year < math.inf or not 0 < alpha < 1:
         raise InputError("--watched must be a whole number from 1, and --per-year above 0")
     if (promised is None) != (best_gain is None):
         raise InputError("--promised and --best-gain go together")
@@ -68,11 +69,14 @@ def watch(x: np.ndarray, *, worst_loss: float, promised: float | None = None, be
     needed = watched / alpha
     edge, decay = _bet(x, worst_loss, needed), None
     if promised is not None and best_gain is not None:
-        daily = promised / per_year
-        if not 0 < daily < best_gain:
-            raise InputError("--promised must be above 0, and less per period than --best-gain")
+        if not (0 < promised < math.inf and 0 < best_gain < math.inf):
+            raise InputError("--promised and --best-gain must be above 0, and finite")
+        target, limit = math.log1p(promised) / per_year, math.log1p(best_gain)
+        if target >= limit:
+            raise InputError("--promised must need less per period than --best-gain")
         _within(-x, -best_gain, "gained more than the best gain")
-        decay = {"promised_per_year": promised, "best_gain": best_gain, **_bet(daily - x, best_gain - daily, needed)}
+        decay = {"promised_per_year": promised, "best_gain": best_gain, 
+                 **_bet(target - np.log1p(x), limit - target, needed)}
     verdict = "BELOW_PROMISE" if decay and decay["reached_at"] else "EDGE_SHOWN" if edge["reached_at"] else "KEEP_WATCHING"
     return {"verdict": verdict, "periods": len(x), "watched": watched, "worst_loss": worst_loss, "edge": edge, "decay": decay}
 
@@ -105,9 +109,9 @@ def render(w: dict[str, Any], name: str) -> str:
         if bet:
             when = f"reached in period {bet['reached_at']}" if bet["reached_at"] else "not reached"
             lines.append(f"  {label:<28} evidence now {bet['now']:.2f}, highest {bet['highest']:.2f}, needs {bet['needed']:.0f}: {when}")
-    limits = f"no period could lose more than {w['worst_loss']:.0%}"
+    limits = f"no period could lose more than {w['worst_loss'] * 100:g}%"
     if w["decay"]:
-        limits += f" or gain more than {w['decay']['best_gain']:.0%}"
+        limits += f" or gain more than {w['decay']['best_gain'] * 100:g}%"
     wait = [median_wait(r, w["edge"]["needed"]) for r in (1, 2, 3)]
     lines += ["", f"{w['verdict']}: {SAYS[w['verdict']]}.", f"This holds only if {limits}.",
               f"Even the ideal bet has a median wait of {wait[0]:.1f} years for a true Sharpe ratio of 1, {wait[1]:.1f} for 2 and {wait[2]:.1f} for 3."]
@@ -119,7 +123,7 @@ def main(argv: list[str]) -> int:
     p.add_argument("csv")
     p.add_argument("--worst-loss", type=float, required=True, metavar="SHARE",
                    help="the largest loss possible in one period (0.10 is 10%%), fixed before you start")
-    p.add_argument("--promised", type=float, metavar="SHARE", help="the return a year that was promised (0.15 is 15%%)")
+    p.add_argument("--promised", type=float, metavar="SHARE", help="the compound return a year that was promised (0.15 is 15%%)")
     p.add_argument("--best-gain", type=float, metavar="SHARE", help="the largest gain possible in one period, for --promised")
     p.add_argument("--watched", type=int, default=1, metavar="N", help="how many strategies you watch this way, counting this one")
     p.add_argument("--per-year", type=float, default=252, metavar="N", help="periods in a year (default 252, daily)")

@@ -48,7 +48,7 @@ The grader is strict, and [its error rates are measured](docs/u17-front-door.md#
 python -m finsight watch live.csv --worst-loss 0.10
 ```
 
-Look every day for ten years, and the usual 5% test calls a strategy without any edge real 41% of the time. [This one](docs/u18-watch.md) does so 3% of the time, however often you look and whenever you stop. It also tells you when a strategy earns less than it promised. It needs patience: in simulations a true Sharpe ratio of 2 took 1.7 years to show in half of all cases, and a ratio of 1 took longer than 4.
+Look every day for ten years, and the usual 5% test calls a strategy without any edge real 41% of the time. [This one](docs/u18-watch.md) does so 3% of the time, however often you look and whenever you stop. It also tells you when a strategy earns less than it promised. It needs patience: in simulations a true Sharpe ratio of 2 took 1.7 years to show in half of all cases, and a ratio of 1 took about six.
 
 ## Results so far
 

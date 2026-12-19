@@ -78,27 +78,38 @@ def test_a_loss_beyond_the_declared_worst_voids_the_bet():
 def test_a_strategy_that_keeps_its_promise_is_rarely_called_below_it_and_a_dead_one_is_caught():
     def share(sharpe, n, seeds, spread=0.01, per_year=252, limit=0.1):
         out = []
-        for seed in range(seeds):  # promised: the return of a true ratio of 2
+        size = spread * math.sqrt(per_year)
+        promise = math.expm1(2 * size - size ** 2 / 2)  # what a true ratio of 2 compounds to
+        for seed in range(seeds):
             x = np.random.default_rng(seed).normal(sharpe * spread / math.sqrt(per_year), spread, n).clip(-limit, limit)
-            out.append(watch(x, worst_loss=limit, promised=2 * spread * math.sqrt(per_year), best_gain=limit, per_year=per_year)["verdict"])
+            out.append(watch(x, worst_loss=limit, promised=promise, best_gain=limit, per_year=per_year)["verdict"])
         return np.mean([v == "BELOW_PROMISE" for v in out])
     assert share(2, 2520, 300) <= 0.08
     assert share(2, 120, 300, spread=0.03, per_year=12, limit=0.15) <= 0.08  # monthly
     assert share(0, 1260, 40) >= 0.6
 
 
+def test_the_promise_is_a_compound_return():
+    for promised, spread in ((0.40, 0.0075), (0.60, 0.01)):
+        called = 0
+        for seed in range(200):  # strategies whose growth is exactly the promise
+            x = np.expm1(np.random.default_rng(seed).normal(math.log1p(promised) / 252, spread, 2520)).clip(-0.1, 0.1)
+            called += watch(x, worst_loss=0.1, promised=promised, best_gain=0.1)["verdict"] == "BELOW_PROMISE"
+        assert called <= 16
+
+
 def test_falling_volatility_does_not_break_the_second_bet():
     called = 0
     for seed in range(200):
         x = np.random.default_rng(seed).normal(0.0008, np.r_[np.full(600, 0.02), np.full(1200, 0.004)]).clip(-0.1, 0.1)
-        called += watch(x, worst_loss=0.1, promised=0.0008 * 252, best_gain=0.1)["decay"]["reached_at"] is not None
+        called += watch(x, worst_loss=0.1, promised=math.expm1(0.0006 * 252), best_gain=0.1)["decay"]["reached_at"] is not None
     assert called <= 16
 
 
 def test_the_second_bet_is_the_first_one_turned_round():
     x = _returns(-1, 1000, 2)
-    w = watch(x, worst_loss=0.1, promised=0.12, best_gain=0.08, per_year=240, watched=3)["decay"]
-    value = evidence(0.0005 - x, 0.08 - 0.0005)
+    w = watch(x, worst_loss=0.1, promised=math.expm1(0.12), best_gain=math.expm1(0.08), per_year=240, watched=3)["decay"]
+    value = evidence(0.0005 - np.log1p(x), 0.08 - 0.0005)
     assert (w["highest"], w["now"], w["needed"]) == (pytest.approx(value.max()), pytest.approx(value[-1]), pytest.approx(60))
     late = np.r_[_returns(0, 100, 1), np.full(900, -0.01)]
     k = watch(late, worst_loss=0.1, promised=0.1, best_gain=0.1)["decay"]["reached_at"]
@@ -137,11 +148,14 @@ def test_the_command(tmp_path, capsys):
     both = ["watch", str(path), "--worst-loss", "0.1", "--promised", "0.5", "--best-gain", "0.1"]
     assert cli.main(both[:4]) == 0 and cli.main(both) == 1  # a broken promise outranks an edge once shown
     assert "only if no period could lose more than 10% or gain more than 10%" in capsys.readouterr().out
+    assert cli.main(["watch", str(path), "--worst-loss", "0.0041", "--promised", "0.1", "--best-gain", "0.0055"]) == 1
+    assert "lose more than 0.41% or gain more than 0.55%" in capsys.readouterr().out
     pd.DataFrame({"mine": np.full(3000, 0.05)}).to_csv(path, index=False)
     assert cli.main([*both[:4], "--json", str(out)]) == 0 and json.loads(out.read_text())["edge"]["now"] < float("inf")
     pd.DataFrame({"a": [0.01], "b": [0.01]}).to_csv(path, index=False)
     assert cli.main(["watch", str(path), "--worst-loss", "0.1"]) == 2
     for wrong in (dict(worst_loss=0), dict(worst_loss=2), dict(worst_loss=0.1, watched=0), dict(worst_loss=0.1, promised=1),
-                  dict(worst_loss=0.1, best_gain=0.1), dict(worst_loss=0.1, promised=26, best_gain=0.1)):
+                  dict(worst_loss=0.1, best_gain=0.1), dict(worst_loss=0.1, promised=1e12, best_gain=0.1),
+                  dict(worst_loss=0.1, promised=0.1, best_gain=float("inf")), dict(worst_loss=float("nan"))):
         with pytest.raises(InputError):
             watch([0.01], **wrong)
