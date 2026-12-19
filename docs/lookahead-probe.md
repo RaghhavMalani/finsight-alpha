@@ -1,0 +1,21 @@
+# Lookahead probe
+
+`src/leakcheck/probe.py` tests for lookahead by experiment. It runs a function, changes every row after a chosen time, and runs it again. An honest answer about the past cannot move.
+
+- **LEAK**: the answer moved. This is proof. The probe also reports the nearest and furthest future row that changes the answer on its own.
+- **NO_LEAK_FOUND**: nothing moved in the trials made. This is not proof that there is no leak.
+- **NOT_REPEATABLE**: the function differs on identical input, so a changed answer would prove nothing.
+
+The future is reordered, sign-flipped, amplified and flattened in turn, because each kind of leak hides from at least one of them. For example, a full-sample standard deviation does not move when the future is only reordered.
+
+Cutting the series short is the usual check. It misses a function that reads ahead only when the rows are there, and it cannot say how far ahead the function looked.
+
+## What it was run on (tests/leakcheck)
+
+| Target | Result |
+|---|---|
+| Four functions with planted leaks | LEAK in each, with the right rows named |
+| The eight D0.5 model families, one configuration each, predictions on synthetic returns | NO_LEAK_FOUND |
+| The signal research features, without targets | NO_LEAK_FOUND |
+
+One thing turned up along the way. `add_regime_features_to_ml_dataset` said it merged "without lookahead bias", but it only joins on the date. If the regime model was fitted on the whole sample, its past labels already know the future. No script or route calls it. The file is sealed by earlier freezes, so its docstring still makes that claim.

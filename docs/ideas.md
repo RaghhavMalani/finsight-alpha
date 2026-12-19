@@ -4,10 +4,10 @@ Ranked by how much each one adds over what is already here, and how soon it can 
 
 | # | Idea | Why it matters here | Builds on | Status |
 |---|---|---|---|---|
-| 1 | **Breaking point**: the smallest declared shock that flips a thesis | "Fragile" becomes a number: "this thesis breaks when NVDA falls x%". It also gives a map of which assumption breaks it first. | U8 forks | Next to build |
+| 1 | **Breaking point**: the smallest declared shock that flips a thesis | "Fragile" becomes a number: "this thesis breaks when NVDA falls x%". It also gives a map of which assumption breaks it first. | U8 forks | Built: `/worlds` |
 | 2 | **Look-any-time evidence** (e-values) | D0.5 waits until 2028 for one look at p ≈ 0.05. An e-process can be checked every day and still keeps its error rate. | U9 ledger, U7 verifiers | Next to build |
-| 3 | **Claim linter**: paste any paragraph, and every number in it is traced to an artifact or marked untraced | Most AI finance text cannot be checked. This works on text from any model, with no model in the loop. | U2 provenance, U11 MCP | Planned with U11 |
-| 4 | **Lookahead fuzzer**: scramble everything after the as-of time and require the same answer | It catches leaks by experiment, not by review. It works on any thesis, factor or feature function. | MarketWorld | Planned with idea 1 |
+| 3 | **Claim linter**: paste any paragraph, and every number in it is traced to an artifact or marked untraced | Most AI finance text cannot be checked. This works on text from any model, with no model in the loop. | U2 provenance, U11 MCP | First part built with U11: sentences about D0.5 |
+| 4 | **Lookahead fuzzer**: scramble everything after the as-of time and require the same answer | It catches leaks by experiment, not by review. It works on any thesis, factor or feature function. | MarketWorld | Built: `docs/lookahead-probe.md` |
 | 5 | **Null twin**: beside each result, the same pipeline run on data with the signal destroyed | A reader sees how good a result looks when nothing is there. | U7, D0.5 | Not started |
 | 6 | **Lifetime alpha account**: every test the project has ever run spends from one error budget | U7 corrects within a family. Nothing yet corrects across months of research. | U7 registry | Not started |
 | 7 | **Graveyard**: a public page of rejected hypotheses with the reason each one died | Research tools show winners. The rejected list is the better evidence of care. | U7, U9 | Not started |
