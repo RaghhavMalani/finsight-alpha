@@ -60,4 +60,6 @@ of 100, and the fastest grew from 6 to 19 in 13 days. Each record's list of evid
 `src/risk_manager/retention.py` now keeps the newest 30 records of an Issue, and the newest 30 ids of a
 record. Nothing is lost: the sealed Data issues artifact that the Issue cites still holds them all.
 `scripts/risk_archive.py` checks this on every state. A record may be missing only if a full Issue of
-its source and kind is short by it and kept only newer ones, and the counts must match. Deleting, changing or duplicating a record is refused.
+its source and kind is short by it and kept only newer ones, and the counts must match. Changing or duplicating a record is refused, and so is
+dropping the wrong one, with one gap: if two full Issues of one source cover overlapping dates, a swap between
+them can pass. No source has two today.

@@ -75,6 +75,17 @@ def test_kupiec_and_christoffersen():
 def test_the_shortfall_test_has_its_size_and_sees_an_understated_tail():
     r = np.r_[np.full(20, -0.03), np.zeros(380)]  # 20 breaks of 3% where 10 of 2% were forecast
     assert tails.shortfall_test(r, np.full(400, 0.01), np.full(400, 0.02), 0.975, reps=9)["z"] == pytest.approx(1 - 20 * 1.5 / 10)
+    # 14 breaks exactly as large as forecast: only their number is unusual, and that is binomial.
+    r = np.r_[np.full(14, -0.02), np.zeros(386)]
+    p = tails.shortfall_test(r, np.full(400, 0.01), np.full(400, 0.02), 0.975)["p"]
+    assert p == pytest.approx(stats.binom.sf(13, 400, 0.025), abs=0.02)
+    # 11 small breaks and one huge one: resampled tails must be as uneven as the observed ones.
+    r = -np.r_[np.full(11, 0.011), 0.15, np.zeros(388)]
+    shape = np.r_[np.full(11, 0.001), 0.14]
+    draw, rng = shape / shape.mean(), np.random.default_rng(12)
+    sums = np.array([(0.01 + rng.choice(draw, rng.binomial(400, 0.025)) * 0.01).sum() for _ in range(4000)])
+    want = (sums >= -r[:12].sum() - 1e-12).mean()
+    assert tails.shortfall_test(r, np.full(400, 0.01), np.full(400, 0.02), 0.975)["p"] == pytest.approx(want, abs=0.03)
     rng, sd, rejected = np.random.default_rng(4), 0.01, 0
     v, e = 1.95996 * sd, sd * stats.norm.pdf(1.95996) / 0.025
     for i in range(100):

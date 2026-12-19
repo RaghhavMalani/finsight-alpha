@@ -256,6 +256,9 @@ checks += transportChecks;
 
 const state = values.get(manifest.routes["/risk-manager/state"]);
 const sweep = values.get(manifest.routes["/risk-manager/sweep"]);
+// The checks below change the unpacked sweep. A large one travels packed, so its unpacked size is not
+// what was admitted; without this, each change would be refused for its size and prove nothing.
+const validateUnpacked = (value, kind) => validateRisk(value, kind, RISK_COMPACT_THRESHOLD);
 assert.equal(state.kind, "risk-state");
 assert.equal(sweep.kind, "risk-sweep");
 assert.equal(sweep.payload.state_ref, manifest.routes["/risk-manager/state"]);
@@ -616,7 +619,7 @@ if (otherBundle) {
   const crossedInputs = structuredClone(sweep);
   crossedInputs.payload.inputs = structuredClone(otherBundle.inputs);
   assert.throws(
-    () => validateRisk(crossedInputs, "risk-sweep"),
+    () => validateUnpacked(crossedInputs, "risk-sweep"),
     "A different admitted inventory cannot replace this receipt's inputs",
   );
   checks += 2;
@@ -662,7 +665,7 @@ validateRisk(sameEpoch, "risk-state");
 const sameSweepClock = structuredClone(sweep);
 sameSweepClock.payload.started_at = sameSweepClock.payload.completed_at =
   sameSweepClock.payload.published_at;
-validateRisk(sameSweepClock, "risk-sweep");
+validateUnpacked(sameSweepClock, "risk-sweep");
 checks += 3;
 for (const [source, kind, mutate] of [
   [state, "risk-state", (v) => (v.payload.issues[0].evidence_at = shiftUTC(v.evidence_cutoff, 1n))],
@@ -688,7 +691,7 @@ for (const [source, kind, mutate] of [
 ]) {
   const copy = structuredClone(source);
   mutate(copy);
-  assert.throws(() => validateRisk(copy, kind), "Retained microsecond chronology is strict");
+  assert.throws(() => validateUnpacked(copy, kind), "Retained microsecond chronology is strict");
   checks++;
 }
 for (const carrier of [
@@ -783,7 +786,7 @@ for (const mutate of [
 ]) {
   const copy = structuredClone(sweep);
   mutate(copy);
-  assert.throws(() => validateRisk(copy, "risk-sweep"));
+  assert.throws(() => validateUnpacked(copy, "risk-sweep"));
   checks++;
 }
 for (const text of [

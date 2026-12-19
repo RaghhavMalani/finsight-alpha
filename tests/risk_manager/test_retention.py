@@ -69,9 +69,14 @@ def test_losing_or_changing_a_record_is_refused(sabotage):
 def test_one_full_issue_cannot_cover_for_another():
     old, new = [_row(n) for n in range(40)], [_row(n) for n in range(40, 80)]  # two windows of one source
     _check([_issue(old), _issue(new)], old + new)
+    _check([_issue(new), _issue(old)], old + new)  # in either order
     cheat = dict(origin_records=old[:RETAINED], n=40)  # kept its oldest and lost its newest
     with pytest.raises(ValueError, match="newer records remain"):
         _check([cheat, _issue(new)], old + new)
+    cheat = dict(origin_records=new[:RETAINED], n=40)  # the same trick in the newer window
+    for issues in ([_issue(old), cheat], [cheat, _issue(old)]):
+        with pytest.raises(ValueError, match="newer records remain"):
+            _check(issues, old + new)
 
 
 def test_a_missing_record_needs_a_full_issue_of_its_own_source_and_kind():

@@ -353,8 +353,8 @@ function Report({ load }: { load: Source }) {
           title="Do industries crash together?"
           lead={
             <>
-              When one industry crashes, a model fitted to the most extreme days puts the chance
-              that any one other does too at{" "}
+              When one industry crashes, a fitted model puts the chance that any one other does too,
+              on the most extreme days, at{" "}
               {n(
                 "/joint_tails/all_history/mean_tail_dependence",
                 r.joint_tails.all_history.mean_tail_dependence,
