@@ -155,3 +155,19 @@ def test_contagion_by_hand():
     assert portfolio.contagion(np.zeros((2, 2)), [0.3, 0])["added"] == pytest.approx([0, 0])
     with pytest.raises(ValueError):
         portfolio.contagion(-chain, [0.4, 0, 0])
+
+
+def test_the_published_example_says_only_what_it_may():
+    import json
+    from pathlib import Path
+
+    raw = (Path(__file__).resolve().parents[2] / "eval/risk_depth/report.json").read_text(encoding="utf-8")
+    r = json.loads(raw)
+    assert r["status"] == "EXAMPLE_PORTFOLIO" and not any(r["claim_flags"].values())
+    assert r["liquidity"]["cost"] is None and "daily_volume_value" in r["liquidity"]["missing"]
+    assert "last_day_return" not in raw
+    breaks = {k: v["breaches"] for k, v in r["backtest"].items() if k != "_days"}
+    assert breaks == {"normal with moving volatility": 300, "last 1,000 days": 230, "past shocks at today's volatility": 203}
+    assert r["factors"]["factor_share"][0] + r["factors"]["specific_share"] == pytest.approx(1, abs=1e-5)
+    doubled = r["forks"]["every daily move doubled"]
+    assert doubled["es"] == pytest.approx(2 * r["forks"]["as measured"]["es"], rel=1e-4)
