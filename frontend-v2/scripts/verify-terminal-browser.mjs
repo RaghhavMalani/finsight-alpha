@@ -163,7 +163,7 @@ function allowed(request) {
   )
     return false;
   return (
-    /^\/(?:$|markets(?:\/[A-Za-z0-9^][A-Za-z0-9.^=-]{0,24})?|dynamics|factors|risk|data|research|observatory|globe|forge|runs(?:\/[a-f0-9]{64})?|bench(?:\/[A-Za-z0-9:_.-]{1,128})?|worlds|artifacts|reality\/[A-Za-z0-9:_.-]{1,180}|execution|login)\/?$/.test(
+    /^\/(?:$|markets(?:\/[A-Za-z0-9^][A-Za-z0-9.^=-]{0,24})?|dynamics|factors|risk|data|research|observatory|globe|forge|runs(?:\/[a-f0-9]{64})?|bench(?:\/[A-Za-z0-9:_.-]{1,128})?|worlds|learn|artifacts|reality\/[A-Za-z0-9:_.-]{1,180}|execution|login)\/?$/.test(
       p,
     ) ||
     /^\/(?:assets|fonts)\/[a-zA-Z0-9_./~-]+$/.test(p) ||

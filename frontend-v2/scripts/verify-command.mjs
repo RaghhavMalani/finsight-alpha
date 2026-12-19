@@ -54,6 +54,7 @@ for (const [path, id] of [
   ["/runs/x", "agents"],
   ["/bench/forge-v0.2.5", "agents"],
   ["/worlds", "agents"],
+  ["/learn", "agents"],
   ["/reality/forge-v0.2.4.1", "agents"],
   ["/artifacts", "agents"],
   ["/dynamics", "dynamics"],

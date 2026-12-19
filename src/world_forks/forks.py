@@ -11,6 +11,7 @@ the child is content-addressed with its parent's id, exactly as the sealed fork 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from numbers import Number
 from typing import Any, Callable, Iterable, Mapping
 
 import numpy as np
@@ -214,8 +215,18 @@ def _differs(u: Any, v: Any) -> bool:
         return repr(u) != repr(v)
 
 
-def _quantity(x: pd.Series) -> bool:
-    return pd.api.types.is_numeric_dtype(x) and not pd.api.types.is_bool_dtype(x)
+def _delta(u: Any, v: Any) -> float | None:
+    """|v - u| for two numbers, however the column stores them; None for text, flags and non-finite values."""
+    if any(isinstance(z, (bool, np.bool_)) or not isinstance(z, (Number, np.number)) for z in (u, v)):
+        return None
+    try:
+        d = float(abs(v - u))
+    except (TypeError, ValueError, ArithmeticError):  # e.g. Decimal against float
+        try:
+            d = abs(float(v) - float(u))
+        except (TypeError, ValueError, ArithmeticError):
+            return None
+    return d if np.isfinite(d) else None
 
 
 def _column_diff(x: pd.Series, y: pd.Series) -> dict[str, Any] | None:
@@ -223,7 +234,7 @@ def _column_diff(x: pd.Series, y: pd.Series) -> dict[str, Any] | None:
 
     Values are compared as they are stored, so the identifiers "0000320193" and "320193" differ.
     A value that goes missing, or appears, is a change; it is counted in ``missing_flips``.
-    ``max_abs_delta`` is None (never 0) when no changed row has a finite number on both sides.
+    ``max_abs_delta`` covers the changed rows with a finite change, and is None (never 0) without one.
     """
     flips = (x.isna() != y.isna()).to_numpy()
     both = (x.notna() & y.notna()).to_numpy()
@@ -232,10 +243,7 @@ def _column_diff(x: pd.Series, y: pd.Series) -> dict[str, Any] | None:
     changed = np.flatnonzero(moved | flips)
     if not len(changed):
         return None
-    top = None
-    if moved.any() and _quantity(x) and _quantity(y):
-        delta = [float(abs(yo[i] - xo[i])) for i in np.flatnonzero(moved)]
-        top = max(delta) if all(np.isfinite(delta)) else None
+    top = max((d for i in np.flatnonzero(moved) if (d := _delta(xo[i], yo[i])) is not None), default=None)
     return {"status": "changed", "changed_rows": int(len(changed)), "missing_flips": int(flips.sum()),
             "max_abs_delta": top, "first_changed_row": int(changed[0])}
 

@@ -29,7 +29,7 @@ ScenarioKey = Literal["fed_cut_50bp", "oil_up_30", "nvda_down_20", "semis_down_1
 @lru_cache(maxsize=1)
 def _demo() -> dict:
     body = json.loads(DEMO.read_text(encoding="utf-8"))
-    if body.get("schema") != "world-fork-demo/1" or body.get("label") != "SYNTHETIC":
+    if not isinstance(body, dict) or body.get("schema") != "world-fork-demo/1" or body.get("label") != "SYNTHETIC":
         raise ValueError("not a labelled world-fork demo tree")
     return body
 
@@ -79,7 +79,7 @@ def _available(load):
     """A stale, absent or malformed artifact is unavailable (503), not a crash."""
     try:
         return load()
-    except (RuntimeError, OSError, ValueError, KeyError, TypeError):
+    except (RuntimeError, OSError, ValueError, KeyError, TypeError, AttributeError):
         logger.exception("world-fork demo tree unavailable")
         raise HTTPException(503, "the demo tree is unavailable: its artifact is absent or does not rebuild") from None
 

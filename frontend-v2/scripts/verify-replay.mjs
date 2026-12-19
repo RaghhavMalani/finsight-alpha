@@ -179,6 +179,7 @@ if (flag > 0) {
       "/runs",
       "/bench",
       "/worlds",
+      "/learn",
       "/artifacts",
       "/reality/forge-v0.2.4.1",
       "/observatory?scene=neural&ticker=SPY",

@@ -182,6 +182,7 @@ if (flag > 0) {
     ["bench", "/bench"],
     ["baseline", "/bench/forge-v0.2.5"],
     ["worlds", "/worlds"],
+    ["learn", "/learn"],
     ["artifacts", "/artifacts"],
     ["reality", "/reality/forge-v0.2.4.1"],
   ];

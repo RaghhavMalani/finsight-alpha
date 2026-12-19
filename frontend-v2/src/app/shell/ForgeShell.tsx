@@ -21,6 +21,7 @@ const AGENT_PAGES = [
   ["Runs", "/runs"],
   ["Bench", "/bench"],
   ["Worlds", "/worlds"],
+  ["Learn", "/learn"],
   ["Artifacts", "/artifacts"],
 ] as const;
 
