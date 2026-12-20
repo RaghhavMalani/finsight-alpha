@@ -109,4 +109,4 @@ More: [earlier research and architecture](docs/project-history.md) · [ideas](do
 
 ## Licence
 
-The code and documentation are under the [Apache License 2.0](LICENSE), so you may use, change and sell them, also inside a company, as long as you keep its notices. Parts by other authors keep their own licences, listed in the [third-party notices](THIRD_PARTY_NOTICES.md). Market data is not covered: it stays under the terms of its sources.
+The code and documentation are under the [Apache License 2.0](LICENSE), so you may use, change and sell them, also inside a company, as long as you keep its notices and mark the files you change. Parts by other authors keep their own licences, listed in the [third-party notices](THIRD_PARTY_NOTICES.md). Market data is not covered: it stays under the terms of its sources.
