@@ -29,9 +29,10 @@ python -m finsight watch live.csv --worst-loss 0.10   # is this live strategy re
 - **Still missing for a real desk:** intraday data, bid-ask spreads and volumes. Without them, costs and capacity cannot be measured. That needs a paid data source.
 
 ## Needs you (≤5)
-1. **Choose a licence.** The repository has none, so no firm may legally use the code. Apache-2.0 is the usual choice if you want companies to adopt it.
-2. **`FINSIGHT_SEC_CONTACT` is unset.** SEC EDGAR returns 403, so fundamentals use a labelled fixture.
-3. **The spend cap is $0.** U10 stays a dry run until you set one.
+1. **`FINSIGHT_SEC_CONTACT` is unset.** SEC EDGAR returns 403, so fundamentals use a labelled fixture.
+2. **The spend cap is $0.** U10 stays a dry run until you set one.
+
+Done since: you chose Apache-2.0, and it is added.
 
 ## Known problems
 - `test_forge_sandbox` fails its memory check on this PC from a virtual environment, on `main` as well. It passes in CI, where a related test failed once (#62, above). The file it tests is frozen.

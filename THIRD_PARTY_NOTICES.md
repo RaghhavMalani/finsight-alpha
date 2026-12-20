@@ -1,6 +1,6 @@
 # Third-party notices
 
-FinSight's own license terms do not extend to the works below. Each keeps its own license.
+FinSight's own license (Apache-2.0, see [LICENSE](LICENSE)) does not extend to the works below. Each keeps its own license.
 Dependency licenses for npm and PyPI packages are recorded in their lockfiles and package
 metadata; this file covers code that was ported into the repository and the data the God's Eye
 globe reads.
@@ -48,6 +48,12 @@ SOFTWARE.
 | `satellite.js` | MIT | SGP4 propagation of CelesTrak element sets |
 | `topojson-client` | ISC | Decoding Natural Earth TopoJSON |
 | `world-atlas` | ISC (data: Natural Earth, public domain) | 1:110m land and country outlines |
+
+## Fonts in the repository
+
+| Font | License | Where |
+| --- | --- | --- |
+| JetBrains Mono | SIL Open Font License 1.1 | `frontend-v2/public/fonts/`, with its license beside it |
 
 ## Data read at runtime
 
