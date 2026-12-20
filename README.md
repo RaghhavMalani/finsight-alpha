@@ -107,4 +107,6 @@ pytest -q -n auto --dist loadfile --ignore=tests/risk_manager && pytest -q tests
 
 More: [earlier research and architecture](docs/project-history.md) · [ideas](docs/ideas.md) · [agent evaluation protocol](docs/AGENT_EVALUATION_PROTOCOL.md) · [third-party notices](THIRD_PARTY_NOTICES.md)
 
-No licence has been chosen for this code yet, so ask before reusing it.
+## Licence
+
+The code and documentation are under the [Apache License 2.0](LICENSE), so you may use, change and sell them, also inside a company, as long as you keep its notices. Parts by other authors keep their own licences, listed in the [third-party notices](THIRD_PARTY_NOTICES.md). Market data is not covered: it stays under the terms of its sources.

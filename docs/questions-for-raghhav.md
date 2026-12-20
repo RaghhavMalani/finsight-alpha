@@ -101,4 +101,4 @@ Decisions taken while you were away. Newest last. Each says what I chose and how
 - **The README was replaced (U17).** It had grown to 575 lines and parts were wrong. The old text is kept in `docs/project-history.md`. Undo: move it back.
 - **CI installs pinned versions (U17).** `constraints.txt` holds the versions of a green run. To update them, take the versions from a newer green run. The daily data workflow (`organs.yml`) is byte-frozen, so it still installs the newest ones.
 - **`finsight watch` takes a compound yearly return, not a Sharpe ratio (U18).** A ratio needs an estimate of volatility, and when volatility fell that raised false alarms to 70%.
-- **No licence was added.** That is yours to choose.
+- **Licence:** you chose Apache-2.0. It covers the code and documentation, not the market data.
