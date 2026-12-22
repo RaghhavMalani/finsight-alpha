@@ -48,6 +48,8 @@ HEALTH_KEYS = set("diagnostic_id source status window_start window_end rows libr
 SOURCE_KEYS = set("source source_url source_version_id capture_sha256 captured_at clock_quality schema_hash licence calendar field_definition unit feed_scope price_basis adapter_version adapter_metadata_hash".split())
 LICENCE_KEYS = set("status permitted_uses dataset_key valid_through attribution source_urls terms_url basis".split())
 CALENDAR_KEYS = set("mic status reason version source_url source_sha256 start end sessions_hash meaning".split())
+CALENDAR_PACKAGE_URL = "https://github.com/gerrymanoim/exchange_calendars"
+CALENDAR_PATCH_LINE = "4.13.x"
 ENTRY_KEYS = set("status kind url sha256 bytes sources licence input_hash as_of observed_at available_at reason scope".split())
 
 def record(value, allowed, required=()):
@@ -126,9 +128,24 @@ def _baseline(root):
     frozen=_decoded(root,"eval/risk_manager/v0.1/phase0-6-freeze.json")
     return frozen,_snapshot(root,"receipt"),_snapshot(root,"coverage")
 
+def _source_profile(source):
+    """The definition of a source, for comparison only; the retained source is never changed.
+
+    A patch release of the calendar package (4.13.2, 4.13.4) is not a new definition. Any other
+    version, and any change of exchange, status or package URL, still is.
+    """
+    profile={k:v for k,v in source.items() if k not in {"source_version_id","capture_sha256","captured_at"}}
+    calendar=profile["calendar"]
+    if calendar.get("version")==CALENDAR_PATCH_LINE:  # the marker below; no package has this version
+        raise ValueError("Retained Data source definition changed")
+    if (calendar.get("status")=="PACKAGE_EVIDENCE" and calendar.get("source_url")==CALENDAR_PACKAGE_URL
+            and re.fullmatch(r"4\.13\.[0-9]+",calendar.get("version") or "")):
+        profile["calendar"]={**calendar,"version":CALENDAR_PATCH_LINE}
+    return canonical(profile)
+
 def _profiles(root, receipt):
     sources=[*receipt["source_versions"],*(row["source"] for row in _snapshot(root,"lineage")["items"])]
-    return {canonical({k:v for k,v in source.items() if k not in {"source_version_id","capture_sha256","captured_at"}}) for source in sources}
+    return {_source_profile(source) for source in sources}
 
 def _evidence(root):
     evidence=_decoded(root,"eval/risk_manager/v0.1/evidence-map.json")
@@ -162,8 +179,7 @@ def _source(value, cutoff, *, profiles=None):
     record(value["calendar"],CALENDAR_KEYS,("status",))
     for key,val in value["calendar"].items():
         _text(val,optional=key=="reason")
-    profile={k:v for k,v in value.items() if k not in {"source_version_id","capture_sha256","captured_at"}}
-    if profiles is not None and canonical(profile) not in profiles:
+    if profiles is not None and _source_profile(value) not in profiles:
         raise ValueError("Retained Data source definition changed")
 
 def _payload(kind, payload, cutoff, *, legacy_health=False, profiles=None, coverage_profiles=None, health_profiles=None):
